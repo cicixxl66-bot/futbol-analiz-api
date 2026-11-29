@@ -771,7 +771,11 @@ async function seasonReplay(code, types, legsN) {
     const sum = {}; Object.keys(SEASON_CATS).forEach(c => sum[c] = { n: 0, won: 0, probSum: 0, cn: 0, cw: 0 });
     const weeks = [], nowMs = Date.now();
     [...weeksMap.keys()].sort((a, b) => a - b).forEach(w => {
-        const ms = weeksMap.get(w), start = new Date(ms[0].utcDate).getTime();
+        const every = weeksMap.get(w), dts = every.map(m => new Date(m.utcDate).getTime()).sort((a, b) => a - b), med = dts[Math.floor(dts.length / 2)];
+        // ertelenmiş ya da haftanın ortanca tarihinden 5+ gün uzağa taşınmış maçlar bu haftanın kuponuna girmez (ertelenen maç haftayı kaydırmasın)
+        let ms = every.filter(m => !['POSTPONED', 'CANCELLED', 'SUSPENDED'].includes(m.status) && Math.abs(new Date(m.utcDate).getTime() - med) <= 5 * 864e5);
+        const moved = every.length - ms.length; if (!ms.length) ms = every;
+        const start = new Date(ms[0].utcDate).getTime();
         const prior = all.filter(m => seasonDone(m) && new Date(m.utcDate).getTime() < start);   // haftanın ilk maçından önceki sonuçlar
         const league = buildTeamStats(prior, new Date(start).toISOString(), null);               // prior = null: önceki sezon etkisi yok
         const picks = []; let skipped = 0;
@@ -800,11 +804,11 @@ async function seasonReplay(code, types, legsN) {
             if (state !== 'pending') { sum[c].cn++; if (state === 'won') sum[c].cw++; }
             cats[c] = { legs: legs.map(({ c: _c, ...x }) => x), odd: +legs.reduce((s, x) => s * x.odd, 1).toFixed(2), state, total: pc.length };
         });
-        weeks.push({ w, from: ms[0].utcDate, to: ms[ms.length - 1].utcDate, total: ms.length, done: ms.filter(seasonDone).length, skipped, cats });
+        weeks.push({ w, from: ms[0].utcDate, to: ms[ms.length - 1].utcDate, mid: new Date(med).toISOString(), total: ms.length, done: ms.filter(seasonDone).length, skipped, moved, cats });
     });
     const summary = {};
     Object.keys(sum).forEach(c => { const s = sum[c]; summary[c] = { n: s.n, won: s.won, hit: s.n ? +(s.won / s.n * 100).toFixed(1) : null, avgProb: s.n ? +(s.probSum / s.n).toFixed(1) : null, couponN: s.cn, couponWon: s.cw }; });
-    const cur = weeks.find(x => new Date(x.to).getTime() > nowMs - 12 * 3600e3) || weeks[weeks.length - 1];
+    const cur = weeks.find(x => new Date(x.mid).getTime() > nowMs - 36 * 3600e3) || weeks[weeks.length - 1];   // ortanca tarihe göre: tek bir ertelenen maç haftayı geriye çekmez
     return { code, competition: data.competition, types, legs: legsN, minGames: SEASON_MIN_GAMES, generated: new Date().toISOString(),
         played: all.filter(seasonDone).length, currentWeek: cur ? cur.w : null, weeks, summary };
 }

@@ -1223,10 +1223,18 @@ function toggleWeekDropdown() {
     if (list.classList.contains('show')) renderWeekList();
 }
 
+// Başlamış son turu bulur: turun ortanca maç tarihine göre (ertelenip aylar sonrasına alınan tek maç turu kaydırmaz)
+function pickCurrentMatchday(list) {
+    const by = {}; (list || []).forEach(m => { if (m.matchday > 0) (by[m.matchday] = by[m.matchday] || []).push(new Date(m.utcDate).getTime()); });
+    const ws = Object.keys(by).map(Number).sort((a, b) => a - b); if (!ws.length) return 1;
+    const med = a => a.slice().sort((x, y) => x - y)[Math.floor(a.length / 2)], lim = Date.now() + 2 * 864e5;
+    let cur = ws[0]; ws.forEach(w => { if (med(by[w]) <= lim) cur = w; });
+    return cur;
+}
 function renderWeekList() {
     const list = document.getElementById('weekList');
     if (allMatches.length === 0) { list.innerHTML = '<div class="dropdown-item">Maç yok</div>'; return; }
-    const maxWeek = Math.max(...allMatches.map(m => m.matchday));
+    const maxWeek = Math.max(1, ...allMatches.map(m => +m.matchday || 0));
     let html = '';
     for (let i = 1; i <= maxWeek; i++) {
         html += `<div class="dropdown-item ${i === selectedWeek ? 'selected' : ''}" onclick="selectWeek(${i})"><span class="league">Hafta ${i}</span></div>`;
@@ -1364,7 +1372,7 @@ async function loadLeague() {
         const league = LEAGUES.find(l => l.code === currentLeagueCode);
         document.getElementById('headerInfo').textContent = `${league.flag} ${league.country} | ${data.resultSet?.played || 0} maç`;
         const finishedMatches = allMatches.filter(m => m.status === 'FINISHED');
-        selectedWeek = finishedMatches.length > 0 ? Math.max(...finishedMatches.map(m => m.matchday)) : 1;
+        selectedWeek = finishedMatches.length > 0 ? pickCurrentMatchday(allMatches) : 1;
         document.getElementById('currentWeekLabel').textContent = `Hafta ${selectedWeek}`;
         renderMatches();
     } catch (error) { container.innerHTML = errHtml(error); }
@@ -1580,7 +1588,7 @@ function seasonBodyHtml(d) {
         const body = noData ? `<div class="hd-note">Bu hafta için yeterli sezon verisi yok (takımların en az ${d.minGames} maçı gerekir). Model sezon başında tahmin üretmez.</div>`
             : (cats || `<div class="hd-note">Seçili bahis türlerinde bu hafta kritere uyan maç yok.</div>`);
         return `<details class="saved-coupon-card sc-item" ${seasonOpen.has(w.w) ? 'open' : ''} ontoggle="toggleSeasonWeek(${w.w}, this.open)">
-            <summary><span class="sc-chev"></span><div class="sc-main"><div class="sc-date">📅 Hafta ${w.w}</div><div class="sc-sub">${fmt(w.from)} – ${fmt(w.to)} · ${w.total} maç${w.skipped && !noData ? ` · ${w.skipped} maç atlandı (az veri)` : ''}</div></div><span class="sc-status status-pending">${state}</span></summary>
+            <summary><span class="sc-chev"></span><div class="sc-main"><div class="sc-date">📅 Hafta ${w.w}</div><div class="sc-sub">${fmt(w.from)} – ${fmt(w.to)} · ${w.total} maç${w.skipped && !noData ? ` · ${w.skipped} maç atlandı (az veri)` : ''}${w.moved ? ` · ${w.moved} maç ertelendi` : ''}</div></div><span class="sc-status status-pending">${state}</span></summary>
             <div class="sc-body">${body}</div></details>`;
     }).join('');
     return `<div class="hd-panel"><div class="hd-ptitle">Bu sezon, ${d.played} oynanmış maç: kategori başına gerçek tutma</div>
