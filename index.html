@@ -761,6 +761,13 @@ body:not([data-tab="home"]):not([data-tab="matches"]):not([data-tab="predictions
         .cb-custom input { width:76px; background:var(--pit); color:var(--text); border:1px solid var(--border); border-radius:999px; padding:5px 12px; font-size:.8rem; }
         .cb-warn { border-left:3px solid var(--yellow); padding:10px 12px; font-size:.78rem; line-height:1.5; color:var(--muted); }
         .cb-warn b { color:var(--text); }
+
+        /* ===== Alt Ligler kategorisi ===== */
+        .alt-h { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:10px 12px; cursor:pointer; font-weight:700; font-size:.82rem; color:var(--accent2); background:rgba(201,169,110,.08); border-top:1px solid var(--border); }
+        .alt-h small { color:var(--muted); font-weight:600; }
+        .alt-box { max-height:min(55vh,420px); overflow-y:auto; overscroll-behavior:contain; }
+        .alt-g { position:sticky; top:0; z-index:1; padding:6px 12px; font-size:.68rem; letter-spacing:.07em; text-transform:uppercase; color:var(--muted); background:var(--card); border-bottom:1px solid var(--border); }
+        .alt-note { padding:9px 12px; font-size:.72rem; line-height:1.45; color:var(--muted); }
 </style>
 </head>
 <body>
@@ -1101,6 +1108,35 @@ const LEAGUES = [
     { code: 'uefa.nations', country: 'Avrupa', name: 'Uluslar Ligi', flag: '🇪🇺' }
 ];
 
+
+// ========== ALT LİGLER / KUPALAR / U21 (ayrı kategori) ==========
+// Ana ligler gibi toplu taranmaz: sunucu /api/altleagues ile kullanılabilir olanları doğrular, her lig seçildiğinde yüklenir.
+let ALT_LEAGUES = [], altLoaded = false, altLoading = null, altOpen = false, altErr = '';
+const lgFind = code => LEAGUES.find(l => l.code === code) || ALT_LEAGUES.find(l => l.code === code) || { code, country: 'Alt Lig', name: String(code), flag: '🌱' };
+function ensureAlt() {
+    if (altLoaded) return Promise.resolve();
+    if (!altLoading) altLoading = apiFetch(`${API_URL}/altleagues`).then(r => r.json()).then(d => {
+        if (d.error) throw new Error(d.error);
+        ALT_LEAGUES = d.leagues || []; altLoaded = true; altErr = '';
+    }).catch(e => { altErr = (e && e.message) || 'Alt ligler alınamadı'; }).finally(() => { altLoading = null; });
+    return altLoading;
+}
+function altBoxHtml(which, itemFn) {
+    const head = `<div class="alt-h" onclick="event.stopPropagation(); toggleAlt('${which}')"><span>🌱 Alt Ligler, Kupalar, U21</span><span>${altLoaded ? '<small>' + ALT_LEAGUES.length + '</small> ' : ''}${altOpen ? '▾' : '▸'}</span></div>`;
+    if (!altOpen) return head;
+    if (altLoading) return head + '<div class="alt-note">Ligler kontrol ediliyor, bu ilk seferde birkaç saniye sürebilir...</div>';
+    if (!altLoaded) return head + `<div class="alt-note">${cbEsc(altErr || 'Liste alınamadı.')} Kapatıp tekrar aç.</div>`;
+    if (!ALT_LEAGUES.length) return head + '<div class="alt-note">Şu an sezonu süren alt lig bulunamadı.</div>';
+    const groups = [...new Set(ALT_LEAGUES.map(l => l.group))];
+    return head + '<div class="alt-box">' + groups.map(g => `<div class="alt-g">${cbEsc(g)}</div>` + ALT_LEAGUES.filter(l => l.group === g).map(itemFn).join('')).join('') + '<div class="alt-note">Alt lig ve kupalarda takım verisi azdır (farklı liglerden takımlar karşılaşır); tahminleri ana liglerden daha temkinli oku.</div></div>';
+}
+function toggleAlt(which) {
+    altOpen = !altOpen;
+    const redraw = () => which === 'pred' ? renderPredLeagueList() : renderLeagueList();
+    if (altOpen && !altLoaded) { const p = ensureAlt(); redraw(); p.then(redraw); }   // önce yüklemeyi başlat, "kontrol ediliyor" görünsün
+    else redraw();
+}
+
 // Seçilebilir bahis türleri
 // ========== KOMBİNASYON BAHİSLER (MS/ÇŞ + Alt/Üst, MS + KG) ==========
 const COMBO_DEFS = (() => {
@@ -1243,12 +1279,12 @@ function renderLeagueList() {
             <span class="country">${l.flag} ${l.country}</span>
             <span class="league">${l.name}</span>
         </div>
-    `).join('');
+    `).join('') + altBoxHtml('matches', l => `<div class="dropdown-item ${l.code === currentLeagueCode ? 'selected' : ''}" onclick="selectLeague('${l.code}')"><span class="country">${l.flag} ${cbEsc(l.country)}</span><span class="league">${cbEsc(l.name)}</span></div>`);
 }
 
 function selectLeague(code) {
     currentLeagueCode = code;
-    const league = LEAGUES.find(l => l.code === code);
+    const league = lgFind(code);
     document.getElementById('currentLeagueLabel').textContent = `${league.flag} ${league.country} ${league.name}`;
     document.getElementById('leagueList').classList.remove('show');
     document.querySelector('#leagueDropdown .dropdown-btn').classList.remove('active');
@@ -1303,12 +1339,12 @@ function renderPredLeagueList() {
     const list = document.getElementById('predLeagueList');
     const cnt = codes => codes.some(c => allLeaguesCache[c]) ? getPredictionPool(codes).length : '';
     const item = (code, label, codes) => `<div class="dropdown-item lg ${predLeagueCode === code ? 'selected' : ''}" onclick="selectPredLeague('${code}')"><span>${label}</span><b class="cnt">${cnt(codes)}</b></div>`;
-    list.innerHTML = LEAGUES.map(l => item(l.code, `${l.flag} ${l.name}`, [l.code])).join('') + item('all', '🌍 Tüm Ligler', Object.keys(allLeaguesCache));
+    list.innerHTML = LEAGUES.map(l => item(l.code, `${l.flag} ${l.name}`, [l.code])).join('') + item('all', '🌍 Tüm Ligler', Object.keys(allLeaguesCache)) + altBoxHtml('pred', l => item(l.code, `${l.flag} ${cbEsc(l.country)} ${cbEsc(l.name)}`, [l.code]));
 }
 
 function selectPredLeague(code) {
     predLeagueCode = code;
-    const label = code === 'all' ? '🌍 Tüm Ligler' : (() => { const l = LEAGUES.find(x => x.code === code); return `${l.flag} ${l.country} ${l.name}`; })();
+    const label = code === 'all' ? '🌍 Tüm Ligler' : (() => { const l = lgFind(code); return `${l.flag} ${l.country} ${l.name}`; })();
     document.getElementById('currentPredLeagueLabel').textContent = label;
     document.getElementById('predLeagueList').classList.remove('show');
     document.querySelector('#predLeagueDropdown .dropdown-btn').classList.remove('active');
@@ -1491,7 +1527,7 @@ async function loadLeague() {
         const data = await res.json();
         allMatches = data.matches;
         if (!allMatches || allMatches.length === 0) { renderSmartOverview(); container.innerHTML = '<div class="error">Bu lig için maç verisi bulunamadı.</div>'; return; }
-        const league = LEAGUES.find(l => l.code === currentLeagueCode);
+        const league = lgFind(currentLeagueCode);
         document.getElementById('headerInfo').textContent = `${league.flag} ${league.country} | ${data.resultSet?.played || 0} maç`;
         const finishedMatches = allMatches.filter(m => m.status === 'FINISHED');
         selectedWeek = finishedMatches.length > 0 ? pickCurrentMatchday(allMatches) : 1;
@@ -1513,7 +1549,7 @@ function hdPool(range, league, cat) {
     const codes = league === 'all' ? Object.keys(allLeaguesCache) : [league];
     const [, lo, hi] = HD_CATS[cat], out = [];
     codes.forEach(code => {
-        const lg = LEAGUES.find(l => l.code === code);
+        const lg = lgFind(code);
         (allLeaguesCache[code] || []).forEach(m => {
             if (m.status === 'FINISHED' || isLiveSt(m.status) || !m.prediction) return;
             const d = new Date(m.utcDate); if (d < start || d >= end) return;
@@ -1720,7 +1756,7 @@ function seasonBodyHtml(d) {
 
 function seasonPending(w, c) {
     const wk = seasonData && seasonData.weeks.find(x => x.w === w), k = wk && wk.cats[c]; if (!k) return null;
-    const ln = (LEAGUES.find(l => l.code === seasonLeague) || {}).name || '';
+    const ln = (lgFind(seasonLeague) || {}).name || '';
     return k.legs.filter(l => !l.res).map(l => ({ matchId: l.id, matchName: l.m, betType: l.k, betLabel: l.label, pickName: l.pickName, probability: l.p / 100, realProbability: l.p / 100, odd: l.odd, leagueName: ln, resultStatus: null }));
 }
 function seasonToCoupon(w, c) {
@@ -2078,7 +2114,7 @@ function fmStreaksHtml(d) {
 }
 function fmBlackHtml(d) {
     fmCands = d.teams.filter(t => t.risk).sort((a, b) => b.risk.score - a.risk.score || a.pts - b.pts);
-    const lg = (LEAGUES.find(l => l.code === fmLeague) || {}).name || '';
+    const lg = (lgFind(fmLeague) || {}).name || '';
     const cand = fmCands.length ? fmCands.map((t, i) => `<div class="fm-r fm-cand"><div style="flex:1;min-width:0"><b>${escH(t.name)}</b> ${fmFormHtml(t.form.slice(-8))}<small>${t.risk.reasons.map(escH).join(' · ')}</small></div>${blGet(t.name) ? '<span class="c-red">⛔ Listede</span>' : `<button class="coupon-action-btn save-btn" onclick="fmBlAdd(${i})">⛔ Ekle</button>`}</div>`).join('')
         : '<div class="hd-note">Bu ligde şu an kara liste ölçütüne uyan takım yok.</div>';
     const mine = blLoad(), mineHtml = mine.length ? mine.map((e, i) => `<div class="fm-r fm-cand"><div style="flex:1;min-width:0"><b>⛔ ${escH(e.name)}</b><small>${escH(e.league || '')} · ${escH(e.reason)} · ${new Date(e.addedAt).toLocaleDateString('tr-TR')}</small></div><button class="coupon-action-btn load-btn" onclick="blRemoveAt(${i})">Çıkar</button></div>`).join('')
@@ -2088,8 +2124,8 @@ function fmBlackHtml(d) {
         ${fmCands.length ? `<div class="sx-act"><button class="coupon-action-btn save-btn" onclick="fmBlAddAll()">⛔ Hepsini kara listeye ekle</button></div>` : ''}</div>
         <div class="hd-panel"><div class="hd-ptitle">Kara listem (${mine.length})</div><div class="hd-note">Listedeki takımlar maç kartında ⛔ ile görünür, kupona eklerken uyarı çıkar, otomatik kuponlarda ve editör/hedef seçimlerinde yer almaz.</div>${mineHtml}</div>`;
 }
-function fmBlAdd(i) { const t = fmCands[i]; if (!t) return; const lg = (LEAGUES.find(l => l.code === fmLeague) || {}).name || ''; if (blAdd(t.name, lg, t.risk.reasons.join(' · '))) showToast(`⛔ ${t.name} kara listeye eklendi`); fmRender(); }
-function fmBlAddAll() { const lg = (LEAGUES.find(l => l.code === fmLeague) || {}).name || ''; let n = 0; fmCands.forEach(t => { if (blAdd(t.name, lg, t.risk.reasons.join(' · '))) n++; }); showToast(n ? `⛔ ${n} takım kara listeye eklendi` : 'ℹ️ Hepsi zaten listede'); fmRender(); }
+function fmBlAdd(i) { const t = fmCands[i]; if (!t) return; const lg = (lgFind(fmLeague) || {}).name || ''; if (blAdd(t.name, lg, t.risk.reasons.join(' · '))) showToast(`⛔ ${t.name} kara listeye eklendi`); fmRender(); }
+function fmBlAddAll() { const lg = (lgFind(fmLeague) || {}).name || ''; let n = 0; fmCands.forEach(t => { if (blAdd(t.name, lg, t.risk.reasons.join(' · '))) n++; }); showToast(n ? `⛔ ${n} takım kara listeye eklendi` : 'ℹ️ Hepsi zaten listede'); fmRender(); }
 
 function toggleNav() { document.body.classList.toggle('nav-open'); }
 const gamesBarHtml = act => `<div class="sc-chips games-bar"><span class="sc-row-label" style="align-self:center;margin:0 6px 0 0">🎮 Oyunlar</span><button class="filter-btn ${act === 'pick' ? 'active' : ''}" onclick="switchMainTab('pick')">🎯 Tahmin Oyunu</button><button class="filter-btn ${act === 'game' ? 'active' : ''}" onclick="switchMainTab('game')">🥅 Penaltı</button></div>`;
@@ -2200,7 +2236,7 @@ function getPredictionPool(onlyCodes) {
     const codes = onlyCodes || (predLeagueCode === 'all' ? Object.keys(allLeaguesCache) : [predLeagueCode]);
     const out = [];
     codes.forEach(code => {
-        const league = LEAGUES.find(l => l.code === code);
+        const league = lgFind(code);
         (allLeaguesCache[code] || []).forEach(m => {
             if (m.status === 'FINISHED' || !m.prediction) return;
             const d = new Date(m.utcDate);
@@ -2472,7 +2508,7 @@ function renderDayGroups(list) {
 function renderMatchCard(m) {
     const d = new Date(m.utcDate);
     const time = d.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
-    const lg = LEAGUES.find(l => l.code === currentLeagueCode);
+    const lg = lgFind(currentLeagueCode);
     const leagueName = m._leagueName || (lg ? lg.name : '');
     const crest = u => u ? `<img src="${u}" alt="">` : '';
     const teams = `<div class="mrow-teams"><div>${crest(m.homeTeam.crest)}<span>${m.homeTeam.shortName}${blMark(m.homeTeam.shortName)}</span></div><div>${crest(m.awayTeam.crest)}<span>${m.awayTeam.shortName}${blMark(m.awayTeam.shortName)}</span></div></div>`;
@@ -2557,7 +2593,7 @@ function generateDetailedAnalysis(m, p) {
 async function loadStandings() {
     const container = document.getElementById('standingsContainer');
     const label = document.getElementById('standingsLeagueLabel');
-    const league = LEAGUES.find(l => l.code === currentLeagueCode);
+    const league = lgFind(currentLeagueCode);
     label.textContent = `${league.flag} ${league.country} ${league.name}`;
     container.innerHTML = '<div class="loading">Puan durumu yükleniyor...</div>';
     try {
@@ -3142,7 +3178,7 @@ const TAKIP_KEY = 'futbolKuponTakip';
 function loadTakip() { try { const a = JSON.parse(localStorage.getItem(TAKIP_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
 function saveTakip(list) { try { localStorage.setItem(TAKIP_KEY, JSON.stringify(list)); } catch (e) {} }
 let tkDraft = [], tkLeague = 'all', tkQuery = '', tkSel = null, tkLoading = false;
-const tkLeagueOf = code => LEAGUES.find(l => l.code === code) || { flag: '', name: '' };
+const tkLeagueOf = code => lgFind(code) || { flag: '', name: '' };
 const tkNum = v => { const n = parseFloat(String(v || '').replace(',', '.')); return isFinite(n) ? n : 0; };
 const tkTotal = legs => legs.reduce((a, l) => a * l.odd, 1);
 const tkVisible = () => { const el = document.getElementById('takipMain'); return !!el && el.style.display === 'block'; };

@@ -25,7 +25,68 @@ const FD_CODES = ['2015', '2021', '2014', '2002', '2019', '2001', '2003', '2017'
 // ESPN (anahtarsız, resmi olmayan uç nokta; noktalı kod = ESPN lig kısaltması)
 const ESPN_CODES = ['tur.1', 'bel.1', 'nor.1', 'uefa.nations', 'uefa.europa', 'uefa.europa.conf'];
 const LEAGUE_CODES = [...FD_CODES, ...ESPN_CODES];
-const isEspn = code => ESPN_CODES.includes(code);
+// ========== ALT LİGLER / KUPALAR / U21 (ESPN) ==========
+// Ana ligler (LEAGUE_CODES) gibi arka planda TARANMAZ: bir alt lig ancak kullanıcı seçince yüklenir (ESPN'i ve botu yormamak için).
+// Kodlar ESPN lig kısaltmalarıdır. Listedeki bir kod ESPN'de yoksa /api/altleagues onu otomatik eler, bu yüzden yeni lig eklemek için satır eklemek yeterli.
+const EXTRA_LEAGUES = [
+    ['eng.2', 'İngiltere', 'Championship', '🏴󠁧󠁢󠁥󠁮󠁧󠁿', 'Alt Ligler'],
+    ['eng.3', 'İngiltere', 'League One', '🏴󠁧󠁢󠁥󠁮󠁧󠁿', 'Alt Ligler'],
+    ['eng.4', 'İngiltere', 'League Two', '🏴󠁧󠁢󠁥󠁮󠁧󠁿', 'Alt Ligler'],
+    ['eng.5', 'İngiltere', 'National League', '🏴󠁧󠁢󠁥󠁮󠁧󠁿', 'Alt Ligler'],
+    ['esp.2', 'İspanya', 'Segunda División', '🇪🇸', 'Alt Ligler'],
+    ['ger.2', 'Almanya', '2. Bundesliga', '🇩🇪', 'Alt Ligler'],
+    ['ger.3', 'Almanya', '3. Liga', '🇩🇪', 'Alt Ligler'],
+    ['ita.2', 'İtalya', 'Serie B', '🇮🇹', 'Alt Ligler'],
+    ['fra.2', 'Fransa', 'Ligue 2', '🇫🇷', 'Alt Ligler'],
+    ['fra.3', 'Fransa', 'National', '🇫🇷', 'Alt Ligler'],
+    ['ned.2', 'Hollanda', 'Eerste Divisie', '🇳🇱', 'Alt Ligler'],
+    ['por.2', 'Portekiz', 'Liga Portugal 2', '🇵🇹', 'Alt Ligler'],
+    ['tur.2', 'Türkiye', 'TFF 1. Lig', '🇹🇷', 'Alt Ligler'],
+    ['bel.2', 'Belçika', 'Challenger Pro League', '🇧🇪', 'Alt Ligler'],
+    ['nor.2', 'Norveç', 'OBOS-ligaen', '🇳🇴', 'Alt Ligler'],
+    ['sco.2', 'İskoçya', 'Championship', '🏴󠁧󠁢󠁳󠁣󠁴󠁿', 'Alt Ligler'],
+    ['eng.fa', 'İngiltere', 'FA Cup', '🏴󠁧󠁢󠁥󠁮󠁧󠁿', 'Kupalar'],
+    ['eng.league_cup', 'İngiltere', 'Lig Kupası (Carabao)', '🏴󠁧󠁢󠁥󠁮󠁧󠁿', 'Kupalar'],
+    ['eng.trophy', 'İngiltere', 'EFL Trophy', '🏴󠁧󠁢󠁥󠁮󠁧󠁿', 'Kupalar'],
+    ['eng.charity', 'İngiltere', 'Community Shield', '🏴󠁧󠁢󠁥󠁮󠁧󠁿', 'Kupalar'],
+    ['esp.copa_del_rey', 'İspanya', 'Copa del Rey', '🇪🇸', 'Kupalar'],
+    ['esp.super_cup', 'İspanya', 'İspanya Süper Kupa', '🇪🇸', 'Kupalar'],
+    ['ger.dfb_pokal', 'Almanya', 'DFB-Pokal', '🇩🇪', 'Kupalar'],
+    ['ger.super_cup', 'Almanya', 'Almanya Süper Kupa', '🇩🇪', 'Kupalar'],
+    ['ita.coppa_italia', 'İtalya', 'Coppa Italia', '🇮🇹', 'Kupalar'],
+    ['ita.super_cup', 'İtalya', 'İtalya Süper Kupa', '🇮🇹', 'Kupalar'],
+    ['fra.coupe_de_france', 'Fransa', 'Coupe de France', '🇫🇷', 'Kupalar'],
+    ['fra.super_cup', 'Fransa', 'Fransa Süper Kupa', '🇫🇷', 'Kupalar'],
+    ['ned.cup', 'Hollanda', 'KNVB Beker', '🇳🇱', 'Kupalar'],
+    ['por.taca.portugal', 'Portekiz', 'Taça de Portugal', '🇵🇹', 'Kupalar'],
+    ['por.taca.liga', 'Portekiz', 'Taça da Liga', '🇵🇹', 'Kupalar'],
+    ['tur.cup', 'Türkiye', 'Türkiye Kupası', '🇹🇷', 'Kupalar'],
+    ['tur.turkish_cup', 'Türkiye', 'Türkiye Kupası', '🇹🇷', 'Kupalar'],
+    ['tur.super_cup', 'Türkiye', 'Süper Kupa', '🇹🇷', 'Kupalar'],
+    ['bel.cup', 'Belçika', 'Belçika Kupası', '🇧🇪', 'Kupalar'],
+    ['nor.cup', 'Norveç', 'Norveç Kupası', '🇳🇴', 'Kupalar'],
+    ['sco.fa', 'İskoçya', 'İskoç Kupası', '🏴󠁧󠁢󠁳󠁣󠁴󠁿', 'Kupalar'],
+    ['sco.cis', 'İskoçya', 'İskoç Lig Kupası', '🏴󠁧󠁢󠁳󠁣󠁴󠁿', 'Kupalar'],
+    ['uefa.super_cup', 'Avrupa', 'UEFA Süper Kupa', '🇪🇺', 'Kupalar'],
+    ['uefa.champions_qual', 'Avrupa', 'Şampiyonlar Ligi Elemeleri', '🇪🇺', 'Kupalar'],
+    ['uefa.europa_qual', 'Avrupa', 'Avrupa Ligi Elemeleri', '🇪🇺', 'Kupalar'],
+    ['uefa.europa.conf_qual', 'Avrupa', 'Konferans Ligi Elemeleri', '🇪🇺', 'Kupalar'],
+    ['uefa.euro_u21', 'Avrupa', 'U21 Avrupa Şampiyonası', '🇪🇺', 'Genç / U21'],
+    ['uefa.euroq_u21', 'Avrupa', 'U21 Avrupa Şampiyonası Elemeleri', '🇪🇺', 'Genç / U21'],
+    ['uefa.euro_u19', 'Avrupa', 'U19 Avrupa Şampiyonası', '🇪🇺', 'Genç / U21'],
+    ['uefa.euro_u17', 'Avrupa', 'U17 Avrupa Şampiyonası', '🇪🇺', 'Genç / U21'],
+    ['uefa.youth', 'Avrupa', 'UEFA Gençler Ligi', '🇪🇺', 'Genç / U21'],
+    ['fifa.world.u20', 'Dünya', 'U20 Dünya Kupası', '🌍', 'Genç / U21'],
+    ['fifa.world.u17', 'Dünya', 'U17 Dünya Kupası', '🌍', 'Genç / U21'],
+    ['eng.pl2', 'İngiltere', 'Premier League 2 (U21)', '🏴󠁧󠁢󠁥󠁮󠁧󠁿', 'Genç / U21'],
+    ['fifa.friendly', 'Dünya', 'Milli Hazırlık Maçları', '🌍', 'Diğer'],
+    ['uefa.euroq', 'Avrupa', 'Avrupa Şampiyonası Elemeleri', '🇪🇺', 'Diğer'],
+    ['club.friendly', 'Dünya', 'Kulüp Hazırlık Maçları', '🌍', 'Diğer'],
+    ['sco.1', 'İskoçya', 'Premiership', '🏴󠁧󠁢󠁳󠁣󠁴󠁿', 'Diğer']
+].map(([code, country, name, flag, group]) => ({ code, country, name, flag, group }));
+const EXTRA_BY_CODE = Object.fromEntries(EXTRA_LEAGUES.map(l => [l.code, l]));
+const isEspn = code => ESPN_CODES.includes(code) || !!EXTRA_BY_CODE[code];
+const isKnownLeague = code => LEAGUE_CODES.includes(code) || !!EXTRA_BY_CODE[code];
 if (!API_KEY) console.log('⚠️  API_KEY tanımlı değil. .env dosyası oluştur (.env.example dosyasına bak) ya da Render ortam değişkenlerine ekle.');
 
 const app = express();
@@ -95,7 +156,7 @@ async function espnMatches(code) {
     const L = (head.leagues && head.leagues[0]) || {}, se = L.season || {};
     const start = new Date(se.startDate || L.calendarStartDate || Date.now() - 300 * 864e5).getTime();
     const end = new Date(se.endDate || L.calendarEndDate || Date.now() + 60 * 864e5).getTime();
-    const y0 = new Date(start).getUTCFullYear(), y1 = new Date(Math.min(end, Date.now() + 365 * 864e5)).getUTCFullYear();
+    const y1 = new Date(Math.min(end, Date.now() + 365 * 864e5)).getUTCFullYear(), y0 = Math.min(y1, Math.max(new Date(start).getUTCFullYear(), new Date().getUTCFullYear() - 1));
     const byId = new Map();
     for (let y = y0; y <= y1; y++) {
         const d = await espnGet(`/site/v2/sports/soccer/${code}/scoreboard?dates=${y}&limit=1000`);
@@ -136,7 +197,7 @@ function loadAdjustments() {
     catch (e) { if (e.code !== 'ENOENT') console.log('duzeltmeler.json okunamadı:', e.message); return {}; }
 }
 const leagueStandings = code => cached('s' + code, 30 * 60e3, () => isEspn(code) ? espnStandings(code) : fd(`/competitions/${code}/standings`));
-const okLeague = (req, res) => { if (!LEAGUE_CODES.includes(req.params.leagueId)) { res.status(400).json({ error: 'Geçersiz lig' }); return false; } return true; };
+const okLeague = (req, res) => { if (!isKnownLeague(req.params.leagueId)) { res.status(400).json({ error: 'Geçersiz lig' }); return false; } return true; };
 
 // ---------- Sayfa, ads.txt, sağlık kontrolü ----------
 app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'index.html')));
@@ -308,6 +369,39 @@ const analyzedLeague = code => cached('a' + code, liveFlag[code] ? 60e3 : 5 * 60
     ms = await attachMarket(code, ms);
     ms = await attachInjuries(code, ms);
     return { competition: data.competition, resultSet: data.resultSet, matches: ms };
+});
+
+// Ana ligler + kullanıcının açıp önbelleğe aldığı alt ligler (kupon sonucu / canlı takip için)
+const trackedCodes = () => [...LEAGUE_CODES, ...EXTRA_LEAGUES.map(l => l.code).filter(c => cache.has('m' + c))];
+
+// Listedeki kodları ESPN'de dener: cevap vermeyen, sezonu bitmiş ve aynı ligi gösteren (aynı ESPN id) kodlar elenir. 12 saat önbellekte.
+async function validateExtraLeagues() {
+    const found = new Array(EXTRA_LEAGUES.length).fill(null); let next = 0, answered = 0;
+    const worker = async () => {
+        for (;;) {
+            const i = next++; if (i >= EXTRA_LEAGUES.length) return;
+            const l = EXTRA_LEAGUES[i];
+            try {
+                const d = await espnGet(`/site/v2/sports/soccer/${l.code}/scoreboard`);
+                answered++;
+                const L = d.leagues && d.leagues[0]; if (!L) continue;
+                const se = L.season || {}, endMs = se.endDate ? new Date(se.endDate).getTime() : null;
+                if (endMs && endMs < Date.now() - 3 * 864e5) continue;   // sezonu bitmiş
+                found[i] = { ...l, espnId: L.id || l.code, espnName: L.name || '', season: se.displayName || se.year || null,
+                    start: se.startDate || null, end: se.endDate || null, today: (d.events || []).length };
+            } catch (e) { /* bu kod ESPN'de yok ya da erişilemedi: listeden düşer */ }
+        }
+    };
+    await Promise.all(Array.from({ length: 6 }, worker));
+    if (!answered) throw new Error('Alt lig listesi alınamadı (ESPN erişilemiyor), biraz sonra tekrar dene.');
+    const seen = new Set();
+    return found.filter(Boolean).filter(l => { if (seen.has(l.espnId)) return false; seen.add(l.espnId); return true; });
+}
+app.get('/api/altleagues', async (req, res) => {
+    try {
+        const leagues = await cached('altleagues', 12 * 3600e3, validateExtraLeagues);
+        res.json({ generated: new Date().toISOString(), total: EXTRA_LEAGUES.length, groups: [...new Set(leagues.map(l => l.group))], leagues });
+    } catch (error) { res.status(502).json({ error: error.message }); }
 });
 
 app.get('/api/matches/:leagueId', async (req, res) => {
@@ -995,7 +1089,7 @@ async function gameInfo(code, id) {
 }
 app.get('/api/game/info', async (req, res) => {
     const code = String(req.query.league || ''), id = String(req.query.id || '');
-    if (!LEAGUE_CODES.includes(code) || !/^\d+$/.test(id)) { res.status(400).json({ error: 'Geçersiz istek' }); return; }
+    if (!isKnownLeague(code) || !/^\d+$/.test(id)) { res.status(400).json({ error: 'Geçersiz istek' }); return; }
     try {
         const data = await leagueMatches(code), m = (data.matches || []).find(x => String(x.id) === id);
         const ttl = !m ? 60e3 : m.status === 'FINISHED' ? 3600e3 : isLiveStatus(m.status) ? 30e3 : 5 * 60e3;
@@ -1194,7 +1288,7 @@ app.post('/api/check-results', async (req, res) => {
     const ids = Array.isArray(req.body.matchIds) ? req.body.matchIds.filter(Number.isInteger).slice(0, 100) : null;
     if (!ids) return res.status(400).json({ error: 'matchIds gerekli' });
     const results = {};
-    const all = await Promise.allSettled(LEAGUE_CODES.map(leagueMatches));   // önbellekten okunur, API'yi yormaz
+    const all = await Promise.allSettled(trackedCodes().map(leagueMatches));   // önbellekten okunur, API'yi yormaz
     if (all.every(x => x.status === 'rejected')) return res.status(502).json({ error: 'Veri kaynağına ulaşılamadı.' });
     all.forEach(x => {
         if (x.status !== 'fulfilled' || !x.value.matches) return;
@@ -1273,7 +1367,7 @@ async function watchTick() {
     watching = true;
     try {
         const ids = new Set(keys.map(k => watchState.legs[k].matchId)), found = {};
-        const all = await Promise.allSettled(LEAGUE_CODES.map(leagueMatches));
+        const all = await Promise.allSettled(trackedCodes().map(leagueMatches));
         all.forEach(x => { if (x.status === 'fulfilled' && x.value.matches) x.value.matches.forEach(m => { if (ids.has(m.id)) found[m.id] = m; }); });
         const now = Date.now(), wins = [], losses = [], pendingTotal = [];
         keys.forEach(k => {
