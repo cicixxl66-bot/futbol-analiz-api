@@ -768,6 +768,51 @@ body:not([data-tab="home"]):not([data-tab="matches"]):not([data-tab="predictions
         .alt-box { max-height:min(55vh,420px); overflow-y:auto; overscroll-behavior:contain; }
         .alt-g { position:sticky; top:0; z-index:1; padding:6px 12px; font-size:.68rem; letter-spacing:.07em; text-transform:uppercase; color:var(--muted); background:var(--card); border-bottom:1px solid var(--border); }
         .alt-note { padding:9px 12px; font-size:.72rem; line-height:1.45; color:var(--muted); }
+
+        /* ===== Bahis Merkezi (AI Analiz) ===== */
+        .bm-wrap { display:grid; gap:12px; margin-bottom:12px; min-width:0; max-width:100%; }
+        .bm-panel { background:linear-gradient(180deg,var(--card2),var(--card)); border:1px solid var(--border); border-radius:12px; padding:12px; min-width:0; }
+        .bm-h { font-family:var(--display); font-size:1.35rem; font-weight:600; line-height:1.1; margin-bottom:3px; }
+        .bm-sub { font-size:.74rem; color:var(--muted); line-height:1.45; margin-bottom:8px; }
+        .bm-ctl { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin:7px 0; }
+        .bm-ctl > b { font-size:.66rem; color:var(--muted); letter-spacing:.07em; text-transform:uppercase; margin-right:2px; }
+        .bm-scroll { overflow-x:auto; -webkit-overflow-scrolling:touch; }
+        .bm-tbl { width:100%; min-width:700px; border-collapse:separate; border-spacing:0 3px; font-size:.78rem; }
+        .bm-tbl th { color:var(--muted); font-weight:600; padding:6px 5px; text-align:center; white-space:nowrap; cursor:pointer; user-select:none; font-size:.72rem; }
+        .bm-tbl th:hover { color:var(--text); }
+        .bm-tbl th:first-child, .bm-tbl td:first-child { text-align:left; cursor:default; position:sticky; left:0; z-index:1; background:var(--card2); }
+        .bm-tbl th.cur { color:var(--accent2); }
+        .bm-tbl td { padding:6px 5px; text-align:center; background:rgba(5,16,9,.55); font-weight:700; }
+        .bm-tbl td:first-child { font-weight:600; white-space:nowrap; border-radius:8px 0 0 8px; padding-left:8px; }
+        .bm-tbl td:last-child { border-radius:0 8px 8px 0; }
+        .bm-tbl td small { display:block; color:var(--muted); font-weight:400; font-size:.6rem; line-height:1.1; }
+        .bm-tbl tr.tot td { box-shadow:inset 0 1px 0 var(--accent), inset 0 -1px 0 var(--accent); }
+        .bm-tbl td.low { opacity:.55; }
+        .bm-rank { display:grid; grid-template-columns:24px minmax(110px,1.4fr) 2fr 48px 44px; gap:8px; align-items:center; padding:6px 0; border-top:1px dashed var(--border); font-size:.8rem; }
+        .bm-rank:first-of-type { border-top:none; }
+        .bm-bar { height:8px; border-radius:99px; background:var(--pit); overflow:hidden; } .bm-bar i { display:block; height:100%; border-radius:99px; background:linear-gradient(90deg,#2aa66a,var(--accent2)); }
+        .bm-rank b { text-align:right; color:var(--accent2); } .bm-rank small { color:var(--muted); text-align:right; font-size:.66rem; }
+        .bm-cols { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr)); gap:12px; }
+        .bm-lg { background:linear-gradient(180deg,var(--card2),var(--card)); border:1px solid var(--border); border-radius:12px; overflow:hidden; min-width:0; }
+        .bm-lg > summary { list-style:none; cursor:pointer; display:flex; flex-wrap:wrap; gap:6px 14px; align-items:center; padding:10px 12px; background:var(--bg2); }
+        .bm-lg > summary::-webkit-details-marker { display:none; }
+        .bm-lg > summary b { font-family:var(--display); font-size:1.2rem; font-weight:600; }
+        .bm-lg > summary small { color:var(--muted); font-size:.7rem; }
+        .bm-lg-best { margin-left:auto; display:flex; gap:6px; flex-wrap:wrap; } .bm-lg-best span { background:var(--pit); border:1px solid var(--border); border-radius:99px; padding:1px 9px; font-size:.68rem; color:var(--accent2); font-weight:700; }
+        .bm-m { display:flex; flex-wrap:wrap; align-items:baseline; gap:6px 10px; padding:9px 12px 10px; border-top:1px solid var(--border); min-width:0; }
+        .bm-m .bm-chips { flex:0 0 100%; margin-top:3px; }
+        .bm-t { font-size:.72rem; color:var(--muted); line-height:1.3; white-space:nowrap; } .bm-t b { color:var(--text); margin-right:5px; font-size:.78rem; }
+        .bm-tm { font-weight:700; font-size:.84rem; line-height:1.3; min-width:0; overflow-wrap:anywhere; }
+        .bm-chips { display:flex; flex-wrap:wrap; gap:6px; min-width:0; }
+        .bm-chip { position:relative; display:flex; flex-direction:column; align-items:flex-start; min-width:98px; padding:5px 30px 5px 9px; background:var(--pit); border:1px solid var(--border); border-radius:9px; color:var(--text); cursor:pointer; text-align:left; line-height:1.25; font:inherit; }
+        .bm-chip:hover { border-color:var(--accent); }
+        .bm-chip b { font-size:.78rem; } .bm-chip span { font-size:.72rem; color:var(--accent2); font-weight:700; } .bm-chip small { font-size:.62rem; color:var(--muted); }
+        .bm-chip i { position:absolute; right:6px; top:50%; transform:translateY(-50%); width:19px; height:19px; border-radius:50%; background:var(--accent); color:var(--ink); font-style:normal; font-weight:800; display:grid; place-items:center; font-size:.85rem; }
+        .bm-chip i::before { content:'+'; }
+        .bm-chip.on { border-color:var(--green); background:rgba(72,213,151,.14); } .bm-chip.on i { background:var(--green); } .bm-chip.on i::before { content:'✓'; }
+        .bm-chip.hot { box-shadow:inset 0 0 0 1px rgba(233,200,117,.6); }
+        .bm-more { background:none; border:1px dashed var(--border); color:var(--muted); border-radius:9px; padding:5px 10px; cursor:pointer; font:inherit; font-size:.72rem; }
+        @media (max-width:760px) { .bm-lg-best { margin-left:0; } .bm-rank { grid-template-columns:22px 1fr 46px 40px; } .bm-rank .bm-bar { display:none; } }
 </style>
 </head>
 <body>
@@ -827,6 +872,7 @@ body:not([data-tab="home"]):not([data-tab="matches"]):not([data-tab="predictions
                 <ul class="hd-checks"><li>Gelişmiş Analiz</li><li>Akıllı Yorum</li><li>Detaylı İstatistik</li></ul>
             </div></section>
             <div class="hd-featured" id="hdFeatured"><div class="loading">Tüm ligler taranıyor...</div></div>
+            <section class="bm-wrap" id="bmHub"></section>
             <section class="hd-bottom">
                 <article class="hd-box"><h4>📈 Maç Analiz Grafiği</h4><div id="hdChart"></div></article>
                 <article class="hd-box"><h4>⚔️ Takım Karşılaştırması</h4><div id="hdCompare"></div></article>
@@ -1667,6 +1713,124 @@ function renderHome() {
     const rt = document.getElementById('hdRight');
     if (rt) { const v = BACKTEST_STATS.guvenilir; rt.innerHTML = v == null ? '' : `<div class="hd-panel hd-trust"><div class="hd-ptitle">📊 Model Güvenilirliği</div><div class="hd-trust-row"><div class="hd-donut" style="--v:${v}"><span>%${Math.round(v)}</span></div><div><b>Geçmişte %${v} tuttu</b><small>Güvenilir kategori, tek maç başına, küçük örnek. Garanti değildir.</small></div></div></div>`; }
     renderHomeLive(live);
+    renderBetHub();
+}
+
+// ========== BAHİS MERKEZİ ==========
+// Lig bazlı "tutma puan durumu": her bahis türünün, her ligde bu sezon biten maçlarda gerçekten ne kadar tuttuğu.
+// Altında tüm ligler alt alta, her maçın bahisleri yüzdeye göre sıralı + butonlu; basınca sağdaki kupona geçer (Akıllı Kupon / Editörün Seçimi'nden bağımsız, elle seçim).
+const BM_BETS = [['MS1', 'MS 1'], ['MSX', 'MS X'], ['MS2', 'MS 2'], ['DC1X', '1X'], ['DC12', '12'], ['DCX2', 'X2'], ['KG', 'KG Var'], ['KG_YOK', 'KG Yok'],
+    ['OVER15', '1.5 Üst'], ['OVER25', '2.5 Üst'], ['OVER35', '3.5 Üst'], ['UNDER15', '1.5 Alt'], ['UNDER25', '2.5 Alt'], ['UNDER35', '3.5 Alt'], ['HOME05', 'Ev 0.5Ü'], ['AWAY05', 'Dep 0.5Ü']];
+const BM_LBL = Object.fromEntries(BM_BETS);
+const BM_MIN_N = 15, BM_PRIOR = 12;
+let bmSort = 'OVER15', bmMode = 'karma', bmMin = 0;
+const bmClosed = new Set(), bmAll = new Set();
+
+function bmHit(k, h, a) {
+    switch (k) {
+        case 'MS1': return h > a; case 'MSX': return h === a; case 'MS2': return h < a;
+        case 'DC1X': return h >= a; case 'DC12': return h !== a; case 'DCX2': return h <= a;
+        case 'KG': return h > 0 && a > 0; case 'KG_YOK': return !(h > 0 && a > 0);
+        case 'HOME05': return h > 0; case 'AWAY05': return a > 0;
+    }
+    const mt = /^(OVER|UNDER)(\d)(\d)$/.exec(k); if (!mt) return false;
+    const line = +(mt[2] + '.' + mt[3]), tot = h + a;
+    return mt[1] === 'OVER' ? tot > line : tot < line;
+}
+function bmStats() {
+    const per = {}, tot = { n: 0, c: {} };
+    BM_BETS.forEach(([k]) => tot.c[k] = 0);
+    LEAGUES.forEach(l => {
+        const list = allLeaguesCache[l.code]; if (!list) return;
+        const s = { n: 0, c: {} }; BM_BETS.forEach(([k]) => s.c[k] = 0);
+        list.forEach(m => {
+            const ft = m.score && m.score.fullTime;
+            if (m.status !== 'FINISHED' || !ft || ft.home == null || ft.away == null) return;
+            s.n++; tot.n++;
+            BM_BETS.forEach(([k]) => { if (bmHit(k, ft.home, ft.away)) { s.c[k]++; tot.c[k]++; } });
+        });
+        per[l.code] = s;
+    });
+    return { per, tot };
+}
+const bmRate = (s, k) => s && s.n ? s.c[k] / s.n * 100 : null;
+function setBm(k, v) { if (k === 'sort') bmSort = v; else if (k === 'mode') bmMode = v; else if (k === 'min') bmMin = v; renderBetHub(); }
+function bmToggleLg(code, open) { if (open) bmClosed.delete(code); else bmClosed.add(code); }
+function bmToggleAll(id) { if (bmAll.has(id)) bmAll.delete(id); else bmAll.add(id); renderBetHub(); }
+
+function renderBetHub() {
+    const box = document.getElementById('bmHub'); if (!box) return;
+    const { per, tot } = bmStats();
+    if (!tot.n) { box.innerHTML = '<div class="bm-panel"><div class="bm-h">🎯 Bahis Merkezi</div><div class="hd-empty">Biten maç verisi yükleniyor...</div></div>'; return; }
+    const heat = p => p == null ? 'transparent' : `rgba(72,213,151,${Math.max(0, Math.min(.5, (p - 30) / 60 * .5)).toFixed(2)})`;
+    const rows = LEAGUES.filter(l => per[l.code] && per[l.code].n);
+    const cellsFor = s => BM_BETS.map(([k]) => { const r = bmRate(s, k); return `<td class="${s.n < BM_MIN_N ? 'low' : ''}" style="background:${heat(r)}">${r == null ? '–' : Math.round(r) + '%'}<small>${s.c[k]}/${s.n}</small></td>`; }).join('');
+    const sorted = [...rows].sort((a, b) => (bmRate(per[b.code], bmSort) ?? -1) - (bmRate(per[a.code], bmSort) ?? -1));
+    const table = `<div class="bm-scroll"><table class="bm-tbl"><thead><tr><th>Lig</th>${BM_BETS.map(([k, l]) => `<th class="${k === bmSort ? 'cur' : ''}" onclick="setBm('sort','${k}')" title="Bu bahse göre sırala">${l}${k === bmSort ? ' ▼' : ''}</th>`).join('')}</tr></thead><tbody>
+        <tr class="tot"><td>🌍 Tüm Ligler <small>${tot.n} maç</small></td>${cellsFor(tot)}</tr>
+        ${sorted.map(l => `<tr><td>${l.flag} ${escH(l.name)} <small>${per[l.code].n} maç</small></td>${cellsFor(per[l.code])}</tr>`).join('')}</tbody></table></div>`;
+
+    // Genel sıralama: bahis türleri (tüm ligler) + en iyi lig×bahis ikilileri
+    const gen = BM_BETS.map(([k, l]) => ({ k, l, r: bmRate(tot, k), n: tot.n })).sort((a, b) => b.r - a.r);
+    const combos = [];
+    rows.forEach(l => { const s = per[l.code]; if (s.n >= BM_MIN_N) BM_BETS.forEach(([k, lb]) => combos.push({ l, k, lb, r: bmRate(s, k), n: s.n })); });
+    combos.sort((a, b) => b.r - a.r || b.n - a.n);
+    const rk = (i, name, r, n) => `<div class="bm-rank"><span>${i + 1}.</span><span>${name}</span><div class="bm-bar"><i style="width:${Math.min(100, r).toFixed(0)}%"></i></div><b>%${r.toFixed(0)}</b><small>${n} maç</small></div>`;
+    const genHtml = gen.map((x, i) => rk(i, x.l, x.r, x.n)).join('');
+    const comboHtml = combos.slice(0, 10).map((x, i) => rk(i, `${x.l.flag} ${escH(x.l.name)} · ${x.lb}`, x.r, x.n)).join('');
+
+    // Maç listesi: tüm ligler alt alta, her maçın bahisleri yüzdeye göre sıralı
+    const start = new Date(); start.setHours(0, 0, 0, 0); const end = new Date(start); end.setDate(end.getDate() + hdRange);
+    window.__bmMap = {};
+    const blocks = [];
+    LEAGUES.forEach(l => {
+        const s = per[l.code] || { n: 0, c: {} }, list = (allLeaguesCache[l.code] || []), items = [];
+        list.forEach(m => {
+            if (m.status === 'FINISHED' || isLiveSt(m.status) || !m.prediction) return;
+            const d = new Date(m.utcDate); if (d < start || d >= end) return;
+            const all = allBetsFor(m), chips = [];
+            BM_BETS.forEach(([k, lb]) => {
+                const x = all[k]; if (!x || x[2] === undefined || x[2] < bmMin) return;
+                const g = tot.n ? tot.c[k] / tot.n * 100 : 50, lr = s.n ? (s.c[k] + BM_PRIOR * g / 100) / (s.n + BM_PRIOR) * 100 : g;
+                const sc = bmMode === 'model' ? x[2] : bmMode === 'lig' ? lr : .6 * x[2] + .4 * lr;
+                chips.push({ k, lb, pick: x[1], p: x[2], lr, sc, hot: x[2] >= 70 && lr >= 65 && s.n >= BM_MIN_N });
+            });
+            if (!chips.length) return;
+            chips.sort((a, b) => b.sc - a.sc);
+            window.__bmMap[m.id] = { m, lg: l, all };
+            items.push({ m, d, chips, top: chips[0].sc });
+        });
+        if (items.length) { items.sort((a, b) => b.top - a.top); blocks.push({ l, items, top: items[0].top, s }); }
+    });
+    blocks.sort((a, b) => b.top - a.top);
+    const chipHtml = (m, lg, c) => {
+        const on = coupon.some(x => x.matchId === m.id && x.betType === c.k);
+        return `<button class="bm-chip${on ? ' on' : ''}${c.hot ? ' hot' : ''}" data-m="${m.id}" data-k="${c.k}" onclick="bmToggle(this)" title="${c.hot ? 'Model ve lig geçmişi birlikte yüksek' : 'Kupona ekle / çıkar'}"><b>${c.hot ? '🔥 ' : ''}${escH(c.lb)}</b><span>%${c.p} · @${calculateBookmakerOdd(c.p)}</span><small>Lig geçmişi %${c.lr.toFixed(0)}</small><i></i></button>`;
+    };
+    const lgHtml = blocks.map(({ l, items, s }) => {
+        const best = BM_BETS.map(([k, lb]) => ({ lb, r: bmRate(s, k) })).filter(x => x.r != null).sort((a, b) => b.r - a.r).slice(0, 3);
+        return `<details class="bm-lg"${bmClosed.has(l.code) ? '' : ' open'} ontoggle="bmToggleLg('${l.code}',this.open)"><summary><b>${l.flag} ${escH(l.name)}</b><small>${items.length} maç</small><span class="bm-lg-best">${s.n >= BM_MIN_N ? best.map(x => `<span>${x.lb} %${x.r.toFixed(0)}</span>`).join('') : '<small>Lig geçmişi az</small>'}</span></summary>
+            ${items.map(({ m, d, chips }) => {
+                const open = bmAll.has(m.id), shown = open ? chips : chips.slice(0, 6);
+                return `<div class="bm-m"><div class="bm-t"><b>${d.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}</b>${d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' })}</div><div class="bm-tm">${escH(m.homeTeam.shortName)} - ${escH(m.awayTeam.shortName)}</div><div class="bm-chips">${shown.map(c => chipHtml(m, l, c)).join('')}${chips.length > 6 ? `<button class="bm-more" onclick="bmToggleAll(${m.id})">${open ? 'Daha az ▴' : `+${chips.length - 6} bahis ▾`}</button>` : ''}</div></div>`;
+            }).join('')}</details>`;
+    }).join('');
+    const chip = (on, label, fn) => `<button class="filter-btn ${on ? 'active' : ''}" onclick="${fn}">${label}</button>`;
+    box.innerHTML = `<div class="bm-panel"><div class="bm-h">🎯 Bahis Merkezi · Tutma Puan Durumu</div>
+        <div class="bm-sub">Her hücre: o ligde bu sezon biten maçlarda bahsin gerçekten tutma oranı (altında tutan/toplam). Sütun başlığına basarak ligleri o bahse göre sırala. Soluk satırlar: 15 maçtan az, güvenilmez.</div>${table}</div>
+        <div class="bm-cols"><div class="bm-panel"><div class="bm-h">🌍 Genel Sıralama</div><div class="bm-sub">Tüm liglerde bahis türlerinin tutma oranı.</div>${genHtml}</div>
+        <div class="bm-panel"><div class="bm-h">🏅 En İyi Lig · Bahis İkilileri</div><div class="bm-sub">En az ${BM_MIN_N} biten maçı olan liglerde, en çok tutan 10 ikili. Yüksek oranlı bahisler (1.5 Üst, 0.5 Üst) düşük oran getirir.</div>${comboHtml}</div></div>
+        <div class="bm-panel"><div class="bm-h">➕ Maçlara Bahis Ekle</div>
+        <div class="bm-sub">Tüm ligler alt alta. Bir bahse basınca sağdaki kupona eklenir (maç başına tek bahis; başka bahse basarsan değişir). Oranlar modelin hesapladığı tahmini orandır. 🔥 = model %70+ ve lig geçmişi %65+. Garanti değildir.</div>
+        <div class="bm-ctl"><b>Sırala</b>${chip(bmMode === 'karma', 'Karma (model + lig)', "setBm('mode','karma')")}${chip(bmMode === 'model', 'Model %', "setBm('mode','model')")}${chip(bmMode === 'lig', 'Lig geçmişi %', "setBm('mode','lig')")}</div>
+        <div class="bm-ctl"><b>Min model %</b>${[0, 60, 70, 80].map(v => chip(bmMin === v, v ? v + '+' : 'Hepsi', `setBm('min',${v})`)).join('')}<b style="margin-left:8px">Tarih</b>${HD_RANGES.map(([n, lb]) => chip(hdRange === n, lb, `setHd('range',${n})`)).join('')}</div></div>
+        ${lgHtml || '<div class="bm-panel"><div class="hd-empty">Seçili tarih ve filtrede maç yok. Tarihi genişlet ya da min % filtresini düşür.</div></div>'}`;
+}
+function bmToggle(btn) {
+    const id = +btn.dataset.m, k = btn.dataset.k, e = (window.__bmMap || {})[id]; if (!e) return;
+    const x = e.all[k]; if (!x) return;
+    const name = `${e.m.homeTeam.shortName} - ${e.m.awayTeam.shortName}`.replace(/['"]/g, '');
+    toggleCoupon(e.m.id, name, k, x[0], x[2], x[1], e.lg.name, calculateBookmakerOdd(x[2]));
 }
 function renderHomeLive(live) {
     const el = document.getElementById('homeLiveStrip'); if (!el) return;
@@ -2696,6 +2860,8 @@ function clearCoupon() {
 
 function restoreSelectedButtons() {
     document.querySelectorAll('.odd-btn').forEach(btn => btn.classList.remove('selected'));
+    document.querySelectorAll('.bm-chip.on').forEach(b => b.classList.remove('on'));
+    coupon.forEach(c => document.querySelectorAll(`.bm-chip[data-m="${c.matchId}"][data-k="${c.betType}"]`).forEach(b => b.classList.add('on')));
     coupon.forEach(c => {
         const btn = document.querySelectorAll(`.odd-btn[data-matchid="${c.matchId}"][data-bettype="${c.betType}"]`);
         btn.forEach(b => b.classList.add('selected'));
