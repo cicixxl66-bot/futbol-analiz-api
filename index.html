@@ -729,9 +729,38 @@ html, body { max-width:100%; overflow-x:clip; }   /* hidden değil clip: yapış
     .standings-table th:nth-child(n+7):nth-child(-n+8), .standings-table td:nth-child(n+7):nth-child(-n+8) { display:none; }
     .standings-table .team-name { max-width:130px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 }
-body:not([data-tab="home"]):not([data-tab="matches"]):not([data-tab="predictions"]) .coupon-fab { display:none !important; }
+body:not([data-tab="home"]):not([data-tab="matches"]):not([data-tab="predictions"]):not([data-tab="combo"]) .coupon-fab { display:none !important; }
 @media (max-width:700px) { .header-info { display:none !important; } }
 @media (min-width:600px) and (max-width:1279px) { .nav-items { grid-template-columns:repeat(3,1fr); } }
+
+        /* ===== Akıllı Kupon ===== */
+        .cb-grp-h { display:flex; align-items:baseline; justify-content:space-between; gap:10px; flex-wrap:wrap; margin:18px 0 8px; }
+        .cb-grp-h h3 { font-family:var(--display); font-size:1.5rem; letter-spacing:.01em; }
+        .cb-grp-h small { color:var(--muted); font-size:.78rem; }
+        .cb-card { padding:14px !important; }
+        .cb-head { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; padding-bottom:10px; border-bottom:1px solid var(--border); margin-bottom:6px; }
+        .cb-tag { font-size:.72rem; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--accent); }
+        .cb-odd { font-family:var(--display); font-size:2rem; line-height:1; color:var(--accent2); margin-left:8px; }
+        .cb-prob { font-size:.8rem; color:var(--muted); text-align:right; }
+        .cb-prob b { font-size:1.05rem; color:var(--text); }
+        .cb-prob.low b { color:var(--yellow); } .cb-prob.vlow b { color:var(--orange); }
+        .cb-leg { display:flex; justify-content:space-between; gap:12px; padding:9px 0; border-bottom:1px dashed var(--border); }
+        .cb-leg-main { min-width:0; display:flex; flex-direction:column; gap:2px; }
+        .cb-leg-main small { color:var(--muted); font-size:.72rem; }
+        .cb-leg-main b { font-size:.95rem; overflow-wrap:anywhere; }
+        .cb-leg-main span { font-size:.84rem; color:var(--green); font-weight:600; }
+        .cb-leg-r { text-align:right; white-space:nowrap; display:flex; flex-direction:column; gap:2px; }
+        .cb-leg-r b { font-family:var(--display); font-size:1.25rem; color:var(--accent2); }
+        .cb-leg-r small { color:var(--muted); font-size:.72rem; }
+        .cb-why { margin:4px 0 0; } .cb-why summary { cursor:pointer; font-size:.75rem; color:var(--muted); padding:2px 0; }
+        .cb-why ul { margin:4px 0 6px 18px; font-size:.76rem; color:var(--muted); line-height:1.45; }
+        .cb-actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+        .cb-btn { background:linear-gradient(135deg,#e8c978,#b88a38); color:#11180f; border:0; border-radius:10px; padding:9px 16px; font-weight:700; font-size:.84rem; cursor:pointer; }
+        .cb-btn.alt { background:var(--pit); color:var(--text); border:1px solid var(--border); }
+        .cb-custom { display:inline-flex; gap:6px; align-items:center; }
+        .cb-custom input { width:76px; background:var(--pit); color:var(--text); border:1px solid var(--border); border-radius:999px; padding:5px 12px; font-size:.8rem; }
+        .cb-warn { border-left:3px solid var(--yellow); padding:10px 12px; font-size:.78rem; line-height:1.5; color:var(--muted); }
+        .cb-warn b { color:var(--text); }
 </style>
 </head>
 <body>
@@ -760,6 +789,7 @@ body:not([data-tab="home"]):not([data-tab="matches"]):not([data-tab="predictions
         <button class="main-tab" data-tab="performance" onclick="switchMainTab('performance')"><i>📊</i><span>Performans</span></button>
     </div></div>
     <div class="nav-grp"><div class="nav-title">Kuponlar</div><div class="nav-items">
+        <button class="main-tab" data-tab="combo" onclick="switchMainTab('combo')"><i>🧠</i><span>Akıllı Kupon</span></button>
         <button class="main-tab" data-tab="saved" onclick="switchMainTab('saved')"><i>🎟</i><span>Kuponlarım</span></button>
         <button class="main-tab" data-tab="takip" onclick="switchMainTab('takip')"><i>📡</i><span>Kupon Takip</span></button>
         <button class="main-tab" data-tab="bildirim" onclick="switchMainTab('bildirim')"><i>🔔</i><span>Bildirimler</span> <b class="nf-badge" id="nfBadge" hidden></b></button>
@@ -827,6 +857,7 @@ body:not([data-tab="home"]):not([data-tab="matches"]):not([data-tab="predictions
 
 <div id="perfMain" class="hd-page" style="display:none;"></div>
 <div id="seasonMain" class="hd-page" style="display:none;"></div>
+<div id="comboMain" class="hd-page" style="display:none;"></div>
 <div id="formaMain" class="hd-page" style="display:none;"></div>
 <div id="contextMain" class="hd-page" style="display:none;"></div>
 <div id="gameMain" class="hd-page" style="display:none;"></div>
@@ -1315,6 +1346,85 @@ function selectPredRange(days) {
     loadPredictions();
 }
 
+// ========== AKILLI KUPON (hedef orana göre günlük / haftalık kombinasyon kurucu) ==========
+// Sunucu /api/combo: her maç için model + sezon istatistiği + H2H + form + (varsa) piyasa oranı ile süzülmüş aday bahisler arasından,
+// toplam oranı hedefe yakın olan ve ortak tutma ihtimali en yüksek kombinasyonu seçer. Kazanç garantisi yoktur.
+let cbPeriod = 'day', cbMode = 'dengeli', cbReq = 0, cbData = null;
+const cbTarget = { day: 2, week: 10 }, cbMax = { day: 4, week: 7 };
+const cbEsc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function setCombo(k, v) {
+    if (k === 'period') cbPeriod = v; else if (k === 'target') cbTarget[cbPeriod] = v; else if (k === 'mode') cbMode = v; else if (k === 'max') cbMax[cbPeriod] = v;
+    renderCombo();
+}
+function setComboCustom() {
+    const v = parseFloat(String(document.getElementById('cbCustom').value).replace(',', '.'));
+    if (!(v >= 1.3 && v <= 200)) { showToast('⚠️ 1.3 ile 200 arası bir oran gir.'); return; }
+    setCombo('target', v);
+}
+function comboDayLabel(key) { const [y, m, d] = key.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long' }); }
+function comboCardHtml(c, gi, oi) {
+    const p = c.jointModel, cls = p < 8 ? 'vlow' : p < 25 ? 'low' : '';
+    const legs = c.legs.map(l => {
+        const when = new Date(l.utcDate).toLocaleString('tr-TR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+        return `<div class="cb-leg"><div class="cb-leg-main"><small>${cbEsc(l.leagueFlag)} ${cbEsc(l.leagueName)} · ${when}</small><b>${cbEsc(l.matchName)}</b><span>${cbEsc(l.betLabel)}${l.pickName && l.pickName !== l.betLabel ? ' → ' + cbEsc(l.pickName) : ''}</span>
+            <details class="cb-why"><summary>Neden bu bahis?</summary><ul>${(l.reasons || []).map(r => `<li>${cbEsc(r)}</li>`).join('')}</ul></details></div>
+            <div class="cb-leg-r"><b>@${l.odd.toFixed(2)}</b><small>model %${l.prob}</small></div></div>`;
+    }).join('');
+    return `<div class="hd-panel cb-card"><div class="cb-head"><div><span class="cb-tag">Seçenek ${oi + 1}${oi === 0 ? ' · en yüksek ihtimal' : ''}</span><span class="cb-odd">@${c.totalOdd.toFixed(2)}</span></div>
+        <div class="cb-prob ${cls}">${c.nLegs} maç · hepsinin tutma ihtimali <b>%${p}</b><br><small>(modele göre, 100 benzer kuponun ~${Math.round(p)}'i)</small></div></div>${legs}
+        <div class="cb-actions"><button class="cb-btn" onclick="comboAdd(${gi},${oi})">🎟 Kupona ekle</button><button class="cb-btn alt" onclick="comboSave(${gi},${oi})">💾 Kuponlarıma kaydet</button></div></div>`;
+}
+function comboBodyHtml(d) {
+    if (!d.poolSize) return `<div class="empty-saved"><span class="emoji">📭</span><h3 style="color:var(--text);margin-bottom:8px;">Uygun maç bulunamadı</h3><p style="font-size:.85rem;">${cbPeriod === 'day' ? 'Önümüzdeki günlerde' : 'Önümüzdeki 7 günde'} seçim ölçütlerini geçen maç yok. "Yüksek oran" modunu dene.</p></div>`;
+    const warn = `<div class="hd-panel cb-warn"><b>Bilmen gerekenler:</b> Garanti kupon yoktur. Oran yükseldikçe tutma ihtimali hızla düşer (her maçın ihtimali çarpılır); yukarıdaki yüzdeler modelin tahminidir. Oranlar modelin olasılığından hesaplanan <b>tahmini</b> oranlardır, bahis sitesindeki gerçek oran farklı olabilir. Kuponu oynamadan önce kadro/sakatlık ve gerçek oranı kontrol et, kaybetmeyi göze alabileceğin tutarla oyna.</div>`;
+    const groups = d.groups.map((g, gi) => {
+        const head = `<div class="cb-grp-h"><h3>${g.day ? '📅 ' + cbEsc(comboDayLabel(g.day)) : '🗓 ' + cbEsc(g.title)}</h3><small>${g.matchCount} uygun maç arasından seçildi</small></div>`;
+        if (!g.options.length) return head + `<div class="hd-panel"><div class="hd-note">Bu ${g.day ? 'gün' : 'hafta'} için hedef oran (@${d.target}) ve ${d.maxLegs} maç sınırı içinde güvenli bir kombinasyon kurulamadı. Hedef oranı değiştir ya da maç sayısını artır.</div></div>`;
+        return head + g.options.map((c, oi) => comboCardHtml(c, gi, oi)).join('');
+    }).join('');
+    return groups + warn;
+}
+async function renderCombo() {
+    const el = document.getElementById('comboMain'); if (!el) return;
+    const chip = (on, label, fn) => `<button class="filter-btn ${on ? 'active' : ''}" onclick="${fn}">${label}</button>`;
+    const day = cbPeriod === 'day', presets = day ? [1.5, 2, 3, 5] : [5, 10, 20, 50], T = cbTarget[cbPeriod], mx = cbMax[cbPeriod];
+    const custom = !presets.includes(T);
+    el.innerHTML = `<section class="tab-hero saved-hero"><div class="tab-hero-icon">🧠</div><div><span class="tab-hero-kicker">HEDEF ORANA GÖRE</span><h2>Akıllı <em>Kupon</em></h2><p>Hedef toplam oranını seç; sezon istatistiği, form, ivme, aralarındaki maçlar ve (varsa) bahis şirketi oranları birlikte süzülür, o orana ulaşan en yüksek ihtimalli kombinasyon kurulur.</p></div><div class="tab-hero-art" aria-hidden="true">🎯</div></section>
+        <div class="hd-panel sx-ctl">
+            <div class="sc-row-label">Kupon türü</div><div class="sc-chips">${chip(day, '📅 Günlük', `setCombo('period','day')`)}${chip(!day, '🗓 Haftalık', `setCombo('period','week')`)}</div>
+            <div class="sc-row-label">Hedef toplam oran</div><div class="sc-chips">${presets.map(v => chip(v === T, '@' + v, `setCombo('target',${v})`)).join('')}<span class="cb-custom"><input id="cbCustom" type="text" inputmode="decimal" placeholder="Kendi oranın" value="${custom ? T : ''}" onkeydown="if(event.key==='Enter')setComboCustom()">${chip(custom, 'Uygula', 'setComboCustom()')}</span></div>
+            <div class="sc-row-label">En fazla maç sayısı</div><div class="sc-chips">${(day ? [2, 3, 4, 5] : [4, 5, 7, 9]).map(n => chip(n === mx, n + ' maç', `setCombo('max',${n})`)).join('')}</div>
+            <div class="sc-row-label">Seçim modu</div><div class="sc-chips">${chip(cbMode === 'dengeli', '🛡 Dengeli (güvenli maçlar)', `setCombo('mode','dengeli')`)}${chip(cbMode === 'yuksek', '🔥 Yüksek oran (daha riskli)', `setCombo('mode','yuksek')`)}</div>
+        </div>
+        <div id="comboBody"><div class="loading">Maçlar analiz ediliyor, kombinasyonlar kuruluyor...</div></div>`;
+    const my = ++cbReq, body = () => document.getElementById('comboBody');
+    try {
+        const res = await apiFetch(`${API_URL}/combo?period=${cbPeriod}&target=${T}&mode=${cbMode}&maxLegs=${mx}`);
+        const d = await res.json(); if (my !== cbReq) return;
+        if (d.error) throw new Error(d.error);
+        cbData = d; body().innerHTML = comboBodyHtml(d);
+    } catch (e) {
+        if (my !== cbReq || !body()) return;
+        body().innerHTML = `<div class="empty-saved"><span class="emoji">⚠️</span><h3 style="color:var(--text);margin-bottom:8px;">Kupon kurulamadı</h3><p style="font-size:.85rem;">${cbEsc(e.message || 'Bağlantı hatası')}</p></div>`;
+    }
+}
+function comboLegsToCoupon(gi, oi) {
+    const c = cbData && cbData.groups[gi] && cbData.groups[gi].options[oi]; if (!c) return [];
+    return c.legs.map(l => ({ matchId: l.matchId, matchName: l.matchName, betType: l.betType, betLabel: l.betLabel, pickName: l.pickName, probability: l.prob / 100, odd: l.odd, realProbability: l.prob / 100, leagueName: l.leagueName, resultStatus: null }));
+}
+function comboAdd(gi, oi) {
+    const legs = comboLegsToCoupon(gi, oi); if (!legs.length) return;
+    const bl = []; legs.forEach(c => blInMatch(c.matchName).forEach(e => { if (!bl.includes(e)) bl.push(e); }));
+    if (bl.length && !confirm(blWarnText(bl))) return;
+    legs.forEach(l => { const i = coupon.findIndex(c => c.matchId === l.matchId); if (i !== -1) coupon.splice(i, 1); coupon.push(l); });
+    updateCouponUI(); showToast(`🎟 ${legs.length} maç kupona eklendi.`);
+}
+function comboSave(gi, oi) {
+    const legs = comboLegsToCoupon(gi, oi); if (!legs.length) return;
+    const prev = coupon; coupon = legs;   // mevcut kuponuna dokunmadan, doğrudan kayıtlı kuponlara yazar
+    try { saveCouponToSaved(); } finally { coupon = prev; }
+}
+
 // ========== ANA SEKME ==========
 function switchMainTab(tab) {
     const selectedTab = tab;
@@ -1327,7 +1437,7 @@ function switchMainTab(tab) {
     document.getElementById('predictionsMain').style.display = 'none';
     document.getElementById('standingsMain').classList.remove('active');
     document.getElementById('savedMain').classList.remove('active');
-    ['perfMain', 'seasonMain', 'formaMain', 'contextMain', 'gameMain', 'pickMain', 'settingsMain', 'takipMain', 'bildirimMain'].forEach(id => { const e = document.getElementById(id); if (e) e.style.display = 'none'; });
+    ['perfMain', 'seasonMain', 'comboMain', 'formaMain', 'contextMain', 'gameMain', 'pickMain', 'settingsMain', 'takipMain', 'bildirimMain'].forEach(id => { const e = document.getElementById(id); if (e) e.style.display = 'none'; });
     if (view === 'home') {
         document.getElementById('homeMain').style.display = 'block';
         renderSmartOverview();
@@ -1338,6 +1448,7 @@ function switchMainTab(tab) {
     else if (view === 'context') { document.getElementById('contextMain').style.display = 'block'; renderContext(); }
     else if (view === 'forma') { document.getElementById('formaMain').style.display = 'block'; renderForma(); }
     else if (view === 'season') { document.getElementById('seasonMain').style.display = 'block'; renderSeason(); }
+    else if (view === 'combo') { document.getElementById('comboMain').style.display = 'block'; renderCombo(); }
     else if (view === 'settings') { document.getElementById('settingsMain').style.display = 'block'; renderSettings(); }
     else if (view === 'takip') { document.getElementById('takipMain').style.display = 'block'; openTakip(); }
     else if (view === 'bildirim') { document.getElementById('bildirimMain').style.display = 'block'; renderBildirim(); nfMarkRead(); }

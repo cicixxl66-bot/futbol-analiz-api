@@ -739,6 +739,93 @@ function buildIdealCoupons(leagues, mode, nowMs) {
 }
 
 
+// ========== AKILLI KUPON: hedef orana göre günlük / haftalık kombinasyon ==========
+// Her maç için birden fazla aday bahis tutulur (model + bahis şirketi + takımın sezon istatistiği + H2H + form birlikte süzer).
+// Dinamik programlama ile "toplam oran hedefe yakın VE ortak tutma ihtimali en yüksek" kombinasyon seçilir. Bir maçtan en fazla bir bahis alınır.
+// Oranlar modelin olasılığından hesaplanan tahmini orandır (piyasa oranı değil). Kazanç garantisi yoktur.
+function comboPool(leagues, M, nowMs, days) {
+    const horizon = nowMs + days * 864e5, out = [];
+    leagues.forEach(L => (L.matches || []).forEach(m => {
+        if (!m.prediction || (m.status !== 'TIMED' && m.status !== 'SCHEDULED')) return;
+        const t = new Date(m.utcDate).getTime(); if (t < nowMs || t > horizon) return;
+        const h = m.homeTeam.shortName, a = m.awayTeam.shortName;
+        const cands = idealCandidates(m.prediction, h, a, M).sort((x, y) => y.conf - x.conf).slice(0, 4);
+        if (cands.length) out.push({ m, L, h, a, t, day: trDay(m.utcDate), cands });
+    }));
+    return out;
+}
+function comboLeg(e, pk) {
+    const [ln, lf] = IDEAL_LEAGUES[e.L.code] || [e.L.name || '', ''], { m, h, a } = e;
+    return { matchId: m.id, matchName: `${h} - ${a}`, leagueCode: e.L.code, leagueName: ln, leagueFlag: lf, utcDate: m.utcDate, t: e.t, day: e.day,
+        betType: pk.k, betLabel: pk.label, pickName: pk.k === 'MS1' ? h : pk.k === 'MS2' ? a : pk.k.startsWith('OVER') ? 'Üst' : pk.k.startsWith('UNDER') ? 'Alt' : pk.label,
+        prob: pk.prob, conf: pk.conf, odd: pk.odd, market: pk.market, reasons: idealReasons(pk, m.prediction, h, a) };
+}
+// Grup knapsack: durum = (seçilen maç sayısı, log-oran kovası) -> en yüksek log-güven toplamı
+function comboSolve(entries, target, minLegs, maxLegs) {
+    const STEP = 0.02, bk = o => Math.round(Math.log(o) / STEP);
+    const hi = bk(target * 1.4) + 2, lo = bk(target * 0.97) - 2;
+    let dp = Array.from({ length: maxLegs + 1 }, () => new Map());
+    dp[0].set(0, { s: 0 });
+    entries.forEach(e => {
+        const next = dp.map(mp => new Map(mp));   // kopya = bu maçı atla
+        for (let k = 0; k < maxLegs; k++) dp[k].forEach((st, b) => e.cands.forEach(c => {
+            const nb = b + bk(c.odd); if (nb > hi) return;
+            const s = st.s + Math.log(c.conf / 100), cur = next[k + 1].get(nb);
+            if (!cur || s > cur.s) next[k + 1].set(nb, { s, prev: st, e, c });
+        }));
+        dp = next;
+    });
+    let best = null;
+    for (let k = minLegs; k <= maxLegs; k++) dp[k].forEach((st, b) => {
+        if (b < lo || b > hi) return;
+        const picks = []; for (let x = st; x && x.e; x = x.prev) picks.push({ e: x.e, c: x.c });
+        const odd = picks.reduce((p, x) => p * x.c.odd, 1);
+        if (odd < target * 0.97 || odd > target * 1.4) return;   // kovalama yuvarlaması için gerçek oranı tekrar doğrula
+        if (!best || st.s > best.s) best = { s: st.s, picks, odd };
+    });
+    return best;
+}
+// En iyi kombinasyon + birbirinden farklı 2 alternatif (her turda önceki kuponun en yüksek oranlı maçı çıkarılır)
+function comboOptions(entries, target, minLegs, maxLegs) {
+    const out = [], ban = new Set();
+    for (let i = 0; i < 3; i++) {
+        const sol = comboSolve(entries.filter(e => !ban.has(e.m.id)), target, minLegs, maxLegs);
+        if (!sol) break;
+        const legs = sol.picks.map(x => comboLeg(x.e, x.c)).sort((x, y) => x.t - y.t);
+        out.push({ legs, nLegs: legs.length, totalOdd: +sol.odd.toFixed(2),
+            jointModel: +(legs.reduce((s, x) => s * x.prob / 100, 1) * 100).toFixed(1), jointConf: +(legs.reduce((s, x) => s * x.conf / 100, 1) * 100).toFixed(1) });
+        ban.add(sol.picks.slice().sort((x, y) => y.c.odd - x.c.odd)[0].e.m.id);
+    }
+    return out;
+}
+function buildCombo(leagues, o, nowMs) {
+    const M = IDEAL_MODES[o.mode] || IDEAL_MODES.dengeli, minLegs = Math.min(o.minLegs, o.maxLegs);
+    const pool = comboPool(leagues, M, nowMs, o.period === 'week' ? 7 : 5);
+    const groups = o.period === 'week'
+        ? [{ key: 'week', title: 'Haftalık Kupon', sub: 'Önümüzdeki 7 gün, tüm ligler', day: null, entries: pool }]
+        : [...new Set(pool.map(e => e.day))].sort().slice(0, 4).map(day => ({ key: 'gun-' + day, title: 'Günün Kuponu', sub: 'Aynı günün maçlarından', day, entries: pool.filter(e => e.day === day) }));
+    return { period: o.period, target: o.target, mode: o.mode, minLegs, maxLegs: o.maxLegs, generated: new Date(nowMs).toISOString(), poolSize: pool.length,
+        groups: groups.map(g => ({ key: g.key, title: g.title, sub: g.sub, day: g.day, matchCount: g.entries.length,
+            options: g.entries.length >= minLegs ? comboOptions(g.entries, o.target, minLegs, o.maxLegs) : [] })) };
+}
+app.get('/api/combo', async (req, res) => {
+    const period = req.query.period === 'week' ? 'week' : 'day';
+    const mode = req.query.mode === 'yuksek' ? 'yuksek' : 'dengeli';
+    const num = (v, d, lo, hi) => { const x = parseFloat(String(v).replace(',', '.')); return isFinite(x) ? Math.max(lo, Math.min(hi, x)) : d; };
+    const target = +num(req.query.target, period === 'week' ? 10 : 2, 1.3, 200).toFixed(2);
+    const maxLegs = Math.round(num(req.query.maxLegs, period === 'week' ? 7 : 4, 2, 10));
+    const minLegs = period === 'week' ? 3 : 2;
+    try {
+        res.json(await cached(`combo${period}${mode}${target}${maxLegs}`, 5 * 60e3, async () => {
+            const rs = await Promise.allSettled(LEAGUE_CODES.map(analyzedLeague));
+            const leagues = LEAGUE_CODES.map((code, i) => ({ code, matches: rs[i].status === 'fulfilled' ? rs[i].value.matches : [] }));
+            if (rs.every(r => r.status === 'rejected')) throw new Error(rs[0].reason && rs[0].reason.message || 'Veri alınamadı');
+            return buildCombo(leagues, { period, mode, target, maxLegs, minLegs }, Date.now());
+        }));
+    } catch (error) { res.status(502).json({ error: error.message }); }
+});
+
+
 // ========== BU SEZON: sezon içi kupon tekrarı (walk-forward) ==========
 // Sadece bu sezonun maçları kullanılır: önceki sezon puanı ve eski sezon H2H'si YOK.
 // Her hafta, o haftanın ilk maçından ÖNCE oynanan maçlarla tahmin edilir (geleceği bilmeden), sonra gerçek sonuçla karşılaştırılır.
