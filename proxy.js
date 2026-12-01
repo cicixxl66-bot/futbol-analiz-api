@@ -769,7 +769,7 @@ async function seasonReplay(code, types, legsN) {
     const weeksMap = new Map();
     all.forEach(m => { if (!(m.matchday > 0)) return; if (!weeksMap.has(m.matchday)) weeksMap.set(m.matchday, []); weeksMap.get(m.matchday).push(m); });
     const sum = {}; Object.keys(SEASON_CATS).forEach(c => sum[c] = { n: 0, won: 0, probSum: 0, cn: 0, cw: 0 });
-    const weeks = [], nowMs = Date.now();
+    const weeks = [], flat = [], nowMs = Date.now();
     [...weeksMap.keys()].sort((a, b) => a - b).forEach(w => {
         const every = weeksMap.get(w), dts = every.map(m => new Date(m.utcDate).getTime()).sort((a, b) => a - b), med = dts[Math.floor(dts.length / 2)];
         // ertelenmiş ya da haftanın ortanca tarihinden 5+ gün uzağa taşınmış maçlar bu haftanın kuponuna girmez (ertelenen maç haftayı kaydırmasın)
@@ -789,6 +789,7 @@ async function seasonReplay(code, types, legsN) {
                 const [lo, hi] = SEASON_CATS[c];
                 const best = cand.filter(x => x.prob >= lo && x.prob < hi).sort((x, y) => y.prob - x.prob)[0];
                 if (!best) return;
+                if (fin) flat.push({ id: m.id, c, p: best.prob, res: betWonSrv(best.k, hs, as) ? 'won' : 'lost' });
                 picks.push({ c, id: m.id, m: `${h} - ${a}`.replace(/['"]/g, ''), k: best.k, label: best.label, pickName: seasonPickName(best.k, h, a, best.label).replace(/['"]/g, ''),
                     p: best.prob, odd: seasonOdd(best.prob), res: fin ? (betWonSrv(best.k, hs, as) ? 'won' : 'lost') : null, score: fin ? `${hs}-${as}` : null, t: m.utcDate });
             });
@@ -810,7 +811,7 @@ async function seasonReplay(code, types, legsN) {
     Object.keys(sum).forEach(c => { const s = sum[c]; summary[c] = { n: s.n, won: s.won, hit: s.n ? +(s.won / s.n * 100).toFixed(1) : null, avgProb: s.n ? +(s.probSum / s.n).toFixed(1) : null, couponN: s.cn, couponWon: s.cw }; });
     const cur = weeks.find(x => new Date(x.mid).getTime() > nowMs - 36 * 3600e3) || weeks[weeks.length - 1];   // ortanca tarihe göre: tek bir ertelenen maç haftayı geriye çekmez
     return { code, competition: data.competition, types, legs: legsN, minGames: SEASON_MIN_GAMES, generated: new Date().toISOString(),
-        played: all.filter(seasonDone).length, currentWeek: cur ? cur.w : null, weeks, summary };
+        played: all.filter(seasonDone).length, currentWeek: cur ? cur.w : null, weeks, summary, flat };
 }
 
 app.get('/api/season/:leagueId', async (req, res) => {
@@ -819,7 +820,7 @@ app.get('/api/season/:leagueId', async (req, res) => {
     if (!types.length) types = SEASON_DEFAULT_TYPES;
     types = [...new Set(types)].sort();
     const legsN = Math.max(1, Math.min(12, parseInt(req.query.legs) || 5));
-    try { res.json(await cached('season' + req.params.leagueId + types.join('') + legsN, 10 * 60e3, () => seasonReplay(req.params.leagueId, types, legsN))); }
+    try { const { flat, ...out } = await cached('season' + req.params.leagueId + types.join('') + legsN, 10 * 60e3, () => seasonReplay(req.params.leagueId, types, legsN)); res.json(out); }
     catch (error) { res.status(502).json({ error: error.message }); }
 });
 
@@ -956,6 +957,122 @@ app.get('/api/forma/:leagueId', async (req, res) => {
     if (!okLeague(req, res)) return;
     const N = Math.max(5, Math.min(20, parseInt(req.query.n) || 10));
     try { res.json(await cached('forma' + req.params.leagueId + N, 10 * 60e3, () => teamForm(req.params.leagueId, N))); }
+    catch (error) { res.status(502).json({ error: error.message }); }
+});
+
+
+// ========== MAÇ BAĞLAMI: milli ara, Avrupa dönüşü, dinlenme süresi, puan kaybı analizi ==========
+// Sadece bu sezonun maçları. Avrupa maçları football-data (Şampiyonlar Ligi) + ESPN (Avrupa/Konferans Ligi) fikstüründen alınır.
+const CTX_EURO = ['2001', 'uefa.europa', 'uefa.europa.conf'];
+const CTX_LEAGUES = ['2021', '2014', '2019', '2002', '2015', '2003', '2017', 'tur.1', 'bel.1', 'nor.1'];   // yurt içi ligler
+const DAY = 864e5, SHORT_REST = 3.6, EURO_RET = 5.6, EURO_NEXT = 4.6;
+const ctxMedian = a => { const s = a.slice().sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
+async function ctxEuroSchedule() {
+    const out = [];
+    for (const c of CTX_EURO) { try { const d = await leagueMatches(c); (d.matches || []).forEach(m => { if (m.status !== 'CANCELLED' && m.utcDate) out.push({ comp: c, t: new Date(m.utcDate).getTime(), home: m.homeTeam, away: m.awayTeam }); }); } catch (e) {} }
+    return out;
+}
+function ctxSameTeam(code, team, comp, x) {   // aynı kaynaktaysa id, değilse isim benzerliği
+    if ((isEspn(code) === isEspn(comp)) && x.id != null && team.id === x.id) return true;
+    return nameScore(team, x.name || x.shortName || '') >= 0.6 || nameScore(team, x.shortName || '') >= 0.6;
+}
+const ctxMonthKind = t => { const m = new Date(t).getUTCMonth() + 1; return [9, 10, 11, 3, 6].includes(m) ? 'intl' : [12, 1, 2].includes(m) ? 'winter' : 'other'; };
+const CTX_POST_LABEL = { intl: 'Milli ara sonrası', winter: 'Kış arası sonrası', other: 'Uzun ara sonrası' };
+
+async function leagueContext(code) {
+    const data = await leagueMatches(code);
+    const all = (data.matches || []).filter(m => m.utcDate && m.status !== 'CANCELLED');
+    const euro = await ctxEuroSchedule();
+    // 1) turlar ve ara dönemleri (ortanca tarihe göre; ertelenen tek maç turu bozmaz)
+    const wk = new Map(); all.forEach(m => { if (m.matchday > 0) { if (!wk.has(m.matchday)) wk.set(m.matchday, []); wk.get(m.matchday).push(new Date(m.utcDate).getTime()); } });
+    const rounds = [...wk.entries()].sort((a, b) => a[0] - b[0]).map(([w, d]) => ({ w, mid: ctxMedian(d) }));
+    const postKind = new Map(), breaks = [];
+    for (let i = 1; i < rounds.length; i++) {
+        const gap = (rounds[i].mid - rounds[i - 1].mid) / DAY;
+        if (gap >= 11) { const kind = ctxMonthKind((rounds[i].mid + rounds[i - 1].mid) / 2); postKind.set(rounds[i].w, kind); breaks.push({ w: rounds[i].w, kind, label: CTX_POST_LABEL[kind], gap: Math.round(gap), from: new Date(rounds[i - 1].mid).toISOString(), to: new Date(rounds[i].mid).toISOString() }); }
+    }
+    // 2) takımların tüm maç programı (lig + Avrupa)
+    const teams = new Map(); all.forEach(m => { teams.set(m.homeTeam.shortName, m.homeTeam); teams.set(m.awayTeam.shortName, m.awayTeam); });
+    const sched = new Map();
+    teams.forEach((tm, sn) => {
+        const L = all.filter(m => m.homeTeam.shortName === sn || m.awayTeam.shortName === sn).map(m => ({ t: new Date(m.utcDate).getTime(), comp: 'L', id: m.id }));
+        const E = euro.filter(e => ctxSameTeam(code, tm, e.comp, e.home) || ctxSameTeam(code, tm, e.comp, e.away)).map(e => ({ t: e.t, comp: 'E' }));
+        sched.set(sn, [...L, ...E].sort((a, b) => a.t - b.t));
+    });
+    const side = (sn, m) => {
+        const t = new Date(m.utcDate).getTime(), s = sched.get(sn) || [];
+        let prev = null, next = null; for (const x of s) { if (x.comp === 'L' && x.id === m.id) continue; if (x.t < t - 3 * 3600e3) prev = x; else if (x.t > t + 3 * 3600e3) { next = x; break; } }
+        const rest = prev ? (t - prev.t) / DAY : null, nd = next ? (next.t - t) / DAY : null;
+        return { rest, prevEuro: !!(prev && prev.comp === 'E'), euroRet: !!(prev && prev.comp === 'E' && rest <= EURO_RET), short: rest != null && rest <= SHORT_REST,
+            preEuro: !!(next && next.comp === 'E' && nd <= EURO_NEXT), nextDays: nd, euroNext: next && next.comp === 'E' ? nd : null };
+    };
+    const fin = all.filter(seasonDone).sort((a, b) => new Date(a.utcDate) - new Date(b.utcDate));
+    const matchCtx = new Map();
+    all.forEach(m => matchCtx.set(m.id, { h: side(m.homeTeam.shortName, m), a: side(m.awayTeam.shortName, m), post: postKind.get(m.matchday) || null }));
+    // 3) takım bazında puan kaybı analizi
+    const tagsOf = (c, s, post) => { const t = []; if (post) t.push('post'); if (s.euroRet) t.push('euroRet'); if (s.preEuro) t.push('preEuro'); if (s.short && !s.euroRet) t.push('short'); return t; };
+    const per = new Map();
+    fin.forEach(m => {
+        const c = matchCtx.get(m.id), hs = m.score.fullTime.home, as = m.score.fullTime.away;
+        [[m.homeTeam.shortName, true, c.h, hs, as, m.awayTeam.shortName], [m.awayTeam.shortName, false, c.a, as, hs, m.homeTeam.shortName]].forEach(([sn, home, s, gf, ga, opp]) => {
+            if (!per.has(sn)) per.set(sn, []);
+            per.get(sn).push({ d: m.utcDate, opp, home, gf, ga, pts: gf > ga ? 3 : gf === ga ? 1 : 0, tags: [...tagsOf(c, s, c.post), home ? 'home' : 'away'], rest: s.rest });
+        });
+    });
+    const ppg = a => a.length ? +(a.reduce((x, g) => x + g.pts, 0) / a.length).toFixed(2) : null;
+    const split = (arr, tag) => { const a = arr.filter(g => g.tags.includes(tag)); return { n: a.length, ppg: ppg(a) }; };
+    const teamRows = [...per.entries()].map(([name, g]) => {
+        const lost = g.filter(x => x.pts < 3);
+        const lostTags = {}; ['post', 'euroRet', 'preEuro', 'short'].forEach(k => lostTags[k] = lost.filter(x => x.tags.includes(k)).length);
+        return { name, n: g.length, ppg: ppg(g), splits: { post: split(g, 'post'), euroRet: split(g, 'euroRet'), preEuro: split(g, 'preEuro'), short: split(g, 'short'), home: split(g, 'home'), away: split(g, 'away') },
+            lostCount: lost.length, lostTags, lost: lost.slice(-8).reverse().map(x => ({ d: x.d, opp: x.opp, home: x.home, gf: x.gf, ga: x.ga, tags: x.tags.filter(t => t !== 'home' && t !== 'away'), rest: x.rest == null ? null : +x.rest.toFixed(1) })) };
+    }).sort((a, b) => a.ppg - b.ppg);
+    // 4) lig geneli: bağlama göre sonuçlar
+    const grp = { base: [], post: [], homeEuroRet: [], awayEuroRet: [], homePreEuro: [], awayPreEuro: [], homeShort: [], awayShort: [] };
+    fin.forEach(m => { const c = matchCtx.get(m.id); grp.base.push(m); if (c.post) grp.post.push(m); if (c.h.euroRet) grp.homeEuroRet.push(m); if (c.a.euroRet) grp.awayEuroRet.push(m);
+        if (c.h.preEuro) grp.homePreEuro.push(m); if (c.a.preEuro) grp.awayPreEuro.push(m); if (c.h.short && !c.h.euroRet) grp.homeShort.push(m); if (c.a.short && !c.a.euroRet) grp.awayShort.push(m); });
+    const agg = a => { const n = a.length; if (!n) return { n: 0 }; const f = x => x.score.fullTime; return { n, hw: +(a.filter(m => f(m).home > f(m).away).length / n * 100).toFixed(1), d: +(a.filter(m => f(m).home === f(m).away).length / n * 100).toFixed(1), aw: +(a.filter(m => f(m).home < f(m).away).length / n * 100).toFixed(1),
+        goals: +(a.reduce((s, m) => s + f(m).home + f(m).away, 0) / n).toFixed(2), o25: +(a.filter(m => f(m).home + f(m).away >= 3).length / n * 100).toFixed(1) }; };
+    const groups = {}; Object.keys(grp).forEach(k => groups[k] = agg(grp[k]));
+    // 5) modelin tutma oranı bağlama göre (sezon içi walk-forward tahminlerle)
+    let model = null;
+    try {
+        const dt = [...SEASON_DEFAULT_TYPES].sort(), S = await cached('season' + code + dt.join('') + 5, 10 * 60e3, () => seasonReplay(code, dt, 5));
+        const buckets = { normal: [], anyEuroRet: [], post: [], anyShort: [], anyPreEuro: [] };
+        (S.flat || []).forEach(p => { const c = matchCtx.get(p.id); if (!c || !p.res) return; let any = false;
+            if (c.h.euroRet || c.a.euroRet) { buckets.anyEuroRet.push(p); any = true; } if (c.post) { buckets.post.push(p); any = true; }
+            if ((c.h.short && !c.h.euroRet) || (c.a.short && !c.a.euroRet)) { buckets.anyShort.push(p); any = true; } if (c.h.preEuro || c.a.preEuro) { buckets.anyPreEuro.push(p); any = true; } if (!any) buckets.normal.push(p); });
+        const mh = a => { const b = a.filter(p => p.p >= 70); const f = x => ({ n: x.length, model: x.length ? +(x.reduce((s, p) => s + p.p, 0) / x.length).toFixed(1) : null, hit: x.length ? +(x.filter(p => p.res === 'won').length / x.length * 100).toFixed(1) : null }); return { all: f(a), strong: f(b) }; };
+        model = {}; Object.keys(buckets).forEach(k => model[k] = mh(buckets[k]));
+    } catch (e) {}
+    // 6) yaklaşan maçlar için bağlam uyarıları
+    const now = Date.now(); let anMap = new Map();
+    try { const an = await analyzedLeague(code); (an.matches || []).forEach(m => anMap.set(m.id, m)); } catch (e) {}
+    const tRow = new Map(teamRows.map(r => [r.name, r]));
+    const upcoming = all.filter(m => (m.status === 'TIMED' || m.status === 'SCHEDULED') && new Date(m.utcDate).getTime() > now - 3 * 3600e3 && new Date(m.utcDate).getTime() < now + 10 * DAY)
+        .sort((a, b) => new Date(a.utcDate) - new Date(b.utcDate)).slice(0, 30).map(m => {
+            const c = matchCtx.get(m.id), notes = []; let score = 0;
+            const one = (sn, s) => {
+                const r = tRow.get(sn), pick = k => r && r.splits[k] && r.splits[k].n >= 3 ? r.splits[k] : null, weak = sp => sp && r.ppg != null && sp.ppg <= r.ppg - 0.6;
+                if (s.euroRet) { score++; const sp = pick('euroRet'); notes.push(`${sn}: ${Math.round(s.rest)} gün önce Avrupa maçı oynadı${sp ? ` (bu sezon Avrupa dönüşü ${sp.n} maçta ${sp.ppg} puan/maç, genel ${r.ppg})` : ''}`); if (weak(sp)) score++; }
+                else if (s.short) { score++; const sp = pick('short'); notes.push(`${sn}: sadece ${s.rest.toFixed(1)} gün dinlendi${sp ? ` (kısa dinlenmede ${sp.n} maçta ${sp.ppg} puan/maç, genel ${r.ppg})` : ''}`); if (weak(sp)) score++; }
+                if (s.preEuro) { score++; notes.push(`${sn}: ${s.euroNext.toFixed(1)} gün sonra Avrupa maçı var (rotasyon riski)`); }
+                if (c.post) { const sp = pick('post'); if (weak(sp)) { score++; notes.push(`${sn}: ${CTX_POST_LABEL[c.post]} ${sp.n} maçta ${sp.ppg} puan/maç aldı (genel ${r.ppg})`); } }
+            };
+            one(m.homeTeam.shortName, c.h); one(m.awayTeam.shortName, c.a);
+            if (c.post) { score++; notes.unshift(`${CTX_POST_LABEL[c.post]} ilk tur (${(breaks.find(b => b.w === m.matchday) || {}).gap || '?'} günlük ara)`); }
+            const am = anMap.get(m.id), inj = am && am.prediction && am.prediction.injuries;
+            if (inj) { [['home', m.homeTeam.shortName], ['away', m.awayTeam.shortName]].forEach(([k, sn]) => { if (inj[k] && inj[k].length >= 3) { score++; notes.push(`${sn}: ${inj[k].length} eksik oyuncu (${inj[k].slice(0, 3).map(x => x.ad).join(', ')}...)`); } }); }
+            const p = am && am.prediction;
+            return { id: m.id, utcDate: m.utcDate, matchday: m.matchday, home: m.homeTeam.shortName, away: m.awayTeam.shortName, level: score >= 3 ? 'riskli' : score >= 1 ? 'dikkat' : 'temiz', score, notes,
+                homeRest: c.h.rest == null ? null : +c.h.rest.toFixed(1), awayRest: c.a.rest == null ? null : +c.a.rest.toFixed(1), model: p ? { ms1: p.ms1, msX: p.msX, ms2: p.ms2, over25: p.over25 } : null };
+        });
+    return { code, competition: data.competition, generated: new Date().toISOString(), played: fin.length, euroMatches: euro.length, injuriesOn: !!APIFOOTBALL_KEY, breaks, groups, model, teams: teamRows, upcoming };
+}
+app.get('/api/context/:leagueId', async (req, res) => {
+    if (!okLeague(req, res)) return;
+    if (!CTX_LEAGUES.includes(req.params.leagueId)) { res.status(400).json({ error: 'Bu analiz yurt içi ligler için yapılır.' }); return; }
+    try { res.json(await cached('ctx' + req.params.leagueId, 10 * 60e3, () => leagueContext(req.params.leagueId))); }
     catch (error) { res.status(502).json({ error: error.message }); }
 });
 

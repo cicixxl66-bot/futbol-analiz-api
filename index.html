@@ -675,6 +675,14 @@ body{background:radial-gradient(ellipse at 50% -12%,rgba(21,92,75,.38),transpare
         .fm-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:10px; } .fm-blk .hd-ptitle small { color:var(--muted); font-weight:400; }
         .fm-r { display:flex; align-items:center; gap:10px; padding:6px 0; border-top:1px dashed var(--border); font-size:.84rem; } .fm-r:first-of-type { border-top:none; } .fm-r b { flex:1; } .fm-r > span:not(.fm-f) { color:var(--muted); font-size:.76rem; }
         .fm-cand small { display:block; color:var(--muted); font-size:.74rem; margin-top:2px; } .fm-bad .hd-ptitle { color:var(--red); }
+            /* ===== Maç bağlamı ===== */
+        .ctx-few { color:var(--muted); font-size:.7rem; } .ctx-m { padding:9px 0; border-top:1px dashed var(--border); } .ctx-m:first-of-type { border-top:none; }
+        .ctx-mh { display:flex; align-items:center; gap:10px; } .ctx-mh b { flex:1; } .ctx-m small { display:block; color:var(--muted); font-size:.74rem; margin-top:2px; }
+        .ctx-m ul { margin:6px 0 0 18px; padding:0; font-size:.8rem; color:#c9d8ce; } .ctx-m li { margin:2px 0; }
+        .ctx-t { border-top:1px dashed var(--border); } .ctx-t summary { display:grid; grid-template-columns:1.2fr .9fr 1.8fr; gap:8px; align-items:center; padding:9px 4px; cursor:pointer; font-size:.84rem; list-style:none; } .ctx-t summary::-webkit-details-marker { display:none; }
+        .ctx-t summary small { color:var(--muted); } .ctx-sp { font-size:.78rem; } .ctx-tb { padding:2px 6px 10px; }
+        .ctx-l { display:flex; flex-wrap:wrap; gap:4px 10px; padding:5px 0; border-top:1px dotted var(--border); font-size:.8rem; align-items:baseline; } .ctx-l small { color:var(--accent); flex-basis:100%; }
+        @media (max-width:700px) { .ctx-t summary { grid-template-columns:1fr; gap:2px; } }
     </style>
 <style id="shell-v2">
 /* ===== Kabuk v2: sol menü (masaüstü) / alt çubuk + menü (telefon), yatay kaydırma yok ===== */
@@ -747,6 +755,7 @@ body:not([data-tab="home"]):not([data-tab="matches"]):not([data-tab="predictions
         <button class="main-tab" data-tab="predictions" onclick="switchMainTab('predictions')"><i>▥</i><span>Tahminler</span></button>
         <button class="main-tab" data-tab="season" onclick="switchMainTab('season')"><i>📅</i><span>Bu Sezon</span></button>
         <button class="main-tab" data-tab="forma" onclick="switchMainTab('forma')"><i>📈</i><span>Takım Formu</span></button>
+        <button class="main-tab" data-tab="context" onclick="switchMainTab('context')"><i>🔍</i><span>Maç Bağlamı</span></button>
         <button class="main-tab" data-tab="analysis" onclick="switchMainTab('analysis')"><i>✧</i><span>AI Analiz</span></button>
         <button class="main-tab" data-tab="performance" onclick="switchMainTab('performance')"><i>📊</i><span>Performans</span></button>
     </div></div>
@@ -819,6 +828,7 @@ body:not([data-tab="home"]):not([data-tab="matches"]):not([data-tab="predictions
 <div id="perfMain" class="hd-page" style="display:none;"></div>
 <div id="seasonMain" class="hd-page" style="display:none;"></div>
 <div id="formaMain" class="hd-page" style="display:none;"></div>
+<div id="contextMain" class="hd-page" style="display:none;"></div>
 <div id="gameMain" class="hd-page" style="display:none;"></div>
 <div id="pickMain" class="hd-page" style="display:none;"></div>
 <div id="settingsMain" class="hd-page" style="display:none;"></div>
@@ -1317,7 +1327,7 @@ function switchMainTab(tab) {
     document.getElementById('predictionsMain').style.display = 'none';
     document.getElementById('standingsMain').classList.remove('active');
     document.getElementById('savedMain').classList.remove('active');
-    ['perfMain', 'seasonMain', 'formaMain', 'gameMain', 'pickMain', 'settingsMain', 'takipMain', 'bildirimMain'].forEach(id => { const e = document.getElementById(id); if (e) e.style.display = 'none'; });
+    ['perfMain', 'seasonMain', 'formaMain', 'contextMain', 'gameMain', 'pickMain', 'settingsMain', 'takipMain', 'bildirimMain'].forEach(id => { const e = document.getElementById(id); if (e) e.style.display = 'none'; });
     if (view === 'home') {
         document.getElementById('homeMain').style.display = 'block';
         renderSmartOverview();
@@ -1325,6 +1335,7 @@ function switchMainTab(tab) {
     } else if (view === 'performance') { document.getElementById('perfMain').style.display = 'block'; renderPerformance(); }
     else if (view === 'pick') { document.getElementById('pickMain').style.display = 'block'; renderPick(); }
     else if (view === 'game') { document.getElementById('gameMain').style.display = 'block'; renderGame(); }
+    else if (view === 'context') { document.getElementById('contextMain').style.display = 'block'; renderContext(); }
     else if (view === 'forma') { document.getElementById('formaMain').style.display = 'block'; renderForma(); }
     else if (view === 'season') { document.getElementById('seasonMain').style.display = 'block'; renderSeason(); }
     else if (view === 'settings') { document.getElementById('settingsMain').style.display = 'block'; renderSettings(); }
@@ -1971,6 +1982,61 @@ function fmBlAddAll() { const lg = (LEAGUES.find(l => l.code === fmLeague) || {}
 
 function toggleNav() { document.body.classList.toggle('nav-open'); }
 const gamesBarHtml = act => `<div class="sc-chips games-bar"><span class="sc-row-label" style="align-self:center;margin:0 6px 0 0">🎮 Oyunlar</span><button class="filter-btn ${act === 'pick' ? 'active' : ''}" onclick="switchMainTab('pick')">🎯 Tahmin Oyunu</button><button class="filter-btn ${act === 'game' ? 'active' : ''}" onclick="switchMainTab('game')">🥅 Penaltı</button></div>`;
+// ========== MAÇ BAĞLAMI: milli ara, Avrupa dönüşü, dinlenme, puan kaybı ==========
+const CTX_CODES = ['2021', '2014', '2019', '2002', '2015', '2003', '2017', 'tur.1', 'bel.1', 'nor.1'];
+const CTX_TAG = { post: '🌍 Milli ara sonrası', euroRet: '✈️ Avrupa dönüşü', preEuro: '🏆 Avrupa öncesi', short: '⏱ Kısa dinlenme' };
+let ctxLeague = '2021', ctxSort = 'ppg', ctxOnlyWarn = false, ctxData = null, ctxReq = 0;
+const ctxCache = {};
+function setCtx(k, v) { if (k === 'league') { ctxLeague = v; renderContext(); return; } if (k === 'sort') ctxSort = v; if (k === 'warn') ctxOnlyWarn = v; ctxRender(); }
+async function renderContext() {
+    const el = document.getElementById('contextMain'); if (!el) return;
+    const chip = (on, label, fn) => `<button class="filter-btn ${on ? 'active' : ''}" onclick="${fn}">${label}</button>`;
+    el.innerHTML = `<section class="tab-hero saved-hero"><div class="tab-hero-icon">🔍</div><div><span class="tab-hero-kicker">DETAYLI ANALİZ</span><h2>Maç <em>Bağlamı</em></h2><p>Takımlar puanı ne zaman kaybediyor? Milli ara sonrası, Avrupa dönüşü, kısa dinlenme ve sakatlıklar kuponlarını nasıl etkiliyor?</p></div><div class="tab-hero-art" aria-hidden="true">🧭</div></section>
+        <div class="hd-panel sx-ctl"><div class="sc-row-label">Lig</div><div class="sc-chips">${LEAGUES.filter(l => CTX_CODES.includes(l.code)).map(l => chip(l.code === ctxLeague, `${l.flag} ${l.name}`, `setCtx('league','${l.code}')`)).join('')}</div></div>
+        <div id="ctxBody"><div class="loading">Bağlam analizi hazırlanıyor (Avrupa fikstürü ve tüm lig maçları taranıyor)...</div></div>`;
+    const my = ++ctxReq;
+    try {
+        let d = ctxCache[ctxLeague] && Date.now() - ctxCache[ctxLeague].t < 5 * 60e3 ? ctxCache[ctxLeague].d : null;
+        if (!d) { const res = await apiFetch(`${API_URL}/context/${ctxLeague}`); d = await res.json(); if (d.error) throw new Error(d.error); ctxCache[ctxLeague] = { t: Date.now(), d }; }
+        if (my !== ctxReq) return;
+        ctxData = d; ctxRender();
+    } catch (e) { if (my !== ctxReq) return; const b = document.getElementById('ctxBody'); if (b) b.innerHTML = `<div class="error">⚠️ ${escH(e && e.message ? e.message : CONN_MSG)}<br><button class="filter-btn" style="margin-top:10px" onclick="renderContext()">🔄 Tekrar dene</button></div>`; }
+}
+function ctxRender() { const b = document.getElementById('ctxBody'); if (b && ctxData) b.innerHTML = ctxHtml(ctxData); }
+function ctxHtml(d) {
+    const fmtD = iso => new Date(iso).toLocaleString('tr-TR', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    const few = n => n < 15 ? ' <small class="ctx-few">az örnek</small>' : '';
+    const breaks = d.breaks.length ? d.breaks.map(b => `Hafta ${b.w} öncesi: ${escH(b.label)} (${b.gap} gün ara)`).join(' · ') : 'Bu sezon henüz uzun ara olmadı.';
+    // A) lig geneli
+    const G = d.groups, rowDefs = [['base', 'Tüm maçlar'], ['post', '🌍 Milli/uzun ara sonrası ilk tur'], ['homeEuroRet', '✈️ Ev sahibi Avrupa dönüşü'], ['awayEuroRet', '✈️ Deplasman Avrupa dönüşü'], ['homePreEuro', '🏆 Ev sahibinin Avrupa maçı öncesi'], ['awayPreEuro', '🏆 Deplasmanın Avrupa maçı öncesi'], ['homeShort', '⏱ Ev sahibi kısa dinlenme'], ['awayShort', '⏱ Deplasman kısa dinlenme']];
+    const A = rowDefs.map(([k, l]) => { const g = G[k]; return g.n ? `<tr><td class="fm-name">${l}</td><td>${g.n}${few(g.n)}</td><td>%${g.hw}</td><td>%${g.d}</td><td>%${g.aw}</td><td>${g.goals}</td><td>%${g.o25}</td></tr>` : `<tr><td class="fm-name">${l}</td><td colspan="6" style="color:var(--muted)">maç yok</td></tr>`; }).join('');
+    // B) model tutma oranı
+    const M = d.model, mDefs = [['normal', 'Bağlam sorunu olmayan maçlar'], ['anyEuroRet', '✈️ Avrupa dönüşü olan takım var'], ['post', '🌍 Milli ara sonrası tur'], ['anyShort', '⏱ Kısa dinlenmeli takım var'], ['anyPreEuro', '🏆 Avrupa maçı öncesi takım var']];
+    const cellM = x => { if (!x || !x.n) return '<td colspan="3" style="color:var(--muted)">–</td>'; const diff = x.hit - x.model, c = x.n < 30 ? '' : diff >= -3 ? 'c-green' : 'c-red'; return `<td>${x.n}${x.n < 30 ? ' <small class="ctx-few">az</small>' : ''}</td><td>%${x.model}</td><td class="${c}"><b>%${x.hit}</b></td>`; };
+    const B = M ? mDefs.map(([k, l]) => `<tr><td class="fm-name">${l}</td>${cellM(M[k] && M[k].all)}${cellM(M[k] && M[k].strong)}</tr>`).join('') : '';
+    // C) yaklaşan maçlar
+    const lvl = { riskli: ['🔴', 'Riskli', 'c-red'], dikkat: ['🟡', 'Dikkat', 'c-yellow'], temiz: ['🟢', 'Temiz', 'c-green'] };
+    const ups = d.upcoming.filter(u => !ctxOnlyWarn || u.level !== 'temiz');
+    const C = ups.length ? ups.map(u => `<div class="ctx-m"><div class="ctx-mh"><b>${escH(u.home)} - ${escH(u.away)}</b>${blMark(u.home)}${blMark(u.away)}<span class="${lvl[u.level][2]}">${lvl[u.level][0]} ${lvl[u.level][1]}</span></div><small>${fmtD(u.utcDate)} · Hafta ${u.matchday}${u.homeRest != null ? ` · dinlenme: ev ${u.homeRest} gün, dep ${u.awayRest != null ? u.awayRest : '?'} gün` : ''}${u.model ? ` · model: MS1 %${u.model.ms1} / X %${u.model.msX} / MS2 %${u.model.ms2}` : ''}</small>${u.notes.length ? `<ul>${u.notes.map(n => `<li>${escH(n)}</li>`).join('')}</ul>` : ''}</div>`).join('') : `<div class="hd-note">Önümüzdeki 10 günde ${ctxOnlyWarn ? 'uyarılı ' : ''}maç yok.</div>`;
+    // D) takım puan kaybı
+    const sortKey = { ppg: r => r.ppg, euroRet: r => r.splits.euroRet.n >= 2 ? r.splits.euroRet.ppg : 99, post: r => r.splits.post.n >= 2 ? r.splits.post.ppg : 99, short: r => r.splits.short.n >= 2 ? r.splits.short.ppg : 99, lost: r => -r.lostCount };
+    const teams = d.teams.slice().sort((a, b) => sortKey[ctxSort](a) - sortKey[ctxSort](b));
+    const sp = (s, base) => s.n ? `<span class="${s.n >= 3 && s.ppg <= base - 0.6 ? 'c-red' : ''}">${s.ppg}</span> <small>(${s.n})</small>` : '<span style="color:var(--muted)">–</span>';
+    const D = teams.map(r => {
+        const lostLine = r.lostCount ? `Puan kaybettiği ${r.lostCount} maçın: ${['post', 'euroRet', 'preEuro', 'short'].filter(k => r.lostTags[k]).map(k => `${r.lostTags[k]} tanesi ${CTX_TAG[k].replace(/^\S+\s/, '').toLowerCase()}`).join(', ') || 'hiçbiri özel bağlamda değil'}.` : 'Henüz puan kaybetmedi.';
+        const L = r.lost.map(x => `<div class="ctx-l"><span>${new Date(x.d).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' })}</span><b>${x.home ? 'Ev' : 'Dep'} · ${escH(x.opp)} ${x.gf}-${x.ga}</b><small>${x.tags.length ? x.tags.map(t => CTX_TAG[t]).join(' · ') : 'özel bağlam yok'}${x.rest != null ? ` · ${x.rest} gün dinlenme` : ''}</small></div>`).join('');
+        return `<details class="ctx-t"><summary><b>${escH(r.name)}${blMark(r.name)}</b><span>${r.ppg}<small> puan/maç · ${r.n} maç</small></span><span class="ctx-sp">🌍 ${sp(r.splits.post, r.ppg)} ✈️ ${sp(r.splits.euroRet, r.ppg)} ⏱ ${sp(r.splits.short, r.ppg)}</span></summary><div class="ctx-tb"><div class="hd-note">${escH(lostLine)}</div><div class="hd-note">Ev: ${sp(r.splits.home, r.ppg)} · Deplasman: ${sp(r.splits.away, r.ppg)} · Avrupa öncesi: ${sp(r.splits.preEuro, r.ppg)}</div>${L}</div></details>`;
+    }).join('');
+    const sortBtn = (k, l) => `<button class="filter-btn ${ctxSort === k ? 'active' : ''}" onclick="setCtx('sort','${k}')">${l}</button>`;
+    return `<div class="hd-panel"><div class="hd-ptitle">Bu sezon ara dönemleri</div><div class="hd-note">${breaks}</div><div class="hd-note">${d.euroMatches} Avrupa kupası maçı fikstüre eklendi (takım eşleştirmesi isme göre, ESPN liglerinde hatalı olabilir). ${d.injuriesOn ? 'Sakatlık verisi açık.' : 'Sakatlık verisi kapalı: API-Football anahtarını .env dosyasına APIFOOTBALL_KEY olarak eklersen yaklaşan maçlarda eksik oyuncular da uyarıya katılır.'}</div></div>
+        <div class="hd-panel"><div class="hd-ptitle">Yaklaşan maçlar: bağlam uyarıları</div><div class="sc-chips" style="margin-bottom:6px">${chipW(false, 'Tümü')}${chipW(true, 'Sadece uyarılılar')}</div>${C}<div class="hd-note">Uyarı puanı: Avrupa dönüşü, kısa dinlenme, Avrupa öncesi rotasyon, milli ara sonrası ve takımın o bağlamdaki kendi sezon sonuçlarından hesaplanır. Bir uyarı yenilgi demek değildir, sadece daha dikkatli bakmanı söyler.</div></div>
+        <div class="hd-panel"><div class="hd-ptitle">Ligde bağlama göre sonuçlar (bu sezon)</div><div class="fm-scroll"><table class="fm-tbl"><thead><tr><th>Durum</th><th>Maç</th><th>Ev</th><th>Ber.</th><th>Dep</th><th>Ort. gol</th><th>2.5 Üst</th></tr></thead><tbody>${A}</tbody></table></div><div class="hd-note">Karşılaştırma için "Tüm maçlar" satırına bak. 15'ten az maçta fark tesadüf olabilir.</div></div>
+        ${M ? `<div class="hd-panel"><div class="hd-ptitle">Modelin tutma oranı bağlama göre</div><div class="fm-scroll"><table class="fm-tbl"><thead><tr><th>Bağlam</th><th colspan="3">Tüm seçimler (bahis · model · gerçek)</th><th colspan="3">Güvenilir (%70+)</th></tr></thead><tbody>${B}</tbody></table></div><div class="hd-note">Her maç, kendi haftasından önceki sonuçlarla tahmin edildi (Bu Sezon sekmesindeki yöntem). Gerçek, modelin altındaysa (kırmızı) model o bağlamda fazla iddialı demektir. 30'dan az bahiste yüzdeye güvenme.</div></div>` : ''}
+        <div class="hd-panel"><div class="hd-ptitle">Takımlar puanı ne zaman kaybediyor?</div><div class="sc-chips" style="margin-bottom:8px">${sortBtn('ppg', 'En düşük puan/maç')}${sortBtn('lost', 'En çok puan kaybeden')}${sortBtn('euroRet', 'Avrupa dönüşü zayıf')}${sortBtn('post', 'Milli ara sonrası zayıf')}${sortBtn('short', 'Kısa dinlenmede zayıf')}</div>
+        <div class="hd-note">Satırda: 🌍 milli ara sonrası, ✈️ Avrupa dönüşü, ⏱ kısa dinlenme puan/maç (parantez içi maç sayısı). Kırmızı: takımın genel ortalamasından 0.6+ düşük (en az 3 maç). Detay için satıra tıkla.</div>${D}</div>`;
+    function chipW(v, l) { return `<button class="filter-btn ${ctxOnlyWarn === v ? 'active' : ''}" onclick="setCtx('warn',${v})">${l}</button>`; }
+}
+
 // ========== PERFORMANS ve AYARLAR SEKMELERİ ==========
 // node backtest.js sonucunu buraya işle (Tüm tekli bahisler tablosu): [kategori, bahis sayısı, model ort. %, gerçek tutma %]
 const BACKTEST_REPORT = { n: 8567, dosya: 35, cats: [['Banko (%85+)', 4784, 88.6, 88.0], ['Güvenilir (%70-85)', 8567, 80.4, 79.3], ['Riskli (%50-70)', 8567, 64.8, 65.5], ['Çılgın (%35-50)', 8564, 46.9, 46.1]], brier: [0.6014, 0.5680], fav: [50.6, 55.1] };
