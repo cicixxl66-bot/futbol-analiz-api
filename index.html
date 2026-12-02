@@ -2062,7 +2062,7 @@ async function wLoadStatus(first) {
     try { const res = await apiFetch(`${API_URL}/world/status`); wStatus = await res.json(); } catch (e) { const s = document.getElementById('wStatus'); if (s) s.innerHTML = `<div class="error">⚠️ ${escH(e && e.message ? e.message : CONN_MSG)}</div>`; return; }
     wRenderStatus(); clearTimeout(wPoll);
     if (wStatus.running) { wWasRunning = true; wPoll = setTimeout(() => wLoadStatus(false), 1500); return; }
-    if (first && !wStatus.leagues) { wStartScan(false); return; }
+    if (first && (!wStatus.leagues || !wStatus.cupsAt)) { wStartScan(false); return; }   // ilk kez ya da kupa verisi yoksa (eski kayıt) otomatik tara
     if (first || wWasRunning) { wWasRunning = false; wRefresh(); }
 }
 async function wStartScan(force) { try { await apiFetch(`${API_URL}/world/scan?force=${force ? 1 : 0}`); } catch (e) {} setTimeout(() => wLoadStatus(false), 500); }
@@ -2071,18 +2071,35 @@ function wRenderStatus() {
     const pct = s.total ? Math.round(s.done / s.total * 100) : 0;
     box.innerHTML = s.running
         ? `<div class="hd-ptitle">🔄 Ligler taranıyor... %${pct}</div><div class="hd-bar"><i class="g" style="width:${pct}%"></i></div><div class="hd-note">${s.done}/${s.total} lig kontrol edildi (${s.ok} aktif lig bulundu) · şu an: ${escH(s.current || '')}. İlk tarama birkaç dakika sürebilir, sonraki açılışlarda kayıtlı veri kullanılır.</div>`
-        : `<div class="w-st"><div><b>${s.leagues}</b> aktif lig · <b>${s.teams}</b> takım<br><small>${s.updatedAt ? 'Son tarama: ' + new Date(s.updatedAt).toLocaleString('tr-TR') : 'Henüz taranmadı'}${s.error ? ' · <span class="c-red">' + escH(s.error) + '</span>' : ''}${s.failed ? ` · ${s.failed} lig kapsam dışı ya da veri yok` : ''}</small></div><button class="coupon-action-btn save-btn" onclick="wStartScan(true)">🔄 Tara / Güncelle</button></div><div class="hd-note">Kaynak: ESPN (resmi olmayan, ücretsiz). Sadece sezonu süren yurt içi ligler alınır; kupa, kadın ve milli takım turnuvaları dışarıda bırakılır. Alt lig ve gençlerin bulunması ESPN'in kapsamına bağlıdır.</div>`;
+        : `<div class="w-st"><div><b>${s.leagues}</b> aktif lig · <b>${s.teams}</b> takım · <b>${s.cupsFound || 0}</b> kupa<br><small>${s.updatedAt ? 'Son tarama: ' + new Date(s.updatedAt).toLocaleString('tr-TR') : 'Henüz taranmadı'}${s.error ? ' · <span class="c-red">' + escH(s.error) + '</span>' : ''}${s.failed ? ` · ${s.failed} lig kapsam dışı ya da veri yok` : ''}</small></div><button class="coupon-action-btn save-btn" onclick="wStartScan(true)">🔄 Tara / Güncelle</button></div><div class="hd-note">Kaynak: ESPN (resmi olmayan, ücretsiz). Sezonu süren yurt içi ligler alınır; yurt içi kupalar ayrı taranır (🏆 Kupalar görünümü). Kadın ve milli takım turnuvaları dışarıda bırakılır. Alt lig ve gençlerin bulunması ESPN'in kapsamına bağlıdır.</div>`;
 }
 function wRenderControls() {
     const el = document.getElementById('wControls'); if (!el) return;
     const chip = (on, label, fn) => `<button class="filter-btn ${on ? 'active' : ''}" onclick="${fn}">${label}</button>`;
     const teamView = W_VIEWS.some(v => v[0] === wView);
-    el.innerHTML = `<div class="hd-panel sx-ctl"><div class="sc-row-label">Görünüm</div><div class="sc-chips">${W_VIEWS.map(v => chip(wView === v[0], v[1], `setW('view','${v[0]}')`)).join('')}${chip(wView === 'coupons', '🎟 Hazır kuponlar', `setW('view','coupons')`)}${chip(wView === 'leagues', '🗺 Ligler', `setW('view','leagues')`)}</div>
+    el.innerHTML = `<div class="hd-panel sx-ctl"><div class="sc-row-label">Görünüm</div><div class="sc-chips">${W_VIEWS.map(v => chip(wView === v[0], v[1], `setW('view','${v[0]}')`)).join('')}${chip(wView === 'cups', '🏆 Kupalar', `setW('view','cups')`)}${chip(wView === 'coupons', '🎟 Hazır kuponlar', `setW('view','coupons')`)}${chip(wView === 'leagues', '🗺 Ligler', `setW('view','leagues')`)}</div>
         ${teamView ? `<div class="w-filters"><input class="w-search" type="search" placeholder="Takım ya da lig ara (ör. League Two, 1. Lig)" value="${escH(wQ)}" oninput="wSearch(this.value)"><div class="sc-chips">${[3, 5, 8, 10].map(n => chip(wMin === n, 'En az ' + n + ' maç', `setW('min',${n})`)).join('')}${chip(wTop === 3, 'Sadece ilk 3', `setW('top',${wTop === 3 ? 0 : 3})`)}</div></div>` : ''}</div>`;
 }
 function setW(k, v) { if (k === 'view') wView = v; if (k === 'min') wMin = v; if (k === 'top') wTop = v; wRenderControls(); wRefresh(); }
 function wSearch(v) { wQ = v; clearTimeout(wQT); wQT = setTimeout(() => wRefresh(), 350); }
-function wRefresh() { if (wView === 'coupons') wLoadCoupons(); else if (wView === 'leagues') wLoadLeagues(); else wLoadTeams(false); }
+function wRefresh() { if (wView === 'coupons') wLoadCoupons(); else if (wView === 'leagues') wLoadLeagues(); else if (wView === 'cups') wLoadCups(); else wLoadTeams(false); }
+// ----- kupalar -----
+async function wLoadCups() {
+    const body = document.getElementById('wBody'); if (!body) return; const my = ++wReq; body.innerHTML = '<div class="loading">Kupa maçları yükleniyor...</div>';
+    try { const res = await apiFetch(`${API_URL}/world/cups`); const d = await res.json(); if (my !== wReq) return; if (d.error) throw new Error(d.error); body.innerHTML = wCupsHtml(d); }
+    catch (e) { if (my !== wReq) return; body.innerHTML = `<div class="error">⚠️ ${escH(e && e.message ? e.message : CONN_MSG)}</div>`; }
+}
+function wCupsHtml(d) {
+    if (!d.cups.length) return `<div class="empty-saved"><span class="emoji">🏆</span><h3 style="color:var(--text)">Yaklaşan kupa maçı bulunamadı</h3><p style="font-size:.85rem">${wStatus && wStatus.leagues && !wStatus.cupsFound ? 'Kupalar henüz taranmadı. Yukarıdaki "Tara / Güncelle" ile ligleri ve kupaları yeniden tara.' : 'Önümüzdeki 3 hafta içinde ESPN\'de yurt içi kupa maçı görünmüyor.'}</p></div>`;
+    const tier = t => t == null ? '<small title="Rakibin ligi veri kaynağında yok (alt kademe). Gücü tahmini.">⚠ lig verisi yok</small>' : `<small>${t}. kademe</small>`;
+    const pc = (v, hi) => `<td>${v == null ? '–' : hi ? '<b>%' + v + '</b>' : '%' + v}</td>`;
+    return d.cups.map(C => {
+        const rows = C.up.map(u => { const mx = Math.max(u.ms1, u.msX, u.ms2);
+            return `<tr${u.ok ? '' : ' style="opacity:.62"'}><td>${wDate(u.t)}</td><td class="w-lg">${escH(u.r || '')}</td><td class="fm-name">${escH(u.h)}${blMark(u.h)} ${tier(u.hT)}<br>${escH(u.a)}${blMark(u.a)} ${tier(u.aT)}</td>${pc(u.ms1, u.ms1 === mx)}${pc(u.msX, u.msX === mx)}${pc(u.ms2, u.ms2 === mx)}${pc(u.dc1X)}${pc(u.dcX2)}${pc(u.o15)}${pc(u.o25)}<td>${u.xg ? u.xg[0] + ' - ' + u.xg[1] : '–'}</td></tr>`; }).join('');
+        const rec = C.recent.length ? `<div class="hd-note"><b>Son sonuçlar:</b> ${C.recent.map(r => `${escH(r.h)} ${r.hs}-${r.as} ${escH(r.a)}`).join(' · ')}</div>` : '';
+        return `<div class="hd-panel"><div class="hd-ptitle">🏆 ${escH(C.name)} <small style="color:var(--muted);font-weight:400">· ${C.up.length} yaklaşan maç</small></div>${C.up.length ? `<div class="fm-scroll"><table class="fm-tbl w-tbl"><thead><tr><th>Zaman</th><th>Tur</th><th>Maç</th><th>MS 1</th><th>MS X</th><th>MS 2</th><th>1X</th><th>X2</th><th>1.5 Üst</th><th>2.5 Üst</th><th>Beklenen gol</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<div class="hd-note">Yaklaşan maç yok.</div>'}${rec}</div>`;
+    }).join('') + `<div class="hd-note">Yüzdeler 90 dakika içindir (uzatma ve penaltı sayılmaz). Takım gücü kendi liginin puan tablosundan, alt lig farkı tahmini bir düzeltmeyle hesaplanır; lig maçlarından daha belirsizdir, özellikle büyük kademe farkı olan eşleşmelerde. Soluk satırlar: rakibin ligi veri kaynağında yok, bu maçlar hazır kuponlara girmez. Garanti değildir.</div>`;
+}
 async function wLoadTeams(append) {
     const body = document.getElementById('wBody'); if (!body) return; const my = ++wReq;
     if (!append) body.innerHTML = '<div class="loading">Takımlar yükleniyor...</div>';
