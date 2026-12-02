@@ -237,6 +237,12 @@
         .filter-bar { padding:8px 10px; margin-bottom:10px; }
         #predLeagueDropdown .dropdown-btn { display:none; }
         #predLeagueDropdown .dropdown-list { display:block; position:static; margin:0; border:none; box-shadow:none; background:transparent; }
+        #predLeagueDropdown .dropdown-list.big { max-height:430px; overflow-y:auto; }
+        .pred-src { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px; }
+        .pred-src-btn { flex:1 1 130px; padding:11px 14px; border-radius:12px; border:1px solid var(--border); background:var(--card); color:var(--muted); font:inherit; font-weight:700; font-size:.9rem; cursor:pointer; }
+        .pred-src-btn:hover { color:var(--text); border-color:var(--accent); }
+        .pred-src-btn.active { color:var(--text); border-color:var(--accent); background:linear-gradient(135deg,rgba(232,201,120,.2),rgba(232,201,120,.06)); box-shadow:inset 0 0 0 1px var(--accent); }
+        .pred-src-note { font-size:.74rem; color:var(--muted); line-height:1.45; margin:-4px 0 10px; }
         .dropdown-item.lg { flex-direction:row; justify-content:space-between; align-items:center; padding:7px 8px; font-size:.82rem; font-weight:600; border-radius:6px; border-bottom:none; }
         .dropdown-item .cnt { color:var(--accent); font-family:var(--display); font-size:1rem; }
         .day-grp { background:var(--card); border:1px solid var(--border); border-radius:8px; margin-bottom:10px; overflow:hidden; }
@@ -890,6 +896,8 @@ body:not([data-tab="home"]):not([data-tab="matches"]):not([data-tab="predictions
         <div class="ad-slot" data-ad="sidebar"></div>
     </div>
     <div class="matches-area">
+        <div class="pred-src" id="predSrcBar"><button class="pred-src-btn active" data-src="main" onclick="setPredSource('main')">⚽ Ana Ligler</button><button class="pred-src-btn" data-src="world" onclick="setPredSource('world')">🌍 Dünya Ligleri</button><button class="pred-src-btn" data-src="cup" onclick="setPredSource('cup')">🏆 Kupalar</button></div>
+        <div class="pred-src-note" id="predSrcNote" style="display:none"></div>
         <div class="filter-bar" id="dayFilterBar">
             <label>📅 Gün:</label>
             <div id="dayFilterButtons" style="display:flex;gap:5px;flex-wrap:wrap;"></div>
@@ -1175,6 +1183,10 @@ let allLeaguesLoaded = false;
 let predLeagueCode = 'all';
 let predRange = 7; // gün sayısı (0 = kalan tüm maçlar)
 let predPool = [];
+// Tahminler sekmesinin 3 kaynağı: main = ana ligler (eski sekme), world = dünya ligleri (alt liglere kadar), cup = yurt içi kupalar
+let predSource = 'main', allWorldCache = {}, allCupCache = {}, predMeta = {}, predLoaded = { world: 0, cup: 0 }, predScanTok = 0, predLgQuery = '';
+const predCache = () => predSource === 'world' ? allWorldCache : predSource === 'cup' ? allCupCache : allLeaguesCache;
+const predAllLabel = () => predSource === 'world' ? '🌍 Tüm Dünya Ligleri' : predSource === 'cup' ? '🏆 Tüm Kupalar' : '🌍 Tüm Ligler';
 let selectedDays = new Set(); // Tahminler sekmesinde seçili günler (boşsa hepsi)
 let dayGroups = {};
 
@@ -1277,8 +1289,20 @@ function togglePredLeagueDropdown() {
     if (list.classList.contains('show')) renderPredLeagueList();
 }
 
+function predLgItemsHtml() {
+    const cache = predCache(), q = predLgQuery.toLowerCase().trim();
+    return Object.keys(cache).map(s => ({ s, n: getPredictionPool([s]).length })).filter(x => (x.n > 0 || x.s === predLeagueCode) && (!q || ((predMeta[x.s] || {}).name + ' ' + x.s).toLowerCase().includes(q)))
+        .sort((a, b) => ((predMeta[a.s] || {}).name || '').localeCompare((predMeta[b.s] || {}).name || '')).map(x => `<div class="dropdown-item lg ${predLeagueCode === x.s ? 'selected' : ''}" onclick="selectPredLeague('${x.s}')"><span>${escH((predMeta[x.s] || {}).name || x.s)}</span><b class="cnt">${x.n}</b></div>`).join('') || '<div class="hd-note" style="padding:6px 8px">Bu aralıkta maçı olan lig yok.</div>';
+}
+function predLgSearch(v) { predLgQuery = v; const box = document.getElementById('predLgItems'); if (box) box.innerHTML = predLgItemsHtml(); }
 function renderPredLeagueList() {
     const list = document.getElementById('predLeagueList');
+    list.classList.toggle('big', predSource !== 'main');
+    if (predSource !== 'main') {
+        const total = getPredictionPool(Object.keys(predCache())).length;
+        list.innerHTML = `<input class="w-search" type="search" placeholder="Lig ara..." value="${escH(predLgQuery)}" oninput="predLgSearch(this.value)" style="width:100%;box-sizing:border-box;margin-bottom:6px"><div class="dropdown-item lg ${predLeagueCode === 'all' ? 'selected' : ''}" onclick="selectPredLeague('all')"><span>${predAllLabel()}</span><b class="cnt">${total}</b></div><div id="predLgItems">${predLgItemsHtml()}</div>`;
+        return;
+    }
     const cnt = codes => codes.some(c => allLeaguesCache[c]) ? getPredictionPool(codes).length : '';
     const item = (code, label, codes) => `<div class="dropdown-item lg ${predLeagueCode === code ? 'selected' : ''}" onclick="selectPredLeague('${code}')"><span>${label}</span><b class="cnt">${cnt(codes)}</b></div>`;
     list.innerHTML = LEAGUES.map(l => item(l.code, `${l.flag} ${l.name}`, [l.code])).join('') + item('all', '🌍 Tüm Ligler', Object.keys(allLeaguesCache));
@@ -1286,7 +1310,7 @@ function renderPredLeagueList() {
 
 function selectPredLeague(code) {
     predLeagueCode = code;
-    const label = code === 'all' ? '🌍 Tüm Ligler' : (() => { const l = LEAGUES.find(x => x.code === code); return `${l.flag} ${l.country} ${l.name}`; })();
+    const label = code === 'all' ? predAllLabel() : predSource !== 'main' ? `${(predMeta[code] || {}).flag || ''} ${(predMeta[code] || {}).name || code}` : (() => { const l = LEAGUES.find(x => x.code === code); return `${l.flag} ${l.country} ${l.name}`; })();
     document.getElementById('currentPredLeagueLabel').textContent = label;
     document.getElementById('predLeagueList').classList.remove('show');
     document.querySelector('#predLeagueDropdown .dropdown-btn').classList.remove('active');
@@ -2180,7 +2204,7 @@ function renderPerformance() {
 }
 function setTheme(t) { document.body.classList.toggle('theme-gray', t === 'gray'); try { localStorage.setItem('futbolTema', t); } catch (e) {} renderSettings(); }
 function setAnim(on) { document.body.classList.toggle('no-anim', !on); try { localStorage.setItem('futbolAnim', on ? '1' : '0'); } catch (e) {} renderSettings(); }
-function refreshAllData() { allLeaguesLoaded = false; Object.keys(allLeaguesCache).forEach(k => delete allLeaguesCache[k]); showToast('Veriler yenileniyor...'); renderSmartOverview(); }
+function refreshAllData() { allLeaguesLoaded = false; Object.keys(allLeaguesCache).forEach(k => delete allLeaguesCache[k]); [allWorldCache, allCupCache].forEach(c => Object.keys(c).forEach(k => delete c[k])); predLoaded = { world: 0, cup: 0 }; showToast('Veriler yenileniyor...'); renderSmartOverview(); }
 function wipeLocal() {
     if (!confirm('Kayıtlı kuponlar, kasa ve ayarlar silinsin mi? Bu geri alınamaz.')) return;
     [SAVED_COUPONS_KEY, BK_KEY, 'futbolTema', 'futbolAnim', TAKIP_KEY, NF_LOG_KEY].forEach(k => localStorage.removeItem(k)); location.reload();
@@ -2210,11 +2234,12 @@ function getPredictionPool(onlyCodes) {
     const start = new Date(); start.setHours(0, 0, 0, 0);
     let end = null;
     if (predRange > 0) { end = new Date(start); end.setDate(end.getDate() + predRange); }
-    const codes = onlyCodes || (predLeagueCode === 'all' ? Object.keys(allLeaguesCache) : [predLeagueCode]);
+    const cache = predCache();
+    const codes = onlyCodes || (predLeagueCode === 'all' ? Object.keys(cache) : [predLeagueCode]);
     const out = [];
     codes.forEach(code => {
-        const league = LEAGUES.find(l => l.code === code);
-        (allLeaguesCache[code] || []).forEach(m => {
+        const league = predSource === 'main' ? LEAGUES.find(l => l.code === code) : predMeta[code];
+        (cache[code] || []).forEach(m => {
             if (m.status === 'FINISHED' || !m.prediction) return;
             const d = new Date(m.utcDate);
             if (d < start || (end && d >= end)) return;
@@ -2228,6 +2253,10 @@ async function loadPredictions() {
     const container = document.getElementById('predictionsContainer');
     container.innerHTML = '<div class="loading">Tahminler yükleniyor...</div>';
     try {
+        if (predSource !== 'main') {
+            if (await loadWorldPred(false) === 'cancel') return;
+            renderPredictionMatches(getPredictionPool()); renderPredLeagueList(); return;
+        }
         if (predLeagueCode === 'all') {
             if (!allLeaguesLoaded) {
                 container.innerHTML = '<div class="loading">Tüm ligler taranıyor, lütfen bekleyin...</div>';
@@ -2243,6 +2272,43 @@ async function loadPredictions() {
     } catch (error) { container.innerHTML = errHtml(error); }
 }
 
+// Dünya ligleri / kupalar: sunucunun taramada hazırladığı yaklaşan maçlar (alt liglere kadar). İlk kullanımda tarama otomatik başlar.
+async function loadWorldPred(retry) {
+    const kind = predSource, cache = kind === 'cup' ? allCupCache : allWorldCache, days = predRange > 0 ? Math.min(14, predRange) : 14;
+    if (predLoaded[kind] >= days) return 'ok';
+    const my = ++predScanTok;
+    const res = await apiFetch(`${API_URL}/world/matches?kind=${kind === 'cup' ? 'cup' : 'league'}&days=${days}`), d = await res.json();
+    if (my !== predScanTok || kind !== predSource) return 'cancel';
+    if (d.error) throw new Error(d.error);
+    if (!d.scanned) {
+        if (retry) throw new Error('Ligler taranamadı (ESPN erişimi olmayabilir). Biraz sonra tekrar dene.');
+        const box = document.getElementById('predictionsContainer');
+        await apiFetch(`${API_URL}/world/scan?force=0`);
+        for (;;) {
+            await new Promise(r => setTimeout(r, 1500));
+            if (my !== predScanTok || kind !== predSource) return 'cancel';
+            const s = await (await apiFetch(`${API_URL}/world/status`)).json(), pc = s.total ? Math.round(s.done / s.total * 100) : 0;
+            box.innerHTML = `<div class="loading">🔄 Dünya ligleri ve kupalar taranıyor... %${pc} (${s.done || 0}/${s.total || '?'}). İlk tarama birkaç dakika sürer, sonrası kayıtlı veriden hızlı açılır.</div>`;
+            if (!s.running) break;
+        }
+        predLoaded[kind] = 0;
+        return loadWorldPred(true);
+    }
+    Object.keys(cache).forEach(k => delete cache[k]);
+    d.groups.forEach(g => { cache[g.slug] = g.matches; predMeta[g.slug] = { name: g.name, flag: kind === 'cup' ? '🏆' : '🌍' }; });
+    predLoaded[kind] = days;
+    const note = document.getElementById('predSrcNote');
+    if (note) { note.style.display = 'block'; note.textContent = kind === 'cup' ? 'Yurt içi kupalar (ESPN). Yüzdeler 90 dakikadır (uzatma/penaltı yok). Takım gücü kendi liginin puan tablosundan hesaplanır; alt lig takımlı maçlar daha belirsizdir.' : 'Alt liglere kadar yüzlerce lig (ESPN). Alt liglerde veri eksik ya da gecikmeli olabilir; kupona koymadan önce kadro ve gerçek oranı kontrol et. Son tarama: ' + (d.updatedAt ? new Date(d.updatedAt).toLocaleString('tr-TR') : '–') + '.'; }
+    return 'ok';
+}
+function setPredSource(src) {
+    if (predSource === src) return;
+    predSource = src; predLeagueCode = 'all'; predLgQuery = ''; selectedDays.clear(); predScanTok++; predPool = [];
+    document.querySelectorAll('#predSrcBar .pred-src-btn').forEach(b => b.classList.toggle('active', b.dataset.src === src));
+    const note = document.getElementById('predSrcNote'); if (note) note.style.display = 'none';
+    document.getElementById('currentPredLeagueLabel').textContent = predAllLabel();
+    loadPredictions();
+}
 async function loadAllLeagues() {
     // Ligler aynı anda istenir; biri hata verirse diğerleri beklemez ve sayfa kilitlenmez
     const rs = await Promise.allSettled(LEAGUES.map(async league => {
@@ -2517,7 +2583,7 @@ function renderMatchCard(m) {
     const quick = `<div class="mrow-odds"><div class="og">${MS.join('')}</div><div class="og">${B('OVER25', 'Üst', '2.5 Üst', 'over25', '2.5 Ü')}${B('UNDER25', 'Alt', '2.5 Alt', 'under25', '2.5 A')}</div><div class="og">${B('KG', 'KG Var', 'KG Var', 'kgVar', 'KG +')}${B('KG_YOK', 'KG Yok', 'KG Yok', 'kgYok', 'KG -')}</div></div>`;
     const vb = (p.value || []).map(v => v.key === 'over25' ? '2.5 Üst' : '2.5 Alt').join(' · ');
     const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    const badges = (star ? `<div class="vbadge star-chip" title="Seçili bahis türleri içinde bu maçın en yüksek olasılıklı bahsi">⭐ Öne çıkan: ${esc(star.label)} %${star.prob}</div>` : '') + (vb ? `<div class="vbadge">💰 Değerli: ${vb}</div>` : '') + ((p.adjust || []).length ? `<div class="vbadge adj" title="Elle girilen haber/kadro düzeltmesi uygulandı">⚠️ ${esc(p.adjust.join(' · '))}</div>` : '');
+    const badges = (star ? `<div class="vbadge star-chip" title="Seçili bahis türleri içinde bu maçın en yüksek olasılıklı bahsi">⭐ Öne çıkan: ${esc(star.label)} %${star.prob}</div>` : '') + (vb ? `<div class="vbadge">💰 Değerli: ${vb}</div>` : '') + ((p.adjust || []).length ? `<div class="vbadge adj" title="Elle girilen haber/kadro düzeltmesi uygulandı">⚠️ ${esc(p.adjust.join(' · '))}</div>` : '') + (m._ok === false ? `<div class="vbadge adj" title="Rakibin ligi veri kaynağında yok, gücü tahmini">⚠️ Alt lig takımı: tahmin belirsiz</div>` : '');
     const teams2 = badges ? teams.replace(/<\/div>$/, badges + '</div>') : teams;
     const mk = (title, btns, cls) => btns.length ? `<div class="mk"><div class="odds-title">${title}</div><div class="odds-grid ${cls || (btns.length === 3 ? 'ms' : 'kg')}">${btns.join('')}</div></div>` : '';
     const CB = rs => COMBO_DEFS.filter(d => rs.includes(d.pk) && p['c_' + d.pk] !== undefined).map(d => B(d.key, d.label.replace('MS 1', homePick).replace('MS 2', awayPick), d.label, 'c_' + d.pk, d.short));
@@ -2881,7 +2947,7 @@ async function sendToTelegram() {
 // ========== OTOMATİK KUPON (YENİ) ==========
 async function autoCoupon(type) {
     // 1. Kaynak maçlar: seçili lig + tarih aralığındaki TÜM maçlar (üstte gün seçtiysen sadece o günler)
-    if (predLeagueCode !== 'all' && !allLeaguesCache[predLeagueCode]) {
+    if (predSource === 'main' && predLeagueCode !== 'all' && !allLeaguesCache[predLeagueCode]) {
         try {
             const res = await apiFetch(`${API_URL}/matches/${predLeagueCode}`);
             const data = await res.json();
