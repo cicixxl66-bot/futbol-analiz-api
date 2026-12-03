@@ -342,6 +342,26 @@
         .bk-inputs input, .stake-box input { background:var(--pit); color:var(--text); border:1px solid var(--border); border-radius:6px; padding:7px 8px; font-size:.9rem; width:100%; font-family:inherit; }
         .bk-bar { height:8px; background:var(--pit); border-radius:999px; overflow:hidden; margin:10px 0 8px; } .bk-bar i { display:block; height:100%; background:var(--accent); min-width:2px; }
         .bk-note { font-size:.78rem; color:#c5d2c9; line-height:1.5; }
+        /* Bütçe Danışmanı */
+        .bd-card { background:linear-gradient(135deg,var(--card2),var(--card)); border:1px solid var(--accent); border-radius:12px; padding:12px 14px 14px; margin-bottom:12px; }
+        .bd-card > summary { list-style:none; cursor:pointer; font-family:var(--display); font-size:1.35rem; display:flex; gap:10px; align-items:baseline; flex-wrap:wrap; }
+        .bd-card > summary::-webkit-details-marker { display:none; } .bd-card > summary small { font-family:inherit; font-size:.72rem; color:var(--muted); font-weight:400; }
+        .bd-ctl { display:flex; flex-wrap:wrap; gap:10px 14px; align-items:center; margin:10px 0 6px; }
+        .bd-amt { display:flex; align-items:center; gap:6px; background:var(--pit); border:1px solid var(--border); border-radius:10px; padding:4px 10px; }
+        .bd-amt input { width:110px; background:transparent; border:none; color:var(--text); font:inherit; font-family:var(--display); font-size:1.5rem; font-weight:700; text-align:right; outline:none; }
+        .bd-range { flex:1 1 220px; min-width:160px; accent-color:var(--accent); }
+        .bd-chips { display:flex; gap:6px; flex-wrap:wrap; }
+        .bd-prof { border-left:3px solid var(--accent); padding:6px 10px; margin:8px 0; font-size:.78rem; line-height:1.5; background:rgba(255,255,255,.03); border-radius:0 6px 6px 0; }
+        .bd-var { background:var(--pit); border:1px solid var(--border); border-radius:10px; padding:10px 12px; margin-top:10px; }
+        .bd-var.main { border-color:var(--accent); box-shadow:0 0 0 1px var(--accent) inset; }
+        .bd-vh { display:flex; flex-wrap:wrap; gap:6px 12px; align-items:baseline; margin-bottom:4px; } .bd-vh b { font-family:var(--display); font-size:1.15rem; }
+        .bd-tag { font-size:.68rem; font-weight:700; padding:1px 9px; border-radius:99px; border:1px solid var(--border); }
+        .bd-tag.r0 { color:var(--green); border-color:var(--green); } .bd-tag.r1 { color:var(--yellow); border-color:var(--yellow); } .bd-tag.r2, .bd-tag.r3 { color:var(--red); border-color:var(--red); }
+        .bd-leg { display:grid; grid-template-columns:minmax(0,1.6fr) minmax(0,1.2fr) 46px 44px 74px; gap:8px; align-items:center; padding:5px 0; border-top:1px dashed var(--border); font-size:.8rem; }
+        .bd-leg small { display:block; color:var(--muted); font-size:.66rem; } .bd-leg input { width:100%; box-sizing:border-box; background:var(--card); border:1px solid var(--border); border-radius:6px; color:var(--text); padding:3px 5px; font:inherit; font-size:.78rem; }
+        .bd-tiles { display:grid; grid-template-columns:repeat(auto-fit,minmax(118px,1fr)); gap:6px; margin:8px 0; } .bd-tiles .sc-stat { padding:6px 9px; } .bd-tiles .sc-stat b { font-size:1.3rem; }
+        .bd-ul { margin:6px 0 0; padding-left:18px; font-size:.76rem; line-height:1.55; color:var(--muted); } .bd-ul b { color:var(--text); }
+        @media (max-width:640px) { .bd-leg { grid-template-columns:1fr 1fr 44px 70px; } .bd-leg > :nth-child(3) { display:none; } }
         .bk-warn { background:rgba(248,113,113,.12); border:1px solid rgba(248,113,113,.5); border-radius:6px; padding:7px 10px; margin-top:8px; font-size:.76rem; line-height:1.45; }
         .stake-box { margin-top:10px; background:var(--pit); border-radius:6px; padding:6px 10px; }
         .stake-box:empty { display:none; }
@@ -990,6 +1010,7 @@ body:not([data-tab="home"]):not([data-tab="matches"]):not([data-tab="predictions
         <!-- OTOMATİK KUPON PANELİ -->
         <div id="editorCard"></div>
         <div id="targetCard"></div>
+        <div id="budgetCard"></div>
         <div class="auto-coupon-panel">
             <h4>🤖 Otomatik Kupon Oluştur</h4>
             
@@ -2655,9 +2676,10 @@ function renderPredictionMatches(matches) {
     const sortedDays = Object.keys(dayGroups).sort();
     [...selectedDays].forEach(k => { if (!dayGroups[k]) selectedDays.delete(k); });
     renderDayFilter(sortedDays, matches.length);
-    if (matches.length === 0) { const ec = document.getElementById('editorCard'); if (ec) ec.innerHTML = ''; container.innerHTML = '<div class="loading">Bu tarih aralığında tahmin edilecek maç yok. Tarih aralığını genişletmeyi dene.</div>'; return; }
+    if (matches.length === 0) { const ec = document.getElementById('editorCard'); if (ec) ec.innerHTML = ''; renderBudget(); container.innerHTML = '<div class="loading">Bu tarih aralığında tahmin edilecek maç yok. Tarih aralığını genişletmeyi dene.</div>'; return; }
     const shown = selectedDays.size ? matches.filter(m => selectedDays.has(predDayKey(m.utcDate))) : matches;
     renderEditorCard(shown);
+    renderBudget();
     container.innerHTML = renderDayGroups(shown);
     restoreSelectedButtons();
 }
@@ -2827,6 +2849,115 @@ function addTargetPicks() {
     const picks = window.__targetPicks || []; if (!picks.length) return;
     coupon = picks.map(x => ({ matchId: x.matchId, matchName: x.matchName, betType: x.key, betLabel: x.label, pickName: x.pick, probability: x.prob / 100, realProbability: x.prob / 100, odd: x.odd, leagueName: x.leagueName, resultStatus: null }));
     updateCouponUI(); showToast(`🎯 Hedef oran kuponu kupona yüklendi (${picks.length} maç).`);
+}
+
+
+// ========== BÜTÇE DANIŞMANI ==========
+// Yatırılacak tutar (₺100 - ₺50.000) arttıkça risk azalır: bacak başına en düşük tutma ihtimali yükselir, maç sayısı düşer.
+// Küçük tutarda cesur (çok maçlı, yüksek oranlı), büyük tutarda koruyucu (az maçlı, yüksek ihtimalli) kupon önerilir.
+const BUD_MIN = 100, BUD_MAX = 50000, BUD_CHIPS = [100, 500, 1000, 2500, 5000, 10000, 25000, 50000];
+let budS = (BK.stake >= BUD_MIN && BK.stake <= BUD_MAX) ? Math.round(BK.stake) : 1000;
+window.__budReal = {}; window.__budV = [];
+const budClamp = s => Math.min(BUD_MAX, Math.max(BUD_MIN, Math.round(s) || BUD_MIN));
+const budT = s => Math.log(budClamp(s) / BUD_MIN) / Math.log(BUD_MAX / BUD_MIN);          // 0 (en küçük tutar) .. 1 (en büyük tutar)
+const budPos = s => Math.round(budT(s) * 1000);                                            // kaydırıcı logaritmik: küçük tutarlarda hassas
+function budFromPos(pos) { const s = BUD_MIN * Math.pow(BUD_MAX / BUD_MIN, pos / 1000), st = s < 1000 ? 50 : s < 5000 ? 250 : 500; return budClamp(Math.round(s / st) * st); }
+function setBud(v, fromSlider) { budS = budClamp(fromSlider ? budFromPos(+v) : parseFloat(String(v).replace(',', '.'))); setBK('stake', budS); renderBudget(); }
+function budLive(v) { const a = budFromPos(+v), e = document.getElementById('budNum'); if (e) e.value = a; }
+function budReal(id, key, v) { const x = parseFloat(String(v).replace(',', '.')); const k = id + '|' + key; if (x > 1) window.__budReal[k] = x; else delete window.__budReal[k]; renderBudget(); }
+const budBt = p => p >= 85 ? BACKTEST_STATS.banko : p >= 70 ? BACKTEST_STATS.guvenilir : p >= 50 ? BACKTEST_STATS.riskli : BACKTEST_STATS.cilgin;   // geçmiş testte o banttaki tek bahis tutma %
+function budProfile(t) {
+    if (t < 0.30) return { name: 'Cesur', txt: 'Küçük tutar: yatsa bütçeni sarsmaz. Çok maçlı, yüksek oranlı kuponlar mantıklı; ama tutma ihtimali düşüktür, yatması normaldir.' };
+    if (t < 0.62) return { name: 'Dengeli', txt: 'Orta tutar: ne piyango ne tam güvenlik. 3-5 maçlı, ihtimali orta-yüksek bahisler öneriliyor; parayı birkaç kupona bölmek mantıklı.' };
+    return { name: 'Koruyucu', txt: 'Büyük tutar: kaybedersen hissedeceğin para. Az maç ve yüksek ihtimalli bahisler önerildi, kazanç küçük ama yatma ihtimali de düşük. Tek kupona yığma, böl.' };
+}
+// Verilen risk seviyesi (t) için kupon kur: her maçtan, alt sınırı geçen bahisler içinde en yüksek oranlısı; en yüksek ihtimalli n maç
+function budBuild(pool, t) {
+    const base = Math.round(45 + 42 * t), n = Math.max(1, Math.round(7 - 6 * t)), need = Math.min(n, 2);
+    let picks = [], mp = base;
+    for (; mp >= 40; mp -= 3) {
+        const cand = [];
+        pool.forEach(m => {
+            const all = allBetsFor(m); let best = null;
+            selectedBetTypes.forEach(k => { const x = all[k]; if (!x || x[2] === undefined) return; const odd = calculateBookmakerOdd(x[2]); if (x[2] < mp || odd < 1.12) return; if (!best || odd > best.odd) best = { key: k, label: x[0], pick: x[1], prob: x[2], odd }; });
+            if (best) cand.push({ m, ...best });
+        });
+        cand.sort((a, b) => b.prob - a.prob);
+        picks = []; const perLg = {};
+        for (const c of cand) { const lg = c.m._leagueName || ''; if ((perLg[lg] || 0) >= 2) continue; perLg[lg] = (perLg[lg] || 0) + 1; picks.push(c); if (picks.length >= n) break; }
+        if (picks.length >= need) break;
+    }
+    picks.sort((a, b) => new Date(a.m.utcDate) - new Date(b.m.utcDate));
+    return { picks, minProb: mp, base, n };
+}
+function budMetrics(picks, amount) {
+    const legs = picks.map(l => { const r = window.__budReal[l.m.id + '|' + l.key]; return { ...l, real: r || 0, oddUsed: r || l.odd }; });
+    const hit = legs.reduce((a, l) => a * l.prob / 100, 1), tot = legs.reduce((a, l) => a * l.oddUsed, 1), btHit = legs.reduce((a, l) => a * budBt(l.prob) / 100, 1);
+    const n = legs.length, one = n >= 3 ? hit * (1 + legs.reduce((s, l) => s + (1 - l.prob / 100) / (l.prob / 100), 0)) : null;   // en fazla 1 maç yatma ihtimali
+    const weakest = legs.reduce((w, l) => !w || l.prob < w.prob ? l : w, null);
+    return { legs, hit, tot, btHit, one, weakest, payout: amount * tot, net: amount * (tot - 1), ev: amount * (hit * tot - 1), realN: legs.filter(l => l.real).length };
+}
+function budVariantHtml(v, i) {
+    const M = v.M, a = v.amount, riskI = M.hit >= .5 ? 0 : M.hit >= .25 ? 1 : M.hit >= .08 ? 2 : 3, riskT = ['Düşük risk', 'Orta risk', 'Yüksek risk', 'Çok yüksek risk'][riskI];
+    const kasa = bankrollStats().kasa, share = kasa > 0 ? a / kasa * 100 : 0, fmt = d => new Date(d).toLocaleString('tr-TR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    const rows = M.legs.map(l => { const edge = l.real ? (l.prob / 100 * l.real - 1) * 100 : null;
+        return `<div class="bd-leg"><span><b>${escH(l.m.homeTeam.shortName)} - ${escH(l.m.awayTeam.shortName)}</b><small>${fmt(l.m.utcDate)}${l.m._leagueName ? ' · ' + escH(l.m._leagueName) : ''}</small></span><span>${escH(l.label)} <small>→ ${escH(l.pick)}</small></span><b>%${l.prob}</b><span>@${l.odd}</span><span><input type="number" step="0.01" min="1.01" placeholder="gerçek oran" value="${l.real || ''}" onchange="budReal(${l.m.id},'${l.key}',this.value)" title="Bahis sitesindeki gerçek oranı gir">${edge == null ? '' : `<small class="${edge >= 0 ? 'c-green' : 'c-red'}">${edge >= 0 ? 'değerli +' : 'değersiz '}%${edge.toFixed(0)}</small>`}</span></div>`; }).join('');
+    const notes = [];
+    notes.push(`En zayıf halka: <b>${escH(M.weakest.m.homeTeam.shortName)} - ${escH(M.weakest.m.awayTeam.shortName)}</b> (${escH(M.weakest.label)}, %${M.weakest.prob}). Bu bahis yatarsa kupon yatar.`);
+    if (M.one != null) notes.push(`En fazla 1 maç yatma ihtimali %${(M.one * 100).toFixed(0)}. Normal kuponda tek maç yatması bile kaybettirir; <b>sistem kuponu</b> (${M.legs.length - 1}/${M.legs.length}) seçeneği varsa onu değerlendir.`);
+    notes.push(`Geçmiş testte (BACKTEST) bu bantlardaki bahisler tek tek %${[...new Set(M.legs.map(l => budBt(l.prob)))].join(' / %')} tutmuş; buna göre kuponun tutma ihtimali ≈ <b>%${(M.btHit * 100).toFixed(1)}</b>. Test MS, 1.5 Üst, 2.5 Üst ve KG Var türleriyle yapıldı.`);
+    notes.push(`Beklenen sonuç: bu tutarı tekrar tekrar oynasan ortalama <b class="${M.ev >= 0 ? 'c-green' : 'c-red'}">${M.ev >= 0 ? '+' : '−'}${money(Math.abs(M.ev))}</b> (₺100 başına ${M.ev >= 0 ? '+' : '−'}₺${Math.abs(M.ev / a * 100).toFixed(0)}). ${M.realN === M.legs.length ? 'Girdiğin gerçek oranlarla hesaplandı.' : 'Oranlar modelin tahmini oranıdır (%6 kesintili); bahis sitesindeki gerçek oranı yukarıya girersen bu rakam gerçeğe yaklaşır. Gerçek oran düşükse beklenen sonuç daha da kötüleşir.'}`);
+    if (share > 0) notes.push(`Bu kupon kasanın <b>%${share.toFixed(1)}</b>'i${share > 5 ? ' <span class="c-red">(çok yüksek; tek kuponda kasanın %5\'ini geçme)</span>' : ''}.`);
+    return `<div class="bd-var${v.main ? ' main' : ''}"><div class="bd-vh"><b>${v.title}</b><span class="bd-tag r${riskI}">${riskT}</span><span style="font-size:.78rem;color:var(--muted)">${v.split ? 'Önerilen tutar' : 'Tamamı bununla'}: <b style="color:var(--text)">${money(a)}</b></span></div>
+        ${rows}<div class="bd-tiles"><div class="sc-stat"><b>${M.tot.toFixed(2)}</b><span>Toplam oran</span></div><div class="sc-stat"><b>%${(M.hit * 100).toFixed(M.hit < .1 ? 1 : 0)}</b><span>Tutma ihtimali (model)</span></div><div class="sc-stat"><b class="c-green">+${money(M.net)}</b><span>Tutarsa net kazanç</span></div><div class="sc-stat"><b class="c-red">−${money(a)}</b><span>Yatarsa kayıp</span></div></div>
+        <ul class="bd-ul">${notes.map(x => `<li>${x}</li>`).join('')}</ul>
+        <div style="margin-top:8px"><button class="coupon-action-btn save-btn" onclick="budLoad(${i})">🎫 Kupona yükle (${money(a)})</button></div></div>`;
+}
+function budLoad(i) {
+    const v = window.__budV[i]; if (!v) return;
+    coupon = v.M.legs.map(l => ({ matchId: l.m.id, matchName: `${l.m.homeTeam.shortName} - ${l.m.awayTeam.shortName}`.replace(/['"]/g, ''), betType: l.key, betLabel: l.label, pickName: l.pick, probability: l.prob / 100, realProbability: l.prob / 100, odd: l.oddUsed, leagueName: l.m._leagueName || '', resultStatus: null }));
+    setBK('stake', v.amount); updateCouponUI(); showToast(`🎫 ${v.M.legs.length} maçlık kupon yüklendi (${money(v.amount)}).`);
+}
+function renderBudget() {
+    const box = document.getElementById('budgetCard'); if (!box) return;
+    const t = budT(budS), prof = budProfile(t), s = budS;
+    let pool = getPredictionPool().filter(m => m.prediction && !isLiveSt(m.status) && !blHasMatch(m));
+    if (selectedDays.size) pool = pool.filter(m => selectedDays.has(predDayKey(m.utcDate)));
+    const kasa = bankrollStats().kasa, kasaNote = kasa > 0 && s / kasa > 0.05 ? `<div class="bk-warn">⚠️ ${money(s)} kasanın %${(s / kasa * 100).toFixed(0)}'i. Tek seferde kasanın %5'inden fazlasını riske atma; tutarı düşür ya da böl.</div>` : '';
+    const head = `<summary>💸 Bütçeye Göre Kupon Önerisi <small>₺100 - ₺50.000 · tutar büyüdükçe risk düşer</small></summary>
+        <div class="bd-ctl"><div class="bd-amt"><span style="color:var(--muted)">₺</span><input id="budNum" type="number" min="${BUD_MIN}" max="${BUD_MAX}" step="50" value="${s}" onchange="setBud(this.value)"></div>
+        <input class="bd-range" type="range" min="0" max="1000" value="${budPos(s)}" oninput="budLive(this.value)" onchange="setBud(this.value,true)" aria-label="Bahis tutarı">
+        <div class="bd-chips">${BUD_CHIPS.map(c => `<button class="filter-btn ${c === s ? 'active' : ''}" onclick="setBud(${c})">${c.toLocaleString('tr-TR')}</button>`).join('')}</div></div>
+        <div class="bd-prof"><b>Risk profili: ${prof.name}.</b> ${prof.txt}</div>${kasaNote}`;
+    const keep = box.querySelector('details'), open = keep ? keep.open : true;
+    if (pool.length < 1) { box.innerHTML = `<details class="bd-card" ${open ? 'open' : ''}>${head}<div class="ed-note">Önerecek yeterli maç yok. Tarih aralığını ya da lig filtresini genişlet, bahis türü ekle.</div></details>`; window.__budV = []; return; }
+    // Tutar ₺1.000 ve üstündeyse para birkaç kupona bölünür ve kuponlar AYNI maçı kullanmaz (bir maç yatınca hepsi yatmasın).
+    // Altında, üç seçenek aynı tutarın alternatifleridir.
+    const split = s >= 1000, tv = { safe: Math.min(1, t + 0.28), main: t, bold: Math.max(0, t - 0.28) };
+    const sig = x => x.picks.map(l => l.m.id + l.key).join(','), used = new Set(), seenSig = new Set(), vs = [];
+    [['safe', '🛡 Daha güvenli'], ['main', '⭐ Önerilen'], ['bold', '🎲 Daha cesur']].forEach(([k, title]) => {
+        const p = split ? pool.filter(m => !used.has(m.id)) : pool; if (!p.length) return;
+        const bb = budBuild(p, tv[k]); if (!bb.picks.length) return;
+        const sg = sig(bb); if (seenSig.has(sg)) return; seenSig.add(sg);
+        if (split) bb.picks.forEach(l => used.add(l.m.id));
+        vs.push({ k, title, main: k === 'main', b: bb });
+    });
+    if (!vs.length) { box.innerHTML = `<details class="bd-card" ${open ? 'open' : ''}>${head}<div class="ed-note">Bu risk seviyesine uyan bahis bulunamadı. Bahis türü ekle veya tarih aralığını genişlet.</div></details>`; window.__budV = []; return; }
+    if (!vs.some(v => v.main)) vs[0].main = true;
+    vs.sort((x, y) => (y.main ? 1 : 0) - (x.main ? 1 : 0) || ['safe', 'bold'].indexOf(x.k) - ['safe', 'bold'].indexOf(y.k));
+    const w = { safe: 0.25 + 0.45 * t, bold: 0.30 * Math.pow(1 - t, 1.2) }; w.main = Math.max(0.20, 1 - w.safe - w.bold);
+    let act = split ? vs.filter(v => w[v.k] / vs.reduce((x, y) => x + w[y.k], 0) >= 0.08 || v.main) : vs.slice();   // %8'den az pay alan kupon gösterilmez
+    const sum = act.reduce((x, v) => x + w[v.k], 0), step = s >= 10000 ? 500 : s >= 2500 ? 250 : 50;
+    act.forEach(v => { v.split = split; v.amount = split ? Math.max(step, Math.round(w[v.k] / sum * s / step) * step) : s; });
+    if (split) { const left = s - act.reduce((x, v) => x + v.amount, 0); act[0].amount = Math.max(step, act[0].amount + left); }
+    vs.length = 0; act.forEach(v => vs.push(v));
+    vs.forEach(v => { v.M = budMetrics(v.b.picks, v.amount); });
+    window.__budV = vs;
+    const built = { main: (vs.find(v => v.main) || vs[0]).b };
+    const relax = built.main.minProb < built.main.base ? `<div class="ed-note">Uygun maç az olduğu için bacak başına alt sınır %${built.main.base}'ten %${built.main.minProb}'e indi. Tarih aralığını genişletirsen daha güvenli seçenek çıkar.</div>` : '';
+    const plan = split ? `<div class="ed-note"><b>Dağıtım:</b> ${vs.map(v => `${v.title.replace(/^\S+\s/, '')} ${money(v.amount)}`).join(' · ')} (toplam ${money(vs.reduce((x, v) => x + v.amount, 0))}). Hepsi aynı anda yatabilir; toplam kayıp en fazla bu tutardır.</div>` : '';
+    box.innerHTML = `<details class="bd-card" ${open ? 'open' : ''}>${head}${plan}${relax}${vs.map((v, i) => budVariantHtml(v, i)).join('')}
+        <div class="bk-warn">⚠️ Bunlar istatistiksel tahmindir, kazanç garantisi vermez. Yüzdeler modelin tahminidir ve maçlar birbirinden bağımsız varsayılır. Bahis şirketi kesintisi yüzünden uzun vadede beklenen sonuç zarardır; maç sayısı arttıkça bu kayıp büyür. Sadece kaybetmeyi göze alabileceğin parayı oyna.</div></details>`;
 }
 
 // ========== KUPON PAYLAŞ (WhatsApp, kopyala, sistem paylaşımı) ==========
