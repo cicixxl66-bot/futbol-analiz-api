@@ -237,12 +237,6 @@
         .filter-bar { padding:8px 10px; margin-bottom:10px; }
         #predLeagueDropdown .dropdown-btn { display:none; }
         #predLeagueDropdown .dropdown-list { display:block; position:static; margin:0; border:none; box-shadow:none; background:transparent; }
-        #predLeagueDropdown .dropdown-list.big { max-height:430px; overflow-y:auto; }
-        .pred-src { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px; }
-        .pred-src-btn { flex:1 1 130px; padding:11px 14px; border-radius:12px; border:1px solid var(--border); background:var(--card); color:var(--muted); font:inherit; font-weight:700; font-size:.9rem; cursor:pointer; }
-        .pred-src-btn:hover { color:var(--text); border-color:var(--accent); }
-        .pred-src-btn.active { color:var(--text); border-color:var(--accent); background:linear-gradient(135deg,rgba(232,201,120,.2),rgba(232,201,120,.06)); box-shadow:inset 0 0 0 1px var(--accent); }
-        .pred-src-note { font-size:.74rem; color:var(--muted); line-height:1.45; margin:-4px 0 10px; }
         .dropdown-item.lg { flex-direction:row; justify-content:space-between; align-items:center; padding:7px 8px; font-size:.82rem; font-weight:600; border-radius:6px; border-bottom:none; }
         .dropdown-item .cnt { color:var(--accent); font-family:var(--display); font-size:1rem; }
         .day-grp { background:var(--card); border:1px solid var(--border); border-radius:8px; margin-bottom:10px; overflow:hidden; }
@@ -742,9 +736,98 @@ html, body { max-width:100%; overflow-x:clip; }   /* hidden değil clip: yapış
     .standings-table th:nth-child(n+7):nth-child(-n+8), .standings-table td:nth-child(n+7):nth-child(-n+8) { display:none; }
     .standings-table .team-name { max-width:130px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 }
-body:not([data-tab="home"]):not([data-tab="matches"]):not([data-tab="predictions"]) .coupon-fab { display:none !important; }
+body:not([data-tab="home"]):not([data-tab="matches"]):not([data-tab="predictions"]):not([data-tab="combo"]) .coupon-fab { display:none !important; }
 @media (max-width:700px) { .header-info { display:none !important; } }
 @media (min-width:600px) and (max-width:1279px) { .nav-items { grid-template-columns:repeat(3,1fr); } }
+
+        /* ===== Akıllı Kupon ===== */
+        .cb-grp-h { display:flex; align-items:baseline; justify-content:space-between; gap:10px; flex-wrap:wrap; margin:18px 0 8px; }
+        .cb-grp-h h3 { font-family:var(--display); font-size:1.5rem; letter-spacing:.01em; }
+        .cb-grp-h small { color:var(--muted); font-size:.78rem; }
+        .cb-card { padding:14px !important; }
+        .cb-head { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; padding-bottom:10px; border-bottom:1px solid var(--border); margin-bottom:6px; }
+        .cb-tag { font-size:.72rem; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--accent); }
+        .cb-odd { font-family:var(--display); font-size:2rem; line-height:1; color:var(--accent2); margin-left:8px; }
+        .cb-prob { font-size:.8rem; color:var(--muted); text-align:right; }
+        .cb-prob b { font-size:1.05rem; color:var(--text); }
+        .cb-prob.low b { color:var(--yellow); } .cb-prob.vlow b { color:var(--orange); }
+        .cb-leg { display:flex; justify-content:space-between; gap:12px; padding:9px 0; border-bottom:1px dashed var(--border); }
+        .cb-leg-main { min-width:0; display:flex; flex-direction:column; gap:2px; }
+        .cb-leg-main small { color:var(--muted); font-size:.72rem; }
+        .cb-leg-main b { font-size:.95rem; overflow-wrap:anywhere; }
+        .cb-leg-main span { font-size:.84rem; color:var(--green); font-weight:600; }
+        .cb-leg-r { text-align:right; white-space:nowrap; display:flex; flex-direction:column; gap:2px; }
+        .cb-leg-r b { font-family:var(--display); font-size:1.25rem; color:var(--accent2); }
+        .cb-leg-r small { color:var(--muted); font-size:.72rem; }
+        .cb-why { margin:4px 0 0; } .cb-why summary { cursor:pointer; font-size:.75rem; color:var(--muted); padding:2px 0; }
+        .cb-why ul { margin:4px 0 6px 18px; font-size:.76rem; color:var(--muted); line-height:1.45; }
+        .cb-actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+        .cb-btn { background:linear-gradient(135deg,#e8c978,#b88a38); color:#11180f; border:0; border-radius:10px; padding:9px 16px; font-weight:700; font-size:.84rem; cursor:pointer; }
+        .cb-btn.alt { background:var(--pit); color:var(--text); border:1px solid var(--border); }
+        .cb-custom { display:inline-flex; gap:6px; align-items:center; }
+        .cb-custom input { width:76px; background:var(--pit); color:var(--text); border:1px solid var(--border); border-radius:999px; padding:5px 12px; font-size:.8rem; }
+        .cb-warn { border-left:3px solid var(--yellow); padding:10px 12px; font-size:.78rem; line-height:1.5; color:var(--muted); }
+        .cb-warn b { color:var(--text); }
+
+        /* ===== Alt Ligler kategorisi ===== */
+        .alt-h { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:10px 12px; cursor:pointer; font-weight:700; font-size:.82rem; color:var(--accent2); background:rgba(201,169,110,.08); border-top:1px solid var(--border); }
+        .alt-h small { color:var(--muted); font-weight:600; }
+        .alt-box { max-height:min(55vh,420px); overflow-y:auto; overscroll-behavior:contain; }
+        .alt-g { position:sticky; top:0; z-index:1; padding:6px 12px; font-size:.68rem; letter-spacing:.07em; text-transform:uppercase; color:var(--muted); background:var(--card); border-bottom:1px solid var(--border); }
+        .alt-note { padding:9px 12px; font-size:.72rem; line-height:1.45; color:var(--muted); }
+
+        /* ===== Bahis Seçici + Bahis Puan Durumu ===== */
+        .bs-panel { padding:14px !important; margin-bottom:12px; }
+        .bs-head h3 { font-family:var(--display); font-size:1.6rem; line-height:1.05; display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+        .bs-tag { font-family:'Barlow','Segoe UI',system-ui,sans-serif; font-size:.68rem; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:var(--accent); border:1px solid var(--border); border-radius:999px; padding:3px 9px; }
+        .bs-help { color:var(--muted); font-size:.75rem; line-height:1.5; margin:6px 0 10px; }
+        .bs-help b { color:var(--text); }
+        .bs-ctl { margin-top:10px; padding-top:2px; }
+        .bs-ctl .sc-row-label { margin-top:8px; }
+        .bs-types { margin-top:8px; } .bs-types > summary { cursor:pointer; font-size:.78rem; color:var(--muted); font-weight:600; padding:4px 0; }
+        .bs-types .sc-chips { max-height:none; margin-top:6px; }
+        .bs-flt { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:10px; padding:8px 10px; border:1px solid var(--accent); border-radius:10px; font-size:.78rem; background:rgba(201,169,110,.08); }
+        .bs-lg { border:1px solid var(--border); border-radius:11px; margin-top:8px; background:var(--card); overflow:hidden; }
+        .bs-lg > summary { display:flex; align-items:center; gap:10px; flex-wrap:wrap; padding:10px 12px; cursor:pointer; list-style:none; }
+        .bs-lg > summary::-webkit-details-marker { display:none; }
+        .bs-lg > summary::before { content:'▸'; color:var(--muted); font-size:.8rem; }
+        .bs-lg[open] > summary::before { content:'▾'; }
+        .bs-lg-t { font-weight:700; } .bs-lg-n { font-size:.72rem; color:var(--muted); }
+        .bs-lg-top { margin-left:auto; font-size:.72rem; color:var(--green); font-weight:600; }
+        .bs-lg-body { padding:2px 12px 12px; }
+        .bs-m { padding:9px 0; border-top:1px dashed var(--border); }
+        .bs-mh { display:flex; gap:8px; align-items:baseline; flex-wrap:wrap; margin-bottom:6px; }
+        .bs-mh b { overflow-wrap:anywhere; } .bs-when { font-size:.72rem; color:var(--muted); }
+        .bs-chips { display:flex; flex-wrap:wrap; gap:6px; }
+        .odd-btn.bs-chip { min-width:98px; padding:6px 10px; border-radius:9px; align-items:flex-start; gap:2px; text-align:left; }
+        .bs-chip .bs-l1 { display:flex; gap:6px; align-items:center; font-size:.78rem; font-weight:700; white-space:nowrap; }
+        .bs-chip .bs-plus::before { content:'+'; display:inline-grid; place-items:center; width:17px; height:17px; border-radius:50%; background:var(--accent); color:var(--ink); font-size:.85rem; font-weight:800; line-height:1; }
+        .bs-chip.selected .bs-plus::before { content:'✓'; background:var(--ink); color:var(--accent); }
+        .bs-chip .bs-pr { font-family:var(--display); font-size:1.3rem; line-height:1; color:var(--accent2); }
+        .bs-chip .bs-sub { font-size:.64rem; color:var(--muted); white-space:nowrap; }
+        .bs-chip.selected .bs-pr, .bs-chip.selected .bs-l1 { color:var(--ink); } .bs-chip.selected .bs-sub { color:var(--ink); opacity:.8; }
+        .bs-chip.hot { border-color:var(--green); box-shadow:0 0 0 1px rgba(72,213,151,.35); }
+        .bs-row { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:8px 0; border-top:1px dashed var(--border); flex-wrap:wrap; }
+        .bs-rm { min-width:0; display:flex; flex-direction:column; gap:1px; } .bs-rm small { font-size:.7rem; color:var(--muted); } .bs-rm b { overflow-wrap:anywhere; }
+        .bs-sec { font-family:var(--display); font-size:1.2rem; margin:16px 0 6px; }
+        .bs-tbl { width:100%; border-collapse:collapse; font-size:.78rem; }
+        .bs-tbl th { color:var(--muted); font-weight:600; text-align:left; padding:6px; border-bottom:1px solid var(--border); white-space:nowrap; }
+        .bs-tbl td { padding:6px; border-bottom:1px solid rgba(255,255,255,.05); vertical-align:middle; }
+        .bs-tbl tr.low { opacity:.55; } .bs-tbl small { color:var(--muted); }
+        .bs-pbar { position:relative; height:19px; min-width:96px; background:var(--pit); border-radius:999px; overflow:hidden; }
+        .bs-pbar i { position:absolute; inset:0 auto 0 0; background:linear-gradient(90deg,rgba(72,213,151,.3),rgba(72,213,151,.7)); }
+        .bs-pbar em { position:relative; font-style:normal; font-weight:700; font-size:.74rem; padding-left:8px; line-height:19px; }
+        .bs-go { background:var(--pit); color:var(--text); border:1px solid var(--border); border-radius:999px; padding:3px 10px; font-size:.7rem; font-weight:600; cursor:pointer; white-space:nowrap; }
+        .bs-go:hover { border-color:var(--accent); }
+        .bs-heat { border-collapse:separate; border-spacing:2px; font-size:.74rem; width:100%; }
+        .bs-heat th { color:var(--muted); font-weight:600; padding:4px 3px; white-space:nowrap; text-align:center; } .bs-heat th.l { text-align:left; }
+        .bs-heat td { text-align:center; padding:7px 4px; border-radius:6px; background:var(--pit); cursor:pointer; min-width:46px; }
+        .bs-heat td.h2 { background:rgba(72,213,151,.5); color:#06140c; font-weight:700; } .bs-heat td.h1 { background:rgba(72,213,151,.22); }
+        .bs-heat td.l1 { background:rgba(240,120,120,.18); } .bs-heat td.l2 { background:rgba(240,120,120,.4); }
+        .bs-heat td.na { opacity:.4; cursor:default; }
+        .bs-heat th.n { text-align:left; font-weight:700; color:var(--text); white-space:nowrap; } .bs-heat th.n small { color:var(--muted); font-weight:500; margin-left:4px; }
+        .bs-heat tr.bs-all td, .bs-heat tr.bs-all th.n { outline:1px solid var(--accent); outline-offset:-1px; font-weight:800; }
+        .bs-foot { color:var(--muted); font-size:.72rem; line-height:1.5; margin-top:10px; }
 </style>
 </head>
 <body>
@@ -774,6 +857,7 @@ body:not([data-tab="home"]):not([data-tab="matches"]):not([data-tab="predictions
         <button class="main-tab" data-tab="performance" onclick="switchMainTab('performance')"><i>📊</i><span>Performans</span></button>
     </div></div>
     <div class="nav-grp"><div class="nav-title">Kuponlar</div><div class="nav-items">
+        <button class="main-tab" data-tab="combo" onclick="switchMainTab('combo')"><i>🧠</i><span>Akıllı Kupon</span></button>
         <button class="main-tab" data-tab="saved" onclick="switchMainTab('saved')"><i>🎟</i><span>Kuponlarım</span></button>
         <button class="main-tab" data-tab="takip" onclick="switchMainTab('takip')"><i>📡</i><span>Kupon Takip</span></button>
         <button class="main-tab" data-tab="bildirim" onclick="switchMainTab('bildirim')"><i>🔔</i><span>Bildirimler</span> <b class="nf-badge" id="nfBadge" hidden></b></button>
@@ -803,6 +887,7 @@ body:not([data-tab="home"]):not([data-tab="matches"]):not([data-tab="predictions
                 <div><div class="eyebrow"><span class="pulse-dot"></span> YAPAY ZEKÂ DESTEKLİ FUTBOL ANALİZİ</div><h2>AI Analiz <span>Merkezi</span></h2><p>Günün öne çıkan maçları ve yapay zekâ yorumları.</p></div>
                 <ul class="hd-checks"><li>Gelişmiş Analiz</li><li>Akıllı Yorum</li><li>Detaylı İstatistik</li></ul>
             </div></section>
+            <div id="bsPanel"></div>
             <div class="hd-featured" id="hdFeatured"><div class="loading">Tüm ligler taranıyor...</div></div>
             <section class="hd-bottom">
                 <article class="hd-box"><h4>📈 Maç Analiz Grafiği</h4><div id="hdChart"></div></article>
@@ -841,6 +926,7 @@ body:not([data-tab="home"]):not([data-tab="matches"]):not([data-tab="predictions
 
 <div id="perfMain" class="hd-page" style="display:none;"></div>
 <div id="seasonMain" class="hd-page" style="display:none;"></div>
+<div id="comboMain" class="hd-page" style="display:none;"></div>
 <div id="formaMain" class="hd-page" style="display:none;"></div>
 <div id="contextMain" class="hd-page" style="display:none;"></div>
 <div id="worldMain" class="hd-page" style="display:none;"></div>
@@ -896,8 +982,6 @@ body:not([data-tab="home"]):not([data-tab="matches"]):not([data-tab="predictions
         <div class="ad-slot" data-ad="sidebar"></div>
     </div>
     <div class="matches-area">
-        <div class="pred-src" id="predSrcBar"><button class="pred-src-btn active" data-src="main" onclick="setPredSource('main')">⚽ Ana Ligler</button><button class="pred-src-btn" data-src="world" onclick="setPredSource('world')">🌍 Dünya Ligleri</button><button class="pred-src-btn" data-src="cup" onclick="setPredSource('cup')">🏆 Kupalar</button></div>
-        <div class="pred-src-note" id="predSrcNote" style="display:none"></div>
         <div class="filter-bar" id="dayFilterBar">
             <label>📅 Gün:</label>
             <div id="dayFilterButtons" style="display:flex;gap:5px;flex-wrap:wrap;"></div>
@@ -1087,6 +1171,35 @@ const LEAGUES = [
     { code: 'uefa.nations', country: 'Avrupa', name: 'Uluslar Ligi', flag: '🇪🇺' }
 ];
 
+
+// ========== ALT LİGLER / KUPALAR / U21 (ayrı kategori) ==========
+// Ana ligler gibi toplu taranmaz: sunucu /api/altleagues ile kullanılabilir olanları doğrular, her lig seçildiğinde yüklenir.
+let ALT_LEAGUES = [], altLoaded = false, altLoading = null, altOpen = false, altErr = '';
+const lgFind = code => LEAGUES.find(l => l.code === code) || ALT_LEAGUES.find(l => l.code === code) || { code, country: 'Alt Lig', name: String(code), flag: '🌱' };
+function ensureAlt() {
+    if (altLoaded) return Promise.resolve();
+    if (!altLoading) altLoading = apiFetch(`${API_URL}/altleagues`).then(r => r.json()).then(d => {
+        if (d.error) throw new Error(d.error);
+        ALT_LEAGUES = d.leagues || []; altLoaded = true; altErr = '';
+    }).catch(e => { altErr = (e && e.message) || 'Alt ligler alınamadı'; }).finally(() => { altLoading = null; });
+    return altLoading;
+}
+function altBoxHtml(which, itemFn) {
+    const head = `<div class="alt-h" onclick="event.stopPropagation(); toggleAlt('${which}')"><span>🌱 Alt Ligler, Kupalar, U21</span><span>${altLoaded ? '<small>' + ALT_LEAGUES.length + '</small> ' : ''}${altOpen ? '▾' : '▸'}</span></div>`;
+    if (!altOpen) return head;
+    if (altLoading) return head + '<div class="alt-note">Ligler kontrol ediliyor, bu ilk seferde birkaç saniye sürebilir...</div>';
+    if (!altLoaded) return head + `<div class="alt-note">${cbEsc(altErr || 'Liste alınamadı.')} Kapatıp tekrar aç.</div>`;
+    if (!ALT_LEAGUES.length) return head + '<div class="alt-note">Şu an sezonu süren alt lig bulunamadı.</div>';
+    const groups = [...new Set(ALT_LEAGUES.map(l => l.group))];
+    return head + '<div class="alt-box">' + groups.map(g => `<div class="alt-g">${cbEsc(g)}</div>` + ALT_LEAGUES.filter(l => l.group === g).map(itemFn).join('')).join('') + '<div class="alt-note">Alt lig ve kupalarda takım verisi azdır (farklı liglerden takımlar karşılaşır); tahminleri ana liglerden daha temkinli oku.</div></div>';
+}
+function toggleAlt(which) {
+    altOpen = !altOpen;
+    const redraw = () => which === 'pred' ? renderPredLeagueList() : renderLeagueList();
+    if (altOpen && !altLoaded) { const p = ensureAlt(); redraw(); p.then(redraw); }   // önce yüklemeyi başlat, "kontrol ediliyor" görünsün
+    else redraw();
+}
+
 // Seçilebilir bahis türleri
 // ========== KOMBİNASYON BAHİSLER (MS/ÇŞ + Alt/Üst, MS + KG) ==========
 const COMBO_DEFS = (() => {
@@ -1183,10 +1296,6 @@ let allLeaguesLoaded = false;
 let predLeagueCode = 'all';
 let predRange = 7; // gün sayısı (0 = kalan tüm maçlar)
 let predPool = [];
-// Tahminler sekmesinin 3 kaynağı: main = ana ligler (eski sekme), world = dünya ligleri (alt liglere kadar), cup = yurt içi kupalar
-let predSource = 'main', allWorldCache = {}, allCupCache = {}, predMeta = {}, predLoaded = { world: 0, cup: 0 }, predScanTok = 0, predLgQuery = '';
-const predCache = () => predSource === 'world' ? allWorldCache : predSource === 'cup' ? allCupCache : allLeaguesCache;
-const predAllLabel = () => predSource === 'world' ? '🌍 Tüm Dünya Ligleri' : predSource === 'cup' ? '🏆 Tüm Kupalar' : '🌍 Tüm Ligler';
 let selectedDays = new Set(); // Tahminler sekmesinde seçili günler (boşsa hepsi)
 let dayGroups = {};
 
@@ -1233,12 +1342,12 @@ function renderLeagueList() {
             <span class="country">${l.flag} ${l.country}</span>
             <span class="league">${l.name}</span>
         </div>
-    `).join('');
+    `).join('') + altBoxHtml('matches', l => `<div class="dropdown-item ${l.code === currentLeagueCode ? 'selected' : ''}" onclick="selectLeague('${l.code}')"><span class="country">${l.flag} ${cbEsc(l.country)}</span><span class="league">${cbEsc(l.name)}</span></div>`);
 }
 
 function selectLeague(code) {
     currentLeagueCode = code;
-    const league = LEAGUES.find(l => l.code === code);
+    const league = lgFind(code);
     document.getElementById('currentLeagueLabel').textContent = `${league.flag} ${league.country} ${league.name}`;
     document.getElementById('leagueList').classList.remove('show');
     document.querySelector('#leagueDropdown .dropdown-btn').classList.remove('active');
@@ -1289,28 +1398,16 @@ function togglePredLeagueDropdown() {
     if (list.classList.contains('show')) renderPredLeagueList();
 }
 
-function predLgItemsHtml() {
-    const cache = predCache(), q = predLgQuery.toLowerCase().trim();
-    return Object.keys(cache).map(s => ({ s, n: getPredictionPool([s]).length })).filter(x => (x.n > 0 || x.s === predLeagueCode) && (!q || ((predMeta[x.s] || {}).name + ' ' + x.s).toLowerCase().includes(q)))
-        .sort((a, b) => ((predMeta[a.s] || {}).name || '').localeCompare((predMeta[b.s] || {}).name || '')).map(x => `<div class="dropdown-item lg ${predLeagueCode === x.s ? 'selected' : ''}" onclick="selectPredLeague('${x.s}')"><span>${escH((predMeta[x.s] || {}).name || x.s)}</span><b class="cnt">${x.n}</b></div>`).join('') || '<div class="hd-note" style="padding:6px 8px">Bu aralıkta maçı olan lig yok.</div>';
-}
-function predLgSearch(v) { predLgQuery = v; const box = document.getElementById('predLgItems'); if (box) box.innerHTML = predLgItemsHtml(); }
 function renderPredLeagueList() {
     const list = document.getElementById('predLeagueList');
-    list.classList.toggle('big', predSource !== 'main');
-    if (predSource !== 'main') {
-        const total = getPredictionPool(Object.keys(predCache())).length;
-        list.innerHTML = `<input class="w-search" type="search" placeholder="Lig ara..." value="${escH(predLgQuery)}" oninput="predLgSearch(this.value)" style="width:100%;box-sizing:border-box;margin-bottom:6px"><div class="dropdown-item lg ${predLeagueCode === 'all' ? 'selected' : ''}" onclick="selectPredLeague('all')"><span>${predAllLabel()}</span><b class="cnt">${total}</b></div><div id="predLgItems">${predLgItemsHtml()}</div>`;
-        return;
-    }
     const cnt = codes => codes.some(c => allLeaguesCache[c]) ? getPredictionPool(codes).length : '';
     const item = (code, label, codes) => `<div class="dropdown-item lg ${predLeagueCode === code ? 'selected' : ''}" onclick="selectPredLeague('${code}')"><span>${label}</span><b class="cnt">${cnt(codes)}</b></div>`;
-    list.innerHTML = LEAGUES.map(l => item(l.code, `${l.flag} ${l.name}`, [l.code])).join('') + item('all', '🌍 Tüm Ligler', Object.keys(allLeaguesCache));
+    list.innerHTML = LEAGUES.map(l => item(l.code, `${l.flag} ${l.name}`, [l.code])).join('') + item('all', '🌍 Tüm Ligler', Object.keys(allLeaguesCache)) + altBoxHtml('pred', l => item(l.code, `${l.flag} ${cbEsc(l.country)} ${cbEsc(l.name)}`, [l.code]));
 }
 
 function selectPredLeague(code) {
     predLeagueCode = code;
-    const label = code === 'all' ? predAllLabel() : predSource !== 'main' ? `${(predMeta[code] || {}).flag || ''} ${(predMeta[code] || {}).name || code}` : (() => { const l = LEAGUES.find(x => x.code === code); return `${l.flag} ${l.country} ${l.name}`; })();
+    const label = code === 'all' ? '🌍 Tüm Ligler' : (() => { const l = lgFind(code); return `${l.flag} ${l.country} ${l.name}`; })();
     document.getElementById('currentPredLeagueLabel').textContent = label;
     document.getElementById('predLeagueList').classList.remove('show');
     document.querySelector('#predLeagueDropdown .dropdown-btn').classList.remove('active');
@@ -1348,6 +1445,286 @@ function selectPredRange(days) {
     loadPredictions();
 }
 
+// ========== AKILLI KUPON (hedef orana göre günlük / haftalık kombinasyon kurucu) ==========
+// Sunucu /api/combo: her maç için model + sezon istatistiği + H2H + form + (varsa) piyasa oranı ile süzülmüş aday bahisler arasından,
+// toplam oranı hedefe yakın olan ve ortak tutma ihtimali en yüksek kombinasyonu seçer. Kazanç garantisi yoktur.
+let cbPeriod = 'day', cbMode = 'dengeli', cbReq = 0, cbData = null;
+const cbTarget = { day: 2, week: 10 }, cbMax = { day: 4, week: 7 };
+const cbEsc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function setCombo(k, v) {
+    if (k === 'period') cbPeriod = v; else if (k === 'target') cbTarget[cbPeriod] = v; else if (k === 'mode') cbMode = v; else if (k === 'max') cbMax[cbPeriod] = v;
+    renderCombo();
+}
+function setComboCustom() {
+    const v = parseFloat(String(document.getElementById('cbCustom').value).replace(',', '.'));
+    if (!(v >= 1.3 && v <= 200)) { showToast('⚠️ 1.3 ile 200 arası bir oran gir.'); return; }
+    setCombo('target', v);
+}
+function comboDayLabel(key) { const [y, m, d] = key.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long' }); }
+function comboCardHtml(c, gi, oi) {
+    const p = c.jointModel, cls = p < 8 ? 'vlow' : p < 25 ? 'low' : '';
+    const legs = c.legs.map(l => {
+        const when = new Date(l.utcDate).toLocaleString('tr-TR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+        return `<div class="cb-leg"><div class="cb-leg-main"><small>${cbEsc(l.leagueFlag)} ${cbEsc(l.leagueName)} · ${when}</small><b>${cbEsc(l.matchName)}</b><span>${cbEsc(l.betLabel)}${l.pickName && l.pickName !== l.betLabel ? ' → ' + cbEsc(l.pickName) : ''}</span>
+            <details class="cb-why"><summary>Neden bu bahis?</summary><ul>${(l.reasons || []).map(r => `<li>${cbEsc(r)}</li>`).join('')}</ul></details></div>
+            <div class="cb-leg-r"><b>@${l.odd.toFixed(2)}</b><small>model %${l.prob}</small></div></div>`;
+    }).join('');
+    return `<div class="hd-panel cb-card"><div class="cb-head"><div><span class="cb-tag">Seçenek ${oi + 1}${oi === 0 ? ' · en yüksek ihtimal' : ''}</span><span class="cb-odd">@${c.totalOdd.toFixed(2)}</span></div>
+        <div class="cb-prob ${cls}">${c.nLegs} maç · hepsinin tutma ihtimali <b>%${p}</b><br><small>(modele göre, 100 benzer kuponun ~${Math.round(p)}'i)</small></div></div>${legs}
+        <div class="cb-actions"><button class="cb-btn" onclick="comboAdd(${gi},${oi})">🎟 Kupona ekle</button><button class="cb-btn alt" onclick="comboSave(${gi},${oi})">💾 Kuponlarıma kaydet</button></div></div>`;
+}
+function comboBodyHtml(d) {
+    if (!d.poolSize) return `<div class="empty-saved"><span class="emoji">📭</span><h3 style="color:var(--text);margin-bottom:8px;">Uygun maç bulunamadı</h3><p style="font-size:.85rem;">${cbPeriod === 'day' ? 'Önümüzdeki günlerde' : 'Önümüzdeki 7 günde'} seçim ölçütlerini geçen maç yok. "Yüksek oran" modunu dene.</p></div>`;
+    const warn = `<div class="hd-panel cb-warn"><b>Bilmen gerekenler:</b> Garanti kupon yoktur. Oran yükseldikçe tutma ihtimali hızla düşer (her maçın ihtimali çarpılır); yukarıdaki yüzdeler modelin tahminidir. Oranlar modelin olasılığından hesaplanan <b>tahmini</b> oranlardır, bahis sitesindeki gerçek oran farklı olabilir. Kuponu oynamadan önce kadro/sakatlık ve gerçek oranı kontrol et, kaybetmeyi göze alabileceğin tutarla oyna.</div>`;
+    const groups = d.groups.map((g, gi) => {
+        const head = `<div class="cb-grp-h"><h3>${g.day ? '📅 ' + cbEsc(comboDayLabel(g.day)) : '🗓 ' + cbEsc(g.title)}</h3><small>${g.matchCount} uygun maç arasından seçildi</small></div>`;
+        if (!g.options.length) return head + `<div class="hd-panel"><div class="hd-note">Bu ${g.day ? 'gün' : 'hafta'} için hedef oran (@${d.target}) ve ${d.maxLegs} maç sınırı içinde güvenli bir kombinasyon kurulamadı. Hedef oranı değiştir ya da maç sayısını artır.</div></div>`;
+        return head + g.options.map((c, oi) => comboCardHtml(c, gi, oi)).join('');
+    }).join('');
+    return groups + warn;
+}
+async function renderCombo() {
+    const el = document.getElementById('comboMain'); if (!el) return;
+    const chip = (on, label, fn) => `<button class="filter-btn ${on ? 'active' : ''}" onclick="${fn}">${label}</button>`;
+    const day = cbPeriod === 'day', presets = day ? [1.5, 2, 3, 5] : [5, 10, 20, 50], T = cbTarget[cbPeriod], mx = cbMax[cbPeriod];
+    const custom = !presets.includes(T);
+    el.innerHTML = `<section class="tab-hero saved-hero"><div class="tab-hero-icon">🧠</div><div><span class="tab-hero-kicker">HEDEF ORANA GÖRE</span><h2>Akıllı <em>Kupon</em></h2><p>Hedef toplam oranını seç; sezon istatistiği, form, ivme, aralarındaki maçlar ve (varsa) bahis şirketi oranları birlikte süzülür, o orana ulaşan en yüksek ihtimalli kombinasyon kurulur.</p></div><div class="tab-hero-art" aria-hidden="true">🎯</div></section>
+        <div class="hd-panel sx-ctl">
+            <div class="sc-row-label">Kupon türü</div><div class="sc-chips">${chip(day, '📅 Günlük', `setCombo('period','day')`)}${chip(!day, '🗓 Haftalık', `setCombo('period','week')`)}</div>
+            <div class="sc-row-label">Hedef toplam oran</div><div class="sc-chips">${presets.map(v => chip(v === T, '@' + v, `setCombo('target',${v})`)).join('')}<span class="cb-custom"><input id="cbCustom" type="text" inputmode="decimal" placeholder="Kendi oranın" value="${custom ? T : ''}" onkeydown="if(event.key==='Enter')setComboCustom()">${chip(custom, 'Uygula', 'setComboCustom()')}</span></div>
+            <div class="sc-row-label">En fazla maç sayısı</div><div class="sc-chips">${(day ? [2, 3, 4, 5] : [4, 5, 7, 9]).map(n => chip(n === mx, n + ' maç', `setCombo('max',${n})`)).join('')}</div>
+            <div class="sc-row-label">Seçim modu</div><div class="sc-chips">${chip(cbMode === 'dengeli', '🛡 Dengeli (güvenli maçlar)', `setCombo('mode','dengeli')`)}${chip(cbMode === 'yuksek', '🔥 Yüksek oran (daha riskli)', `setCombo('mode','yuksek')`)}</div>
+        </div>
+        <div id="comboBody"><div class="loading">Maçlar analiz ediliyor, kombinasyonlar kuruluyor...</div></div>`;
+    const my = ++cbReq, body = () => document.getElementById('comboBody');
+    try {
+        const res = await apiFetch(`${API_URL}/combo?period=${cbPeriod}&target=${T}&mode=${cbMode}&maxLegs=${mx}`);
+        const d = await res.json(); if (my !== cbReq) return;
+        if (d.error) throw new Error(d.error);
+        cbData = d; body().innerHTML = comboBodyHtml(d);
+    } catch (e) {
+        if (my !== cbReq || !body()) return;
+        body().innerHTML = `<div class="empty-saved"><span class="emoji">⚠️</span><h3 style="color:var(--text);margin-bottom:8px;">Kupon kurulamadı</h3><p style="font-size:.85rem;">${cbEsc(e.message || 'Bağlantı hatası')}</p></div>`;
+    }
+}
+function comboLegsToCoupon(gi, oi) {
+    const c = cbData && cbData.groups[gi] && cbData.groups[gi].options[oi]; if (!c) return [];
+    return c.legs.map(l => ({ matchId: l.matchId, matchName: l.matchName, betType: l.betType, betLabel: l.betLabel, pickName: l.pickName, probability: l.prob / 100, odd: l.odd, realProbability: l.prob / 100, leagueName: l.leagueName, resultStatus: null }));
+}
+function comboAdd(gi, oi) {
+    const legs = comboLegsToCoupon(gi, oi); if (!legs.length) return;
+    const bl = []; legs.forEach(c => blInMatch(c.matchName).forEach(e => { if (!bl.includes(e)) bl.push(e); }));
+    if (bl.length && !confirm(blWarnText(bl))) return;
+    legs.forEach(l => { const i = coupon.findIndex(c => c.matchId === l.matchId); if (i !== -1) coupon.splice(i, 1); coupon.push(l); });
+    updateCouponUI(); showToast(`🎟 ${legs.length} maç kupona eklendi.`);
+}
+function comboSave(gi, oi) {
+    const legs = comboLegsToCoupon(gi, oi); if (!legs.length) return;
+    const prev = coupon; coupon = legs;   // mevcut kuponuna dokunmadan, doğrudan kayıtlı kuponlara yazar
+    try { saveCouponToSaved(); } finally { coupon = prev; }
+}
+
+// ========== BAHİS SEÇİCİ + BAHİS PUAN DURUMU (AI Analiz içinde; otomatik kupondan bağımsız, elle seçim) ==========
+// Bahis Seçici: ligler alt alta, her maçın bahisleri yüzdeye göre sıralı, "+" ile sağdaki kupona eklenir.
+// Bahis Puan Durumu: bu sezon hangi bahis hangi ligde gerçekte kaç kez tutmuş (sonuçlanan maçlardan), genel ve lig lig.
+const BS_BASIC = ['MS1', 'MSX', 'MS2', 'DC1X', 'DC12', 'DCX2', 'OVER15', 'UNDER15', 'OVER25', 'UNDER25', 'OVER35', 'UNDER35', 'OVER45', 'UNDER45', 'KG', 'KG_YOK', 'HOME05', 'AWAY05'];
+const BS_HEAT = ['MS1', 'MSX', 'MS2', 'DC1X', 'DCX2', 'OVER15', 'OVER25', 'UNDER25', 'UNDER35', 'KG', 'KG_YOK'];
+const BS_SHORT = { MS1: '1', MSX: 'X', MS2: '2', DC1X: '1X', DCX2: 'X2', OVER15: '1.5 Ü', OVER25: '2.5 Ü', UNDER25: '2.5 A', UNDER35: '3.5 A', KG: 'KG+', KG_YOK: 'KG−' };
+const BS_DEFAULT_TYPES = ['MS1', 'MS2', 'DC1X', 'DCX2', 'OVER15', 'OVER25', 'UNDER25', 'UNDER35', 'KG', 'KG_YOK'];
+const BS_GOALS = ['OVER15', 'UNDER15', 'OVER25', 'UNDER25', 'OVER35', 'UNDER35', 'KG', 'KG_YOK'], BS_RESULT = ['MS1', 'MSX', 'MS2', 'DC1X', 'DC12', 'DCX2'];
+const BS_MIN_N = 20;   // bundan az maçlık örnekte lig tutma oranı güvenilmez sayılır
+let bsTab = 'picks', bsView = 'league', bsRange = 3, bsSort = 'avg', bsMin = 0, bsLimit = 5, bsLeagueOnly = null, bsCombos = false, bsTopBy = 'pct', bsInit = false, bsTypesOpen = false;
+let bsTypes = new Set(BS_DEFAULT_TYPES);
+const bsOpen = new Set(), bsStatOpen = new Set(['all']), bsStatCache = {};
+const bsLbl = k => { const b = ALL_BET_TYPES.find(x => x.key === k); return b ? b.label : k; };
+const bsP = v => v == null ? '–' : '%' + Math.round(v);
+
+function bsCodes() {
+    const have = Object.keys(allLeaguesCache).filter(c => Array.isArray(allLeaguesCache[c]));
+    const main = LEAGUES.map(l => l.code).filter(c => have.includes(c));
+    const all = [...main, ...have.filter(c => !main.includes(c))];
+    return bsLeagueOnly ? all.filter(c => c === bsLeagueOnly) : all;
+}
+// Bir ligin bu sezon sonuçlanmış maçlarından her bahsin gerçek tutma oranı (+ son 20 maç)
+function bsStats(code) {
+    const list = allLeaguesCache[code] || [];
+    const fin = list.filter(m => m.status === 'FINISHED' && m.score && m.score.fullTime && m.score.fullTime.home != null && m.score.fullTime.away != null)
+        .sort((a, b) => new Date(a.utcDate) - new Date(b.utcDate));
+    const sig = fin.length + ':' + (fin.length ? fin[fin.length - 1].id : 0), hit = bsStatCache[code];
+    if (hit && hit.sig === sig) return hit;
+    const last = fin.slice(-20), rates = {};
+    ALL_BET_TYPES.forEach(({ key }) => {
+        let w = 0, lw = 0;
+        fin.forEach(m => { if (betWon(key, m.score.fullTime.home, m.score.fullTime.away)) w++; });
+        last.forEach(m => { if (betWon(key, m.score.fullTime.home, m.score.fullTime.away)) lw++; });
+        rates[key] = { w, n: fin.length, pct: fin.length ? w / fin.length * 100 : null, lw, ln: last.length, lpct: last.length ? lw / last.length * 100 : null };
+    });
+    return bsStatCache[code] = { sig, n: fin.length, rates };
+}
+function bsOverall(codes) {
+    const rates = {}; let n = 0, leagues = 0;
+    ALL_BET_TYPES.forEach(({ key }) => rates[key] = { w: 0, n: 0, lw: 0, ln: 0 });
+    codes.forEach(c => { const st = bsStats(c); if (!st.n) return; leagues++; n += st.n; ALL_BET_TYPES.forEach(({ key }) => { const r = st.rates[key], o = rates[key]; o.w += r.w; o.n += r.n; o.lw += r.lw; o.ln += r.ln; }); });
+    ALL_BET_TYPES.forEach(({ key }) => { const o = rates[key]; o.pct = o.n ? o.w / o.n * 100 : null; o.lpct = o.ln ? o.lw / o.ln * 100 : null; });
+    return { n, leagues, rates };
+}
+// İki takımın bu sezonki ev/deplasman istatistiğinden bahsin tutma ortalaması (sunucunun tahmin.stats alanı). Veri yoksa null.
+function bsTeamRate(key, p) {
+    const s = p && p.stats; if (!s || !s.home || !s.away) return null;
+    const H = s.home.home, A = s.away.away; if (!H || !A || H.n < 4 || A.n < 4) return null;
+    const hn = x => x / H.n, an = x => x / A.n, av = (a, b) => (a + b) / 2 * 100;
+    switch (key) {
+        case 'MS1': return av(hn(H.w), an(A.l)); case 'MSX': return av(hn(H.d), an(A.d)); case 'MS2': return av(an(A.w), hn(H.l));
+        case 'DC1X': return av(hn(H.w + H.d), an(A.l + A.d)); case 'DCX2': return av(an(A.w + A.d), hn(H.l + H.d)); case 'DC12': return av(hn(H.w + H.l), an(A.w + A.l));
+        case 'OVER15': return av(hn(H.o15), an(A.o15)); case 'UNDER15': return 100 - av(hn(H.o15), an(A.o15));
+        case 'OVER25': return av(hn(H.o25), an(A.o25)); case 'UNDER25': return 100 - av(hn(H.o25), an(A.o25));
+        case 'UNDER35': return av(hn(H.u35), an(A.u35)); case 'OVER35': return 100 - av(hn(H.u35), an(A.u35));
+        case 'KG': return av(hn(H.btts), an(A.btts)); case 'KG_YOK': return 100 - av(hn(H.btts), an(A.btts));
+    }
+    return null;
+}
+function bsUpcoming(code) {
+    const s = new Date(); s.setHours(0, 0, 0, 0); const e = new Date(s); e.setDate(e.getDate() + bsRange);
+    return (allLeaguesCache[code] || []).filter(m => m.prediction && m.status !== 'FINISHED' && !isLiveSt(m.status) && new Date(m.utcDate) >= s && new Date(m.utcDate) < e)
+        .sort((a, b) => new Date(a.utcDate) - new Date(b.utcDate));
+}
+// Bir maçın seçili bahis türleri: model %, lig tutma %, takım tutma %, sıralama ölçütü
+function bsChips(m, st) {
+    const all = allBetsFor(m), out = [];
+    bsTypes.forEach(k => {
+        const x = all[k]; if (!x || x[2] == null) return;
+        const p = x[2], r = st.rates[k], lig = r && r.n >= BS_MIN_N ? r.pct : null, team = bsTeamRate(k, m.prediction);
+        const vals = [p, lig, team].filter(v => v != null), avg = vals.reduce((a, b) => a + b, 0) / vals.length;
+        const metric = bsSort === 'model' ? p : bsSort === 'lig' ? lig : bsSort === 'team' ? team : avg;
+        out.push({ key: k, label: x[0], pick: x[1], p, lig, team, avg, metric, hot: vals.length >= 2 && Math.min(...vals) >= 65 });
+    });
+    return out.filter(c => bsMin <= 0 || (c.metric != null && c.metric >= bsMin)).sort((a, b) => (b.metric == null ? -1 : b.metric) - (a.metric == null ? -1 : a.metric));
+}
+function bsChipHtml(m, c, lgName) {
+    const nm = `${m.homeTeam.shortName} - ${m.awayTeam.shortName}`.replace(/['"]/g, ''), pick = String(c.pick).replace(/['"]/g, '');
+    const sub = [c.lig != null ? 'Lig ' + Math.round(c.lig) : null, c.team != null ? 'Takım ' + Math.round(c.team) : null].filter(Boolean).join(' · ');
+    const tip = `Model %${c.p}` + (c.lig != null ? ` · Bu sezon ligde gerçek tutma %${Math.round(c.lig)}` : '') + (c.team != null ? ` · İki takımın ev/deplasman ortalaması %${Math.round(c.team)}` : '') + (c.hot ? ' · Üçü de %65 üstü' : '');
+    return `<button class="odd-btn bs-chip${c.hot ? ' hot' : ''}" title="${escH(tip)}" data-matchid="${+m.id}" data-bettype="${escH(c.key)}" data-mname="${escH(nm)}" data-pick="${escH(pick)}" data-prob="${c.p}" data-label="${escH(c.label)}" data-league="${escH(lgName)}" data-odd="${calculateBookmakerOdd(c.p)}"><span class="bs-l1"><span class="bs-plus"></span>${escH(c.label)}${c.hot ? ' 🔥' : ''}</span><span class="bs-pr">%${c.p}</span><span class="bs-sub">${sub || 'Model'}</span></button>`;
+}
+const bsWhen = m => { const d = new Date(m.utcDate); return d.toLocaleDateString('tr-TR', { weekday: 'short', day: 'numeric', month: 'short' }) + ' ' + d.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }); };
+
+function bsLeagueView(codes) {
+    let html = '', shown = 0;
+    codes.forEach(code => {
+        const lg = lgFind(code), st = bsStats(code);
+        const rows = bsUpcoming(code).map(m => ({ m, chips: bsChips(m, st) })).filter(x => x.chips.length);
+        if (!rows.length) return;
+        shown += rows.length;
+        const top = [...bsTypes].map(k => ({ k, r: st.rates[k] })).filter(x => x.r && x.r.n >= BS_MIN_N).sort((a, b) => b.r.pct - a.r.pct).slice(0, 3).map(x => `${bsLbl(x.k)} ${bsP(x.r.pct)}`).join(' · ');
+        const body = rows.map(({ m, chips }) => `<div class="bs-m"><div class="bs-mh"><span class="bs-when">${bsWhen(m)}</span><b>${escH(m.homeTeam.shortName)} - ${escH(m.awayTeam.shortName)}</b></div><div class="bs-chips">${(bsLimit > 0 ? chips.slice(0, bsLimit) : chips).map(c => bsChipHtml(m, c, lg.name)).join('')}</div></div>`).join('');
+        html += `<details class="bs-lg" ${bsOpen.has(code) ? 'open' : ''} ontoggle="bsToggle('${code}', this.open)"><summary><span class="bs-lg-t">${lg.flag} ${escH(lg.name)}</span><span class="bs-lg-n">${rows.length} maç · bu sezon ${st.n} maç oynandı</span>${top ? `<span class="bs-lg-top" title="Bu sezon bu ligde seçili bahislerden en çok tutanlar">🏆 ${escH(top)}</span>` : ''}</summary><div class="bs-lg-body">${body}</div></details>`;
+    });
+    return { html, shown };
+}
+function bsFlatView(codes) {
+    const items = [];
+    codes.forEach(code => { const lg = lgFind(code), st = bsStats(code); bsUpcoming(code).forEach(m => bsChips(m, st).forEach(c => items.push({ m, c, lg }))); });
+    items.sort((a, b) => (b.c.metric == null ? -1 : b.c.metric) - (a.c.metric == null ? -1 : a.c.metric));
+    const cut = items.slice(0, 80);
+    const html = cut.map(({ m, c, lg }) => `<div class="bs-row"><div class="bs-rm"><small>${bsWhen(m)} · ${lg.flag} ${escH(lg.name)}</small><b>${escH(m.homeTeam.shortName)} - ${escH(m.awayTeam.shortName)}</b></div>${bsChipHtml(m, c, lg.name)}</div>`).join('');
+    return { html: html ? `<div class="bs-lg-body" style="padding:0">${html}</div>` + (items.length > cut.length ? `<div class="bs-foot">En yüksek ${cut.length} seçim gösteriliyor (toplam ${items.length}). Filtreleri daraltarak diğerlerine ulaşabilirsin.</div>` : '') : '', shown: items.length };
+}
+function bsPicksHtml(codes, chip) {
+    const sorts = [['avg', 'Karma'], ['model', 'Model'], ['lig', 'Lig tutma'], ['team', 'Takım tutma']];
+    const typeChips = ALL_BET_TYPES.map(b => `<button class="filter-btn ${bsTypes.has(b.key) ? 'active' : ''}" onclick="bsToggleType('${b.key}')">${escH(b.label)}</button>`).join('');
+    const flt = bsLeagueOnly ? `<div class="bs-flt"><span>🔎 Filtre: <b>${escH(lgFind(bsLeagueOnly).name)}</b>${bsTypes.size === 1 ? ' · <b>' + escH(bsLbl([...bsTypes][0])) + '</b>' : ''}</span>${chip(false, '✕ Filtreyi kaldır', 'bsClearFilter()')}</div>`
+        : (bsTypes.size === 1 && bsView === 'flat' ? `<div class="bs-flt"><span>🔎 Tüm liglerde yalnızca <b>${escH(bsLbl([...bsTypes][0]))}</b></span>${chip(false, '✕ Filtreyi kaldır', 'bsClearFilter()')}</div>` : '');
+    const ctl = `<div class="bs-ctl">
+        <div class="sc-row-label">Görünüm</div><div class="sc-chips">${chip(bsView === 'league', '🏟 Lige göre alt alta', "bsSet('view','league')")}${chip(bsView === 'flat', '📋 Tek liste (en yüksek % üstte)', "bsSet('view','flat')")}</div>
+        <div class="sc-row-label">Tarih</div><div class="sc-chips">${HD_RANGES.map(([n, l]) => chip(bsRange === n, l, `bsSet('range',${n})`)).join('')}</div>
+        <div class="sc-row-label">Sırala</div><div class="sc-chips">${sorts.map(([k, l]) => chip(bsSort === k, l, `bsSet('sort','${k}')`)).join('')}</div>
+        <div class="sc-row-label">Sıralama ölçütü en az</div><div class="sc-chips">${[[0, 'Hepsi'], [50, '%50'], [60, '%60'], [70, '%70'], [80, '%80']].map(([v, l]) => chip(bsMin === v, l, `bsSet('min',${v})`)).join('')}</div>
+        ${bsView === 'league' ? `<div class="sc-row-label">Maç başına gösterilen bahis</div><div class="sc-chips">${[[3, 'İlk 3'], [5, 'İlk 5'], [8, 'İlk 8'], [0, 'Hepsi']].map(([v, l]) => chip(bsLimit === v, l, `bsSet('limit',${v})`)).join('')}</div>` : ''}
+        <details class="bs-types" ${bsTypesOpen ? 'open' : ''} ontoggle="bsTypesToggle(this.open)"><summary>Bahis türleri (${bsTypes.size} seçili)</summary><div class="sc-chips">${chip(false, '↺ Varsayılan', "bsPreset('default')")}${chip(false, '⚽ Gol bahisleri', "bsPreset('goals')")}${chip(false, '🏁 Sonuç bahisleri', "bsPreset('result')")}${chip(false, '✳ Hepsi', "bsPreset('all')")}</div><div class="sc-chips" style="margin-top:6px">${typeChips}</div></details></div>`;
+    const v = bsView === 'flat' ? bsFlatView(codes) : bsLeagueView(codes);
+    const body = v.shown ? v.html : `<div class="hd-empty big">Seçili tarih ve filtrelerde gösterilecek bahis yok. Tarihi genişlet, "Hepsi" seç ya da bahis türü ekle.</div>`;
+    return ctl + flt + `<div style="margin-top:8px">${body}</div><div class="bs-foot">Bir maçtan kupona tek bahis alınır; başka bahse basarsan öncekinin yerine geçer. Oranlar modelin olasılığından hesaplanan tahmini orandır.</div>`;
+}
+
+// ---- Bahis Puan Durumu
+function bsRow(rank, k, r, code) {
+    const low = r.n < BS_MIN_N, pct = Math.round(r.pct);
+    let tr = '–'; if (r.ln >= 10) { const d = r.lpct - r.pct; tr = `<span class="${d >= 8 ? 'c-green' : d <= -8 ? 'c-red' : ''}">${d >= 8 ? '↗' : d <= -8 ? '↘' : '→'} %${Math.round(r.lpct)}</span>`; }
+    return `<tr class="${low ? 'low' : ''}"><td>${rank}</td><td><b>${escH(bsLbl(k))}</b></td><td><div class="bs-pbar"><i style="width:${Math.min(100, r.pct)}%"></i><em>%${pct}</em></div></td><td>${r.w}/${r.n}${low ? ' <small>az örnek</small>' : ''}</td><td>${r.pct >= 2 ? '@' + (100 / r.pct).toFixed(2) : '–'}</td><td>${tr}</td><td><button class="bs-go" onclick="bsShowBet('${code}','${k}')">Maçlar →</button></td></tr>`;
+}
+function bsRateTable(rates, keys, code) {
+    const rows = keys.map(k => ({ k, r: rates[k] })).filter(x => x.r && x.r.n > 0).sort((a, b) => b.r.pct - a.r.pct);
+    if (!rows.length) return '<div class="hd-empty">Sonuçlanmış maç yok.</div>';
+    return `<div class="table-wrap"><table class="bs-tbl"><thead><tr><th>#</th><th>Bahis</th><th>Tutma %</th><th>Tuttu/Maç</th><th title="100 ÷ tutma %. Bahis sitesinde bundan yüksek oran görürsen uzun vadede değerli olabilir.">Adil oran</th><th title="Her ligin son 20 maçındaki tutma oranı; ↗ ya da ↘ sezon ortalamasından 8 puan ve üstü sapma">Son 20</th><th></th></tr></thead><tbody>${rows.map((x, i) => bsRow(i + 1, x.k, x.r, code)).join('')}</tbody></table></div>`;
+}
+function bsHeat(codes, ov) {
+    const th = BS_HEAT.map(k => `<th title="${escH(bsLbl(k))}">${BS_SHORT[k]}</th>`).join('');
+    const cell = (code, k, r, base) => {
+        if (!r || r.n < BS_MIN_N) return '<td class="na">–</td>';
+        const d = r.pct - base, cls = d >= 8 ? 'h2' : d >= 4 ? 'h1' : d <= -8 ? 'l2' : d <= -4 ? 'l1' : '';
+        return `<td class="${cls}" title="${escH(bsLbl(k))}: ${r.w}/${r.n} · genele göre ${d >= 0 ? '+' : ''}${d.toFixed(1)} puan" onclick="bsShowBet('${code}','${k}')">${Math.round(r.pct)}</td>`;
+    };
+    const rows = codes.map(c => { const lg = lgFind(c), st = bsStats(c); return st.n ? `<tr><th class="n">${lg.flag} ${escH(lg.name)}<small>${st.n}</small></th>${BS_HEAT.map(k => cell(c, k, st.rates[k], ov.rates[k].pct)).join('')}</tr>` : ''; }).join('');
+    const all = `<tr class="bs-all"><th class="n">🌍 Genel<small>${ov.n}</small></th>${BS_HEAT.map(k => { const r = ov.rates[k]; return r.n ? `<td onclick="bsShowBet('all','${k}')" title="Tüm liglerde yaklaşan maçlar">${Math.round(r.pct)}</td>` : '<td class="na">–</td>'; }).join('')}</tr>`;
+    return `<div class="table-wrap"><table class="bs-heat"><thead><tr><th class="l">Lig</th>${th}</tr></thead><tbody>${all}${rows}</tbody></table></div><div class="bs-foot">Sayılar bu sezonki gerçek tutma yüzdesidir. <b style="color:var(--green)">Yeşil</b> hücre o bahsin o ligde genel ortalamadan belirgin iyi tuttuğunu, <b style="color:var(--red)">kırmızı</b> kötü tuttuğunu gösterir. Hücreye bas, o ligin o bahsini taşıyan yaklaşan maçlar gelsin. ${BS_MIN_N} maçtan az örnek "–".</div>`;
+}
+function bsTopList(codes, ov, chip) {
+    const out = [];
+    codes.forEach(c => { const st = bsStats(c); BS_BASIC.forEach(k => { const r = st.rates[k], o = ov.rates[k]; if (!r || r.n < BS_MIN_N * 1.5 || o.pct == null) return; out.push({ c, k, r, diff: r.pct - o.pct }); }); });
+    out.sort((a, b) => bsTopBy === 'diff' ? b.diff - a.diff : b.r.pct - a.r.pct);
+    const rows = out.slice(0, 10).map((x, i) => { const lg = lgFind(x.c); return `<tr><td>${i + 1}</td><td>${lg.flag} ${escH(lg.name)}</td><td><b>${escH(bsLbl(x.k))}</b></td><td><div class="bs-pbar"><i style="width:${Math.min(100, x.r.pct)}%"></i><em>%${Math.round(x.r.pct)}</em></div></td><td>${x.r.w}/${x.r.n}</td><td class="${x.diff >= 0 ? 'c-green' : 'c-red'}">${x.diff >= 0 ? '+' : ''}${x.diff.toFixed(1)}</td><td><button class="bs-go" onclick="bsShowBet('${x.c}','${x.k}')">Maçlar →</button></td></tr>`; }).join('');
+    return `<div class="sc-chips">${chip(bsTopBy === 'pct', 'Tutma %', "bsSet('topby','pct')")}${chip(bsTopBy === 'diff', 'Genele göre fark', "bsSet('topby','diff')")}</div>` + (rows ? `<div class="table-wrap"><table class="bs-tbl"><thead><tr><th>#</th><th>Lig</th><th>Bahis</th><th>Tutma %</th><th>Tuttu/Maç</th><th title="Ligdeki tutma oranı eksi tüm liglerin ortalaması">Fark</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>` : '<div class="hd-empty">Yeterli örnek yok.</div>');
+}
+function bsTableHtml(codes, chip) {
+    const ov = bsOverall(codes);
+    if (!ov.n) return '<div class="hd-empty big">Henüz sonuçlanmış maç verisi yok.</div>';
+    const keys = bsCombos ? ALL_BET_TYPES.map(b => b.key) : BS_BASIC;
+    const per = codes.map(c => ({ c, st: bsStats(c) })).filter(x => x.st.n).map(({ c, st }) => {
+        const lg = lgFind(c), top = BS_BASIC.map(k => ({ k, r: st.rates[k] })).filter(x => x.r.n >= BS_MIN_N).sort((a, b) => b.r.pct - a.r.pct).slice(0, 3).map(x => `${bsLbl(x.k)} ${bsP(x.r.pct)}`).join(' · ');
+        return `<details class="bs-lg" ${bsStatOpen.has(c) ? 'open' : ''} ontoggle="bsStatToggle('${c}', this.open)"><summary><span class="bs-lg-t">${lg.flag} ${escH(lg.name)}</span><span class="bs-lg-n">${st.n} maç</span>${top ? `<span class="bs-lg-top">🏆 ${escH(top)}</span>` : ''}</summary><div class="bs-lg-body">${bsRateTable(st.rates, keys, c)}</div></details>`;
+    }).join('');
+    return `<div class="bs-ctl"><div class="sc-chips">${chip(!bsCombos, 'Tekli bahisler', "bsSet('combos',0)")}${chip(bsCombos, '+ Kombinasyonlar (MS & Üst, MS & KG...)', "bsSet('combos',1)")}</div></div>
+        <div class="bs-sec">🌍 Genel puan durumu <small style="font-family:inherit;font-size:.72rem;color:var(--muted)">· ${ov.leagues} lig, ${ov.n} maç</small></div>
+        <details class="bs-lg" ${bsStatOpen.has('all') ? 'open' : ''} ontoggle="bsStatToggle('all', this.open)"><summary><span class="bs-lg-t">Tüm ligler birlikte</span><span class="bs-lg-n">en çok tutandan başlayarak</span></summary><div class="bs-lg-body">${bsRateTable(ov.rates, keys, 'all')}</div></details>
+        <div class="bs-sec">🔥 Lig × bahis ısı haritası</div>${bsHeat(codes, ov)}
+        <div class="bs-sec">🏅 En yüksek tutan 10 lig + bahis</div>${bsTopList(codes, ov, chip)}
+        <div class="bs-sec">🏟 Liglere göre ayrı puan durumu</div>${per}
+        <div class="bs-foot"><b>Önemli:</b> Yüksek tutma oranı çoğu zaman düşük oran demektir (ör. 1.5 Üst sık tutar ama düşük öder). <b>Adil oran</b> = 100 ÷ tutma %; bahis sitesindeki oran bunun üstündeyse bahis uzun vadede değerli olabilir. Bunlar bu sezonun geçmiş sonuçlarıdır, gelecekte aynı kalacağının garantisi yoktur.</div>`;
+}
+function bsPanelHtml() {
+    const chip = (on, label, fn) => `<button class="filter-btn ${on ? 'active' : ''}" onclick="${fn}">${label}</button>`;
+    const codes = bsCodes();
+    if (!codes.length) return '<div class="hd-empty">Ligler yükleniyor...</div>';
+    return `<div class="bs-head"><h3>🎯 Bahis Seçici <span class="bs-tag">elle seç · otomatik kupondan bağımsız</span></h3></div>
+        <div class="bs-help">Her maçın bahisleri yüzdeye göre sıralanır; <b>+</b> ile sağdaki kuponuna eklenir. <b>%72</b> = modelin ihtimali, <b>Lig</b> = bu sezon o ligde bu bahsin gerçek tutma oranı, <b>Takım</b> = iki takımın ev/deplasman ortalaması, <b>🔥</b> = üçü de %65 üstü.</div>
+        <div class="sc-chips">${chip(bsTab === 'picks', '🎯 Bahis Seçici', "bsSet('tab','picks')")}${chip(bsTab === 'table', '🏆 Bahis Puan Durumu', "bsSet('tab','table')")}</div>`
+        + (bsTab === 'picks' ? bsPicksHtml(codes, chip) : bsTableHtml(codes, chip));
+}
+function renderBetPicker() {
+    const el = document.getElementById('bsPanel'); if (!el) return;
+    if (!bsInit) { bsInit = true; const first = bsCodes().find(c => bsUpcoming(c).length); if (first) bsOpen.add(first); }
+    el.innerHTML = `<div class="hd-panel bs-panel">${bsPanelHtml()}</div>`;
+    if (typeof restoreSelectedButtons === 'function') restoreSelectedButtons();   // kuponda olan bahisler seçili görünsün
+}
+function bsSet(k, v) {
+    if (k === 'tab') bsTab = v; else if (k === 'view') bsView = v; else if (k === 'range') bsRange = v; else if (k === 'sort') bsSort = v;
+    else if (k === 'min') bsMin = v; else if (k === 'limit') bsLimit = v; else if (k === 'combos') bsCombos = !!v; else if (k === 'topby') bsTopBy = v;
+    renderBetPicker();
+}
+function bsToggleType(k) { if (bsTypes.has(k)) { if (bsTypes.size === 1) { showToast('⚠️ En az 1 bahis türü seçili olmalı.'); return; } bsTypes.delete(k); } else bsTypes.add(k); bsTypesOpen = true; renderBetPicker(); }
+function bsPreset(n) { bsTypes = new Set({ default: BS_DEFAULT_TYPES, goals: BS_GOALS, result: BS_RESULT, all: ALL_BET_TYPES.map(b => b.key) }[n] || BS_DEFAULT_TYPES); bsTypesOpen = true; renderBetPicker(); }
+function bsToggle(code, open) { if (open) bsOpen.add(code); else bsOpen.delete(code); }
+function bsStatToggle(code, open) { if (open) bsStatOpen.add(code); else bsStatOpen.delete(code); }
+function bsTypesToggle(open) { bsTypesOpen = !!open; }
+// Tablodan "Maçlar →": o ligin (ya da tüm ligler) o bahsini taşıyan yaklaşan maçlar
+function bsShowBet(code, key) {
+    bsTab = 'picks'; bsTypes = new Set([key]); bsRange = 7; bsSort = 'avg'; bsMin = 0;
+    if (code === 'all') { bsLeagueOnly = null; bsView = 'flat'; } else { bsLeagueOnly = code; bsView = 'league'; bsOpen.add(code); }
+    renderBetPicker();
+    const el = document.getElementById('bsPanel'); if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+function bsClearFilter() { bsLeagueOnly = null; bsTypes = new Set(BS_DEFAULT_TYPES); bsView = 'league'; renderBetPicker(); }
+
 // ========== ANA SEKME ==========
 function switchMainTab(tab) {
     const selectedTab = tab;
@@ -1360,7 +1737,7 @@ function switchMainTab(tab) {
     document.getElementById('predictionsMain').style.display = 'none';
     document.getElementById('standingsMain').classList.remove('active');
     document.getElementById('savedMain').classList.remove('active');
-    ['perfMain', 'seasonMain', 'formaMain', 'contextMain', 'worldMain', 'gameMain', 'pickMain', 'settingsMain', 'takipMain', 'bildirimMain'].forEach(id => { const e = document.getElementById(id); if (e) e.style.display = 'none'; });
+    ['perfMain', 'seasonMain', 'comboMain', 'formaMain', 'contextMain', 'worldMain', 'gameMain', 'pickMain', 'settingsMain', 'takipMain', 'bildirimMain'].forEach(id => { const e = document.getElementById(id); if (e) e.style.display = 'none'; });
     if (view === 'home') {
         document.getElementById('homeMain').style.display = 'block';
         renderSmartOverview();
@@ -1372,6 +1749,7 @@ function switchMainTab(tab) {
     else if (view === 'context') { document.getElementById('contextMain').style.display = 'block'; renderContext(); }
     else if (view === 'forma') { document.getElementById('formaMain').style.display = 'block'; renderForma(); }
     else if (view === 'season') { document.getElementById('seasonMain').style.display = 'block'; renderSeason(); }
+    else if (view === 'combo') { document.getElementById('comboMain').style.display = 'block'; renderCombo(); }
     else if (view === 'settings') { document.getElementById('settingsMain').style.display = 'block'; renderSettings(); }
     else if (view === 'takip') { document.getElementById('takipMain').style.display = 'block'; openTakip(); }
     else if (view === 'bildirim') { document.getElementById('bildirimMain').style.display = 'block'; renderBildirim(); nfMarkRead(); }
@@ -1414,7 +1792,7 @@ async function loadLeague() {
         const data = await res.json();
         allMatches = data.matches;
         if (!allMatches || allMatches.length === 0) { renderSmartOverview(); container.innerHTML = '<div class="error">Bu lig için maç verisi bulunamadı.</div>'; return; }
-        const league = LEAGUES.find(l => l.code === currentLeagueCode);
+        const league = lgFind(currentLeagueCode);
         document.getElementById('headerInfo').textContent = `${league.flag} ${league.country} | ${data.resultSet?.played || 0} maç`;
         const finishedMatches = allMatches.filter(m => m.status === 'FINISHED');
         selectedWeek = finishedMatches.length > 0 ? pickCurrentMatchday(allMatches) : 1;
@@ -1436,7 +1814,7 @@ function hdPool(range, league, cat) {
     const codes = league === 'all' ? Object.keys(allLeaguesCache) : [league];
     const [, lo, hi] = HD_CATS[cat], out = [];
     codes.forEach(code => {
-        const lg = LEAGUES.find(l => l.code === code);
+        const lg = lgFind(code);
         (allLeaguesCache[code] || []).forEach(m => {
             if (m.status === 'FINISHED' || isLiveSt(m.status) || !m.prediction) return;
             const d = new Date(m.utcDate); if (d < start || d >= end) return;
@@ -1554,6 +1932,7 @@ function renderHome() {
     const rt = document.getElementById('hdRight');
     if (rt) { const v = BACKTEST_STATS.guvenilir; rt.innerHTML = v == null ? '' : `<div class="hd-panel hd-trust"><div class="hd-ptitle">📊 Model Güvenilirliği</div><div class="hd-trust-row"><div class="hd-donut" style="--v:${v}"><span>%${Math.round(v)}</span></div><div><b>Geçmişte %${v} tuttu</b><small>Güvenilir kategori, tek maç başına, küçük örnek. Garanti değildir.</small></div></div></div>`; }
     renderHomeLive(live);
+    try { renderBetPicker(); } catch (e) { console.error('Bahis Seçici:', e); }
 }
 function renderHomeLive(live) {
     const el = document.getElementById('homeLiveStrip'); if (!el) return;
@@ -1643,7 +2022,7 @@ function seasonBodyHtml(d) {
 
 function seasonPending(w, c) {
     const wk = seasonData && seasonData.weeks.find(x => x.w === w), k = wk && wk.cats[c]; if (!k) return null;
-    const ln = (LEAGUES.find(l => l.code === seasonLeague) || {}).name || '';
+    const ln = (lgFind(seasonLeague) || {}).name || '';
     return k.legs.filter(l => !l.res).map(l => ({ matchId: l.id, matchName: l.m, betType: l.k, betLabel: l.label, pickName: l.pickName, probability: l.p / 100, realProbability: l.p / 100, odd: l.odd, leagueName: ln, resultStatus: null }));
 }
 function seasonToCoupon(w, c) {
@@ -2001,7 +2380,7 @@ function fmStreaksHtml(d) {
 }
 function fmBlackHtml(d) {
     fmCands = d.teams.filter(t => t.risk).sort((a, b) => b.risk.score - a.risk.score || a.pts - b.pts);
-    const lg = (LEAGUES.find(l => l.code === fmLeague) || {}).name || '';
+    const lg = (lgFind(fmLeague) || {}).name || '';
     const cand = fmCands.length ? fmCands.map((t, i) => `<div class="fm-r fm-cand"><div style="flex:1;min-width:0"><b>${escH(t.name)}</b> ${fmFormHtml(t.form.slice(-8))}<small>${t.risk.reasons.map(escH).join(' · ')}</small></div>${blGet(t.name) ? '<span class="c-red">⛔ Listede</span>' : `<button class="coupon-action-btn save-btn" onclick="fmBlAdd(${i})">⛔ Ekle</button>`}</div>`).join('')
         : '<div class="hd-note">Bu ligde şu an kara liste ölçütüne uyan takım yok.</div>';
     const mine = blLoad(), mineHtml = mine.length ? mine.map((e, i) => `<div class="fm-r fm-cand"><div style="flex:1;min-width:0"><b>⛔ ${escH(e.name)}</b><small>${escH(e.league || '')} · ${escH(e.reason)} · ${new Date(e.addedAt).toLocaleDateString('tr-TR')}</small></div><button class="coupon-action-btn load-btn" onclick="blRemoveAt(${i})">Çıkar</button></div>`).join('')
@@ -2011,8 +2390,8 @@ function fmBlackHtml(d) {
         ${fmCands.length ? `<div class="sx-act"><button class="coupon-action-btn save-btn" onclick="fmBlAddAll()">⛔ Hepsini kara listeye ekle</button></div>` : ''}</div>
         <div class="hd-panel"><div class="hd-ptitle">Kara listem (${mine.length})</div><div class="hd-note">Listedeki takımlar maç kartında ⛔ ile görünür, kupona eklerken uyarı çıkar, otomatik kuponlarda ve editör/hedef seçimlerinde yer almaz.</div>${mineHtml}</div>`;
 }
-function fmBlAdd(i) { const t = fmCands[i]; if (!t) return; const lg = (LEAGUES.find(l => l.code === fmLeague) || {}).name || ''; if (blAdd(t.name, lg, t.risk.reasons.join(' · '))) showToast(`⛔ ${t.name} kara listeye eklendi`); fmRender(); }
-function fmBlAddAll() { const lg = (LEAGUES.find(l => l.code === fmLeague) || {}).name || ''; let n = 0; fmCands.forEach(t => { if (blAdd(t.name, lg, t.risk.reasons.join(' · '))) n++; }); showToast(n ? `⛔ ${n} takım kara listeye eklendi` : 'ℹ️ Hepsi zaten listede'); fmRender(); }
+function fmBlAdd(i) { const t = fmCands[i]; if (!t) return; const lg = (lgFind(fmLeague) || {}).name || ''; if (blAdd(t.name, lg, t.risk.reasons.join(' · '))) showToast(`⛔ ${t.name} kara listeye eklendi`); fmRender(); }
+function fmBlAddAll() { const lg = (lgFind(fmLeague) || {}).name || ''; let n = 0; fmCands.forEach(t => { if (blAdd(t.name, lg, t.risk.reasons.join(' · '))) n++; }); showToast(n ? `⛔ ${n} takım kara listeye eklendi` : 'ℹ️ Hepsi zaten listede'); fmRender(); }
 
 function toggleNav() { document.body.classList.toggle('nav-open'); }
 const gamesBarHtml = act => `<div class="sc-chips games-bar"><span class="sc-row-label" style="align-self:center;margin:0 6px 0 0">🎮 Oyunlar</span><button class="filter-btn ${act === 'pick' ? 'active' : ''}" onclick="switchMainTab('pick')">🎯 Tahmin Oyunu</button><button class="filter-btn ${act === 'game' ? 'active' : ''}" onclick="switchMainTab('game')">🥅 Penaltı</button></div>`;
@@ -2086,7 +2465,7 @@ async function wLoadStatus(first) {
     try { const res = await apiFetch(`${API_URL}/world/status`); wStatus = await res.json(); } catch (e) { const s = document.getElementById('wStatus'); if (s) s.innerHTML = `<div class="error">⚠️ ${escH(e && e.message ? e.message : CONN_MSG)}</div>`; return; }
     wRenderStatus(); clearTimeout(wPoll);
     if (wStatus.running) { wWasRunning = true; wPoll = setTimeout(() => wLoadStatus(false), 1500); return; }
-    if (first && (!wStatus.leagues || !wStatus.cupsAt)) { wStartScan(false); return; }   // ilk kez ya da kupa verisi yoksa (eski kayıt) otomatik tara
+    if (first && !wStatus.leagues) { wStartScan(false); return; }
     if (first || wWasRunning) { wWasRunning = false; wRefresh(); }
 }
 async function wStartScan(force) { try { await apiFetch(`${API_URL}/world/scan?force=${force ? 1 : 0}`); } catch (e) {} setTimeout(() => wLoadStatus(false), 500); }
@@ -2095,35 +2474,18 @@ function wRenderStatus() {
     const pct = s.total ? Math.round(s.done / s.total * 100) : 0;
     box.innerHTML = s.running
         ? `<div class="hd-ptitle">🔄 Ligler taranıyor... %${pct}</div><div class="hd-bar"><i class="g" style="width:${pct}%"></i></div><div class="hd-note">${s.done}/${s.total} lig kontrol edildi (${s.ok} aktif lig bulundu) · şu an: ${escH(s.current || '')}. İlk tarama birkaç dakika sürebilir, sonraki açılışlarda kayıtlı veri kullanılır.</div>`
-        : `<div class="w-st"><div><b>${s.leagues}</b> aktif lig · <b>${s.teams}</b> takım · <b>${s.cupsFound || 0}</b> kupa<br><small>${s.updatedAt ? 'Son tarama: ' + new Date(s.updatedAt).toLocaleString('tr-TR') : 'Henüz taranmadı'}${s.error ? ' · <span class="c-red">' + escH(s.error) + '</span>' : ''}${s.failed ? ` · ${s.failed} lig kapsam dışı ya da veri yok` : ''}</small></div><button class="coupon-action-btn save-btn" onclick="wStartScan(true)">🔄 Tara / Güncelle</button></div><div class="hd-note">Kaynak: ESPN (resmi olmayan, ücretsiz). Sezonu süren yurt içi ligler alınır; yurt içi kupalar ayrı taranır (🏆 Kupalar görünümü). Kadın ve milli takım turnuvaları dışarıda bırakılır. Alt lig ve gençlerin bulunması ESPN'in kapsamına bağlıdır.</div>`;
+        : `<div class="w-st"><div><b>${s.leagues}</b> aktif lig · <b>${s.teams}</b> takım<br><small>${s.updatedAt ? 'Son tarama: ' + new Date(s.updatedAt).toLocaleString('tr-TR') : 'Henüz taranmadı'}${s.error ? ' · <span class="c-red">' + escH(s.error) + '</span>' : ''}${s.failed ? ` · ${s.failed} lig kapsam dışı ya da veri yok` : ''}</small></div><button class="coupon-action-btn save-btn" onclick="wStartScan(true)">🔄 Tara / Güncelle</button></div><div class="hd-note">Kaynak: ESPN (resmi olmayan, ücretsiz). Sadece sezonu süren yurt içi ligler alınır; kupa, kadın ve milli takım turnuvaları dışarıda bırakılır. Alt lig ve gençlerin bulunması ESPN'in kapsamına bağlıdır.</div>`;
 }
 function wRenderControls() {
     const el = document.getElementById('wControls'); if (!el) return;
     const chip = (on, label, fn) => `<button class="filter-btn ${on ? 'active' : ''}" onclick="${fn}">${label}</button>`;
     const teamView = W_VIEWS.some(v => v[0] === wView);
-    el.innerHTML = `<div class="hd-panel sx-ctl"><div class="sc-row-label">Görünüm</div><div class="sc-chips">${W_VIEWS.map(v => chip(wView === v[0], v[1], `setW('view','${v[0]}')`)).join('')}${chip(wView === 'cups', '🏆 Kupalar', `setW('view','cups')`)}${chip(wView === 'coupons', '🎟 Hazır kuponlar', `setW('view','coupons')`)}${chip(wView === 'leagues', '🗺 Ligler', `setW('view','leagues')`)}</div>
+    el.innerHTML = `<div class="hd-panel sx-ctl"><div class="sc-row-label">Görünüm</div><div class="sc-chips">${W_VIEWS.map(v => chip(wView === v[0], v[1], `setW('view','${v[0]}')`)).join('')}${chip(wView === 'coupons', '🎟 Hazır kuponlar', `setW('view','coupons')`)}${chip(wView === 'leagues', '🗺 Ligler', `setW('view','leagues')`)}</div>
         ${teamView ? `<div class="w-filters"><input class="w-search" type="search" placeholder="Takım ya da lig ara (ör. League Two, 1. Lig)" value="${escH(wQ)}" oninput="wSearch(this.value)"><div class="sc-chips">${[3, 5, 8, 10].map(n => chip(wMin === n, 'En az ' + n + ' maç', `setW('min',${n})`)).join('')}${chip(wTop === 3, 'Sadece ilk 3', `setW('top',${wTop === 3 ? 0 : 3})`)}</div></div>` : ''}</div>`;
 }
 function setW(k, v) { if (k === 'view') wView = v; if (k === 'min') wMin = v; if (k === 'top') wTop = v; wRenderControls(); wRefresh(); }
 function wSearch(v) { wQ = v; clearTimeout(wQT); wQT = setTimeout(() => wRefresh(), 350); }
-function wRefresh() { if (wView === 'coupons') wLoadCoupons(); else if (wView === 'leagues') wLoadLeagues(); else if (wView === 'cups') wLoadCups(); else wLoadTeams(false); }
-// ----- kupalar -----
-async function wLoadCups() {
-    const body = document.getElementById('wBody'); if (!body) return; const my = ++wReq; body.innerHTML = '<div class="loading">Kupa maçları yükleniyor...</div>';
-    try { const res = await apiFetch(`${API_URL}/world/cups`); const d = await res.json(); if (my !== wReq) return; if (d.error) throw new Error(d.error); body.innerHTML = wCupsHtml(d); }
-    catch (e) { if (my !== wReq) return; body.innerHTML = `<div class="error">⚠️ ${escH(e && e.message ? e.message : CONN_MSG)}</div>`; }
-}
-function wCupsHtml(d) {
-    if (!d.cups.length) return `<div class="empty-saved"><span class="emoji">🏆</span><h3 style="color:var(--text)">Yaklaşan kupa maçı bulunamadı</h3><p style="font-size:.85rem">${wStatus && wStatus.leagues && !wStatus.cupsFound ? 'Kupalar henüz taranmadı. Yukarıdaki "Tara / Güncelle" ile ligleri ve kupaları yeniden tara.' : 'Önümüzdeki 3 hafta içinde ESPN\'de yurt içi kupa maçı görünmüyor.'}</p></div>`;
-    const tier = t => t == null ? '<small title="Rakibin ligi veri kaynağında yok (alt kademe). Gücü tahmini.">⚠ lig verisi yok</small>' : `<small>${t}. kademe</small>`;
-    const pc = (v, hi) => `<td>${v == null ? '–' : hi ? '<b>%' + v + '</b>' : '%' + v}</td>`;
-    return d.cups.map(C => {
-        const rows = C.up.map(u => { const mx = Math.max(u.ms1, u.msX, u.ms2);
-            return `<tr${u.ok ? '' : ' style="opacity:.62"'}><td>${wDate(u.t)}</td><td class="w-lg">${escH(u.r || '')}</td><td class="fm-name">${escH(u.h)}${blMark(u.h)} ${tier(u.hT)}<br>${escH(u.a)}${blMark(u.a)} ${tier(u.aT)}</td>${pc(u.ms1, u.ms1 === mx)}${pc(u.msX, u.msX === mx)}${pc(u.ms2, u.ms2 === mx)}${pc(u.dc1X)}${pc(u.dcX2)}${pc(u.o15)}${pc(u.o25)}<td>${u.xg ? u.xg[0] + ' - ' + u.xg[1] : '–'}</td></tr>`; }).join('');
-        const rec = C.recent.length ? `<div class="hd-note"><b>Son sonuçlar:</b> ${C.recent.map(r => `${escH(r.h)} ${r.hs}-${r.as} ${escH(r.a)}`).join(' · ')}</div>` : '';
-        return `<div class="hd-panel"><div class="hd-ptitle">🏆 ${escH(C.name)} <small style="color:var(--muted);font-weight:400">· ${C.up.length} yaklaşan maç</small></div>${C.up.length ? `<div class="fm-scroll"><table class="fm-tbl w-tbl"><thead><tr><th>Zaman</th><th>Tur</th><th>Maç</th><th>MS 1</th><th>MS X</th><th>MS 2</th><th>1X</th><th>X2</th><th>1.5 Üst</th><th>2.5 Üst</th><th>Beklenen gol</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<div class="hd-note">Yaklaşan maç yok.</div>'}${rec}</div>`;
-    }).join('') + `<div class="hd-note">Yüzdeler 90 dakika içindir (uzatma ve penaltı sayılmaz). Takım gücü kendi liginin puan tablosundan, alt lig farkı tahmini bir düzeltmeyle hesaplanır; lig maçlarından daha belirsizdir, özellikle büyük kademe farkı olan eşleşmelerde. Soluk satırlar: rakibin ligi veri kaynağında yok, bu maçlar hazır kuponlara girmez. Garanti değildir.</div>`;
-}
+function wRefresh() { if (wView === 'coupons') wLoadCoupons(); else if (wView === 'leagues') wLoadLeagues(); else wLoadTeams(false); }
 async function wLoadTeams(append) {
     const body = document.getElementById('wBody'); if (!body) return; const my = ++wReq;
     if (!append) body.innerHTML = '<div class="loading">Takımlar yükleniyor...</div>';
@@ -2204,7 +2566,7 @@ function renderPerformance() {
 }
 function setTheme(t) { document.body.classList.toggle('theme-gray', t === 'gray'); try { localStorage.setItem('futbolTema', t); } catch (e) {} renderSettings(); }
 function setAnim(on) { document.body.classList.toggle('no-anim', !on); try { localStorage.setItem('futbolAnim', on ? '1' : '0'); } catch (e) {} renderSettings(); }
-function refreshAllData() { allLeaguesLoaded = false; Object.keys(allLeaguesCache).forEach(k => delete allLeaguesCache[k]); [allWorldCache, allCupCache].forEach(c => Object.keys(c).forEach(k => delete c[k])); predLoaded = { world: 0, cup: 0 }; showToast('Veriler yenileniyor...'); renderSmartOverview(); }
+function refreshAllData() { allLeaguesLoaded = false; Object.keys(allLeaguesCache).forEach(k => delete allLeaguesCache[k]); showToast('Veriler yenileniyor...'); renderSmartOverview(); }
 function wipeLocal() {
     if (!confirm('Kayıtlı kuponlar, kasa ve ayarlar silinsin mi? Bu geri alınamaz.')) return;
     [SAVED_COUPONS_KEY, BK_KEY, 'futbolTema', 'futbolAnim', TAKIP_KEY, NF_LOG_KEY].forEach(k => localStorage.removeItem(k)); location.reload();
@@ -2234,12 +2596,11 @@ function getPredictionPool(onlyCodes) {
     const start = new Date(); start.setHours(0, 0, 0, 0);
     let end = null;
     if (predRange > 0) { end = new Date(start); end.setDate(end.getDate() + predRange); }
-    const cache = predCache();
-    const codes = onlyCodes || (predLeagueCode === 'all' ? Object.keys(cache) : [predLeagueCode]);
+    const codes = onlyCodes || (predLeagueCode === 'all' ? Object.keys(allLeaguesCache) : [predLeagueCode]);
     const out = [];
     codes.forEach(code => {
-        const league = predSource === 'main' ? LEAGUES.find(l => l.code === code) : predMeta[code];
-        (cache[code] || []).forEach(m => {
+        const league = lgFind(code);
+        (allLeaguesCache[code] || []).forEach(m => {
             if (m.status === 'FINISHED' || !m.prediction) return;
             const d = new Date(m.utcDate);
             if (d < start || (end && d >= end)) return;
@@ -2253,10 +2614,6 @@ async function loadPredictions() {
     const container = document.getElementById('predictionsContainer');
     container.innerHTML = '<div class="loading">Tahminler yükleniyor...</div>';
     try {
-        if (predSource !== 'main') {
-            if (await loadWorldPred(false) === 'cancel') return;
-            renderPredictionMatches(getPredictionPool()); renderPredLeagueList(); return;
-        }
         if (predLeagueCode === 'all') {
             if (!allLeaguesLoaded) {
                 container.innerHTML = '<div class="loading">Tüm ligler taranıyor, lütfen bekleyin...</div>';
@@ -2272,43 +2629,6 @@ async function loadPredictions() {
     } catch (error) { container.innerHTML = errHtml(error); }
 }
 
-// Dünya ligleri / kupalar: sunucunun taramada hazırladığı yaklaşan maçlar (alt liglere kadar). İlk kullanımda tarama otomatik başlar.
-async function loadWorldPred(retry) {
-    const kind = predSource, cache = kind === 'cup' ? allCupCache : allWorldCache, days = predRange > 0 ? Math.min(14, predRange) : 14;
-    if (predLoaded[kind] >= days) return 'ok';
-    const my = ++predScanTok;
-    const res = await apiFetch(`${API_URL}/world/matches?kind=${kind === 'cup' ? 'cup' : 'league'}&days=${days}`), d = await res.json();
-    if (my !== predScanTok || kind !== predSource) return 'cancel';
-    if (d.error) throw new Error(d.error);
-    if (!d.scanned) {
-        if (retry) throw new Error('Ligler taranamadı (ESPN erişimi olmayabilir). Biraz sonra tekrar dene.');
-        const box = document.getElementById('predictionsContainer');
-        await apiFetch(`${API_URL}/world/scan?force=0`);
-        for (;;) {
-            await new Promise(r => setTimeout(r, 1500));
-            if (my !== predScanTok || kind !== predSource) return 'cancel';
-            const s = await (await apiFetch(`${API_URL}/world/status`)).json(), pc = s.total ? Math.round(s.done / s.total * 100) : 0;
-            box.innerHTML = `<div class="loading">🔄 Dünya ligleri ve kupalar taranıyor... %${pc} (${s.done || 0}/${s.total || '?'}). İlk tarama birkaç dakika sürer, sonrası kayıtlı veriden hızlı açılır.</div>`;
-            if (!s.running) break;
-        }
-        predLoaded[kind] = 0;
-        return loadWorldPred(true);
-    }
-    Object.keys(cache).forEach(k => delete cache[k]);
-    d.groups.forEach(g => { cache[g.slug] = g.matches; predMeta[g.slug] = { name: g.name, flag: kind === 'cup' ? '🏆' : '🌍' }; });
-    predLoaded[kind] = days;
-    const note = document.getElementById('predSrcNote');
-    if (note) { note.style.display = 'block'; note.textContent = kind === 'cup' ? 'Yurt içi kupalar (ESPN). Yüzdeler 90 dakikadır (uzatma/penaltı yok). Takım gücü kendi liginin puan tablosundan hesaplanır; alt lig takımlı maçlar daha belirsizdir.' : 'Alt liglere kadar yüzlerce lig (ESPN). Alt liglerde veri eksik ya da gecikmeli olabilir; kupona koymadan önce kadro ve gerçek oranı kontrol et. Son tarama: ' + (d.updatedAt ? new Date(d.updatedAt).toLocaleString('tr-TR') : '–') + '.'; }
-    return 'ok';
-}
-function setPredSource(src) {
-    if (predSource === src) return;
-    predSource = src; predLeagueCode = 'all'; predLgQuery = ''; selectedDays.clear(); predScanTok++; predPool = [];
-    document.querySelectorAll('#predSrcBar .pred-src-btn').forEach(b => b.classList.toggle('active', b.dataset.src === src));
-    const note = document.getElementById('predSrcNote'); if (note) note.style.display = 'none';
-    document.getElementById('currentPredLeagueLabel').textContent = predAllLabel();
-    loadPredictions();
-}
 async function loadAllLeagues() {
     // Ligler aynı anda istenir; biri hata verirse diğerleri beklemez ve sayfa kilitlenmez
     const rs = await Promise.allSettled(LEAGUES.map(async league => {
@@ -2551,7 +2871,7 @@ function renderDayGroups(list) {
 function renderMatchCard(m) {
     const d = new Date(m.utcDate);
     const time = d.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
-    const lg = LEAGUES.find(l => l.code === currentLeagueCode);
+    const lg = lgFind(currentLeagueCode);
     const leagueName = m._leagueName || (lg ? lg.name : '');
     const crest = u => u ? `<img src="${u}" alt="">` : '';
     const teams = `<div class="mrow-teams"><div>${crest(m.homeTeam.crest)}<span>${m.homeTeam.shortName}${blMark(m.homeTeam.shortName)}</span></div><div>${crest(m.awayTeam.crest)}<span>${m.awayTeam.shortName}${blMark(m.awayTeam.shortName)}</span></div></div>`;
@@ -2583,7 +2903,7 @@ function renderMatchCard(m) {
     const quick = `<div class="mrow-odds"><div class="og">${MS.join('')}</div><div class="og">${B('OVER25', 'Üst', '2.5 Üst', 'over25', '2.5 Ü')}${B('UNDER25', 'Alt', '2.5 Alt', 'under25', '2.5 A')}</div><div class="og">${B('KG', 'KG Var', 'KG Var', 'kgVar', 'KG +')}${B('KG_YOK', 'KG Yok', 'KG Yok', 'kgYok', 'KG -')}</div></div>`;
     const vb = (p.value || []).map(v => v.key === 'over25' ? '2.5 Üst' : '2.5 Alt').join(' · ');
     const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    const badges = (star ? `<div class="vbadge star-chip" title="Seçili bahis türleri içinde bu maçın en yüksek olasılıklı bahsi">⭐ Öne çıkan: ${esc(star.label)} %${star.prob}</div>` : '') + (vb ? `<div class="vbadge">💰 Değerli: ${vb}</div>` : '') + ((p.adjust || []).length ? `<div class="vbadge adj" title="Elle girilen haber/kadro düzeltmesi uygulandı">⚠️ ${esc(p.adjust.join(' · '))}</div>` : '') + (m._ok === false ? `<div class="vbadge adj" title="Rakibin ligi veri kaynağında yok, gücü tahmini">⚠️ Alt lig takımı: tahmin belirsiz</div>` : '');
+    const badges = (star ? `<div class="vbadge star-chip" title="Seçili bahis türleri içinde bu maçın en yüksek olasılıklı bahsi">⭐ Öne çıkan: ${esc(star.label)} %${star.prob}</div>` : '') + (vb ? `<div class="vbadge">💰 Değerli: ${vb}</div>` : '') + ((p.adjust || []).length ? `<div class="vbadge adj" title="Elle girilen haber/kadro düzeltmesi uygulandı">⚠️ ${esc(p.adjust.join(' · '))}</div>` : '');
     const teams2 = badges ? teams.replace(/<\/div>$/, badges + '</div>') : teams;
     const mk = (title, btns, cls) => btns.length ? `<div class="mk"><div class="odds-title">${title}</div><div class="odds-grid ${cls || (btns.length === 3 ? 'ms' : 'kg')}">${btns.join('')}</div></div>` : '';
     const CB = rs => COMBO_DEFS.filter(d => rs.includes(d.pk) && p['c_' + d.pk] !== undefined).map(d => B(d.key, d.label.replace('MS 1', homePick).replace('MS 2', awayPick), d.label, 'c_' + d.pk, d.short));
@@ -2636,7 +2956,7 @@ function generateDetailedAnalysis(m, p) {
 async function loadStandings() {
     const container = document.getElementById('standingsContainer');
     const label = document.getElementById('standingsLeagueLabel');
-    const league = LEAGUES.find(l => l.code === currentLeagueCode);
+    const league = lgFind(currentLeagueCode);
     label.textContent = `${league.flag} ${league.country} ${league.name}`;
     container.innerHTML = '<div class="loading">Puan durumu yükleniyor...</div>';
     try {
@@ -2947,7 +3267,7 @@ async function sendToTelegram() {
 // ========== OTOMATİK KUPON (YENİ) ==========
 async function autoCoupon(type) {
     // 1. Kaynak maçlar: seçili lig + tarih aralığındaki TÜM maçlar (üstte gün seçtiysen sadece o günler)
-    if (predSource === 'main' && predLeagueCode !== 'all' && !allLeaguesCache[predLeagueCode]) {
+    if (predLeagueCode !== 'all' && !allLeaguesCache[predLeagueCode]) {
         try {
             const res = await apiFetch(`${API_URL}/matches/${predLeagueCode}`);
             const data = await res.json();
@@ -3221,7 +3541,7 @@ const TAKIP_KEY = 'futbolKuponTakip';
 function loadTakip() { try { const a = JSON.parse(localStorage.getItem(TAKIP_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
 function saveTakip(list) { try { localStorage.setItem(TAKIP_KEY, JSON.stringify(list)); } catch (e) {} }
 let tkDraft = [], tkLeague = 'all', tkQuery = '', tkSel = null, tkLoading = false;
-const tkLeagueOf = code => LEAGUES.find(l => l.code === code) || { flag: '', name: '' };
+const tkLeagueOf = code => lgFind(code) || { flag: '', name: '' };
 const tkNum = v => { const n = parseFloat(String(v || '').replace(',', '.')); return isFinite(n) ? n : 0; };
 const tkTotal = legs => legs.reduce((a, l) => a * l.odd, 1);
 const tkVisible = () => { const el = document.getElementById('takipMain'); return !!el && el.style.display === 'block'; };

@@ -25,7 +25,9 @@ const FD_CODES = ['2015', '2021', '2014', '2002', '2019', '2001', '2003', '2017'
 // ESPN (anahtarsız, resmi olmayan uç nokta; noktalı kod = ESPN lig kısaltması)
 const ESPN_CODES = ['tur.1', 'bel.1', 'nor.1', 'uefa.nations', 'uefa.europa', 'uefa.europa.conf'];
 const LEAGUE_CODES = [...FD_CODES, ...ESPN_CODES];
-const isEspn = code => ESPN_CODES.includes(code) || (!/^\d+$/.test(code) && /^[a-z0-9_.-]+$/i.test(code));   // football-data kodları sayıdır; harfli/noktalı olan her şey ESPN
+const ALT_FILE = path.join(__dirname, 'altleagues-cache.json'), ALT = { updatedAt: 0, leagues: [] }, ALT_SET = new Set();   // /api/altleagues ile keşfedilen alt lig / kupa / U21 kodları (ESPN)
+try { const d = JSON.parse(fs.readFileSync(ALT_FILE, 'utf8')); if (d && Array.isArray(d.leagues)) { ALT.leagues = d.leagues; ALT.updatedAt = d.updatedAt || 0; d.leagues.forEach(l => ALT_SET.add(l.code)); } } catch (e) {}
+const isEspn = code => ESPN_CODES.includes(code) || ALT_SET.has(code);
 if (!API_KEY) console.log('⚠️  API_KEY tanımlı değil. .env dosyası oluştur (.env.example dosyasına bak) ya da Render ortam değişkenlerine ekle.');
 
 const app = express();
@@ -87,7 +89,7 @@ function espnEvent(e) {
     const status = espnStatus(e.status && e.status.type);
     const has = status === 'FINISHED' || isLiveStatus(status);
     const hs = has && H.score != null && H.score !== '' ? +H.score : null, as = has && A.score != null && A.score !== '' ? +A.score : null;
-    return { id: +e.id, utcDate: new Date(e.date).toISOString(), status, matchday: 0, round: String((c.notes && c.notes[0] && c.notes[0].headline) || ''), homeTeam: espnTeam(H), awayTeam: espnTeam(A),
+    return { id: +e.id, utcDate: new Date(e.date).toISOString(), status, matchday: 0, homeTeam: espnTeam(H), awayTeam: espnTeam(A),
         score: { winner: hs == null ? null : hs > as ? 'HOME_TEAM' : hs < as ? 'AWAY_TEAM' : 'DRAW', fullTime: { home: hs, away: as }, halfTime: { home: null, away: null } } };
 }
 async function espnMatches(code) {
@@ -136,7 +138,7 @@ function loadAdjustments() {
     catch (e) { if (e.code !== 'ENOENT') console.log('duzeltmeler.json okunamadı:', e.message); return {}; }
 }
 const leagueStandings = code => cached('s' + code, 30 * 60e3, () => isEspn(code) ? espnStandings(code) : fd(`/competitions/${code}/standings`));
-const okLeague = (req, res) => { const c = req.params.leagueId; if (!LEAGUE_CODES.includes(c) && !(WORLD.leagues && WORLD.leagues[c]) && !(WORLD.cups && WORLD.cups[c])) { res.status(400).json({ error: 'Geçersiz lig' }); return false; } return true; };
+const okLeague = (req, res) => { if (!LEAGUE_CODES.includes(req.params.leagueId) && !ALT_SET.has(req.params.leagueId)) { res.status(400).json({ error: 'Geçersiz lig' }); return false; } return true; };
 
 // ---------- Sayfa, ads.txt, sağlık kontrolü ----------
 app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'index.html')));
@@ -1081,20 +1083,14 @@ app.get('/api/context/:leagueId', async (req, res) => {
 // ESPN yaklaşık 250 futbol ligini listeler (alt ligler ve gençler dahil). Hepsi taranır, takım tabloları ve seriler hesaplanır, dunya-cache.json dosyasına yazılır.
 // Oranlar TAHMİNİDİR (model olasılığı + bahis şirketi marjı). Hiçbir kupon garanti değildir; tutma olasılığı her kuponun yanında gösterilir.
 const WORLD_FILE = path.join(__dirname, 'dunya-cache.json');
-const WORLD = { updatedAt: 0, cupsAt: 0, leagues: {}, cups: {} };
+const WORLD = { updatedAt: 0, leagues: {} };
 const WSTATE = { running: false, done: 0, total: 0, startedAt: 0, finishedAt: 0, ok: 0, skipped: 0, failed: 0, current: '', error: null };
-try { const d = JSON.parse(fs.readFileSync(WORLD_FILE, 'utf8')); if (d && d.leagues) { WORLD.updatedAt = d.updatedAt || 0; WORLD.leagues = d.leagues; WORLD.cups = d.cups || {}; WORLD.cupsAt = d.cupsAt || 0; } } catch (e) {}
+try { const d = JSON.parse(fs.readFileSync(WORLD_FILE, 'utf8')); if (d && d.leagues) { WORLD.updatedAt = d.updatedAt || 0; WORLD.leagues = d.leagues; } } catch (e) {}
 const WORLD_FALLBACK = ['eng.1', 'eng.2', 'eng.3', 'eng.4', 'eng.5', 'esp.1', 'esp.2', 'ger.1', 'ger.2', 'ger.3', 'ita.1', 'ita.2', 'fra.1', 'fra.2', 'ned.1', 'ned.2', 'por.1', 'por.2', 'tur.1', 'tur.2', 'bel.1', 'bel.2', 'nor.1', 'nor.2',
     'swe.1', 'swe.2', 'den.1', 'den.2', 'sco.1', 'sco.2', 'sco.3', 'sco.4', 'aut.1', 'sui.1', 'gre.1', 'rus.1', 'ukr.1', 'pol.1', 'cze.1', 'rou.1', 'hun.1', 'cro.1', 'srb.1', 'isr.1', 'usa.1', 'usa.2', 'mex.1', 'bra.1', 'bra.2', 'arg.1', 'col.1', 'chi.1', 'uru.1', 'jpn.1', 'jpn.2', 'kor.1', 'chn.1', 'aus.1', 'sau.1', 'egy.1', 'rsa.1'];
-// kadın, milli takım ve kıtalararası turnuvalar atlanır: eleme maçları "kusursuz seri" gibi yanıltıcı sonuçlar üretir
-const WORLD_SKIP = /(\.w\.|\.w$|^fifa\.|^uefa\.|^afc\.|^caf\.|^concacaf\.|^conmebol\.|^ofc\.|friendl|playoff|qualif|olympic|club\.)/i;
-// Yurt içi kupalar lig tablosuna KARIŞTIRILMAZ (seri/kusursuz takım hesabını bozar): ayrı taranır, "🏆 Kupalar" görünümünde ve hazır kuponlarda kullanılır.
-const WORLD_CUPRE = /(cup|copa|pokal|coupe|coppa|taca|trophy|shield|super|charity|tennents|\.cis$|\.open$|league_cup|\.fa$)/i;
-// ESPN keşif listesinde adı bu kalıplara uymayan ya da liste yarım gelirse bilinen kupalar (geçersiz olanlar taramada sessizce atlanır)
-const WORLD_CUP_FALLBACK = ['eng.fa', 'eng.league_cup', 'eng.trophy', 'eng.charity', 'esp.copa_del_rey', 'esp.super_cup', 'ger.dfb_pokal', 'ger.super_cup', 'ita.coppa_italia', 'ita.super_cup', 'fra.coupe_de_france', 'fra.super_cup',
-    'ned.cup', 'por.taca.portugal', 'por.taca.liga', 'sco.tennents', 'sco.cis', 'tur.cup', 'tur.super_cup', 'bel.cup', 'gre.cup', 'rus.cup', 'ukr.cup', 'den.cup', 'swe.cup', 'nor.cup', 'aut.cup', 'sui.cup', 'pol.cup', 'cze.cup', 'rou.cup',
-    'usa.open', 'bra.copa_do_brazil', 'arg.copa', 'mex.copa_mx', 'jpn.emperors_cup', 'kor.cup', 'aus.cup', 'col.copa', 'chi.copa_chi'];
-async function worldDiscover() {
+// kadın, milli takım, kupa ve kıtalararası turnuvalar atlanır: eleme maçları "kusursuz seri" gibi yanıltıcı sonuçlar üretir
+const WORLD_SKIP = /(\.w\.|\.w$|^fifa\.|^uefa\.|^afc\.|^caf\.|^concacaf\.|^conmebol\.|^ofc\.|friendl|cup|copa|pokal|coupe|coppa|taca|trophy|shield|super|charity|playoff|qualif|league_cup|\.fa$|olympic|club\.)/i;
+async function espnAllSlugs() {
     const out = new Set();
     try {
         for (let page = 1; page <= 4; page++) {
@@ -1105,61 +1101,9 @@ async function worldDiscover() {
         }
     } catch (e) {}
     WORLD_FALLBACK.forEach(s => out.add(s));
-    WORLD_CUP_FALLBACK.forEach(s => out.add(s));
-    const ok = [...out].filter(s => !WORLD_SKIP.test(s));
-    return { leagues: ok.filter(s => !WORLD_CUPRE.test(s)), cups: ok.filter(s => WORLD_CUPRE.test(s)) };
+    return [...out];
 }
-// ----- Kupalar: takımın gücü kendi liginin puan tablosundan (rakibe göre ayarsız, az maçta 1'e çekilir) + alt lig düzeltmesi -----
-// Alt lig takımı büyük takımlara karşı belirgin zayıftır: her alt kademede hücum x0.86, savunma (yenen gol) x1.16 (tahmini, backtest edilmedi).
-const CUP_TIER_ATT = 0.86, CUP_TIER_DEF = 1.16, CUP_AVG_H = 1.5, CUP_AVG_A = 1.2;
-const cupClamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
-function cupRatings(tables) {
-    const byCc = {};   // ülke -> { teams: { ad: {att, def, tier} }, maxTier }
-    Object.entries(tables).forEach(([slug, L]) => {
-        const rows = L.rows || [], tn = rows.reduce((s, r) => s + r.n, 0), tg = rows.reduce((s, r) => s + r.gf, 0);
-        if (!tn || !tg) return;
-        const parts = slug.split('.'), cc = parts[0], tier = /^\d+$/.test(parts[1]) ? +parts[1] : 1, avg = tg / tn;
-        const C = byCc[cc] || (byCc[cc] = { teams: {}, maxTier: 1 });
-        C.maxTier = Math.max(C.maxTier, tier);
-        rows.forEach(r => {
-            if (r.n < 3) return;
-            const k = r.n / (r.n + 6), att = 1 + ((r.gf / r.n) / avg - 1) * k, def = 1 + ((r.ga / r.n) / avg - 1) * k;
-            const x = { att: cupClamp(att * Math.pow(CUP_TIER_ATT, tier - 1), 0.4, 1.9), def: cupClamp(def * Math.pow(CUP_TIER_DEF, tier - 1), 0.55, 2.0), tier };
-            if (!C.teams[r.t] || tier < C.teams[r.t].tier) C.teams[r.t] = x;
-        });
-    });
-    return byCc;
-}
-function cupTeam(byCc, cc, name) {
-    const own = byCc[cc] && byCc[cc].teams[name]; if (own) return own;
-    for (const k of Object.keys(byCc)) if (byCc[k].teams[name]) return byCc[k].teams[name];   // yabancı rakip (nadir)
-    const mt = (byCc[cc] ? byCc[cc].maxTier : 4) + 1;                                          // listede olmayan: bilinen en alt kademenin bir altı
-    return { att: cupClamp(Math.pow(CUP_TIER_ATT, mt - 1), 0.4, 1.9), def: cupClamp(Math.pow(CUP_TIER_DEF, mt - 1), 0.55, 2.0), tier: null, unk: true };
-}
-function cupPredict(home, away, rh, ra) {
-    const st = r => ({ form: [], games: [], hGF: 0, hGA: 0, hN: 0, aGF: 0, aGA: 0, aN: 0, att: r.att, def: r.def, mom: 0 });
-    return predictMatch(home, away, { avgHome: CUP_AVG_H, avgAway: CUP_AVG_A, finished: [] }, st(rh), st(ra), {}, []);
-}
-async function worldCupOne(slug, byCc) {
-    const d = await espnMatches(slug), ms = d.matches || [], now = Date.now(), cc = slug.split('.')[0];
-    const soon = ms.filter(m => (m.status === 'TIMED' || m.status === 'SCHEDULED') && new Date(m.utcDate).getTime() > now - 3 * 3600e3 && new Date(m.utcDate).getTime() < now + 21 * DAY);
-    const recent = ms.filter(m => seasonDone(m) && new Date(m.utcDate).getTime() > now - 4 * DAY);
-    if (!soon.length && !recent.length) return null;
-    const pm = [];
-    const up = soon.map(m => {
-        const h = m.homeTeam.shortName, a = m.awayTeam.shortName, rh = cupTeam(byCc, cc, h), ra = cupTeam(byCc, cc, a), p = cupPredict(h, a, rh, ra);
-        pm.push(leanMatch({ ...m, prediction: { ...p, stats: undefined } }, { _ok: !rh.unk && !ra.unk, _tiers: [rh.tier, ra.tier] }));
-        return { id: m.id, t: m.utcDate, h, a, r: m.round || '', hT: rh.tier, aT: ra.tier, ok: !rh.unk && !ra.unk, ms1: p.ms1, msX: p.msX, ms2: p.ms2, dc1X: p.doubleChance1X, dcX2: p.doubleChanceX2, o15: p.over15, o25: p.over25, u25: p.under25, kg: p.kgVar, xg: [p.expectedHomeGoals, p.expectedAwayGoals] };
-    });
-    return { name: (d.competition && d.competition.name) || slug, up, pm, recent: recent.map(m => ({ t: m.utcDate, h: m.homeTeam.shortName, a: m.awayTeam.shortName, hs: m.score.fullTime.home, as: m.score.fullTime.away, r: m.round || '' })) };
-}
-// Tahminler sekmesine giden hafif maç: ağır sezon dizileri atılır (yüzlerce lig için dosya ve ağ boyutu şişmesin)
-function leanPred(p) {
-    if (!p) return p;
-    const t = T => ({ all: T.all, home: T.home, away: T.away, last5: [], season: [] });
-    return { ...p, stats: p.stats ? { home: t(p.stats.home), away: t(p.stats.away), h2h: [], h2hEdge: p.stats.h2hEdge, h2hShift: p.stats.h2hShift } : undefined };
-}
-const leanMatch = (m, extra) => ({ id: m.id, utcDate: m.utcDate, status: m.status, matchday: m.matchday, round: m.round || '', homeTeam: m.homeTeam, awayTeam: m.awayTeam, prediction: leanPred(m.prediction), ...(extra || {}) });
+const worldDiscover = async () => (await espnAllSlugs()).filter(s => !WORLD_SKIP.test(s));
 function worldTable(fin) {
     const T = new Map(), add = (t, g) => { if (!T.has(t.shortName)) T.set(t.shortName, []); T.get(t.shortName).push(g); };
     fin.forEach(m => { const h = m.score.fullTime.home, a = m.score.fullTime.away; add(m.homeTeam, { gf: h, ga: a }); add(m.awayTeam, { gf: a, ga: h }); });
@@ -1176,34 +1120,25 @@ async function worldScanOne(slug) {
     const d = await espnMatches(slug), ms = d.matches || [], now = Date.now();
     const fin = ms.filter(seasonDone); if (fin.length < 10) return null;
     const lastFin = new Date(fin[fin.length - 1].utcDate).getTime();
-    const soon = ms.filter(m => (m.status === 'TIMED' || m.status === 'SCHEDULED') && new Date(m.utcDate).getTime() > now - 3 * 3600e3 && new Date(m.utcDate).getTime() < now + 7 * DAY);
+    const soon = ms.filter(m => (m.status === 'TIMED' || m.status === 'SCHEDULED') && new Date(m.utcDate).getTime() > now - 3 * 3600e3 && new Date(m.utcDate).getTime() < now + 4 * DAY);
     if (now - lastFin > 40 * DAY && !soon.length) return null;           // sezon bitmiş
     const rows = worldTable(fin), cnt = new Map(rows.map(r => [r.t, r.n]));
     const an = analyzeMatches([...fin, ...soon], {}, { find: () => [], prior: null });
-    const okM = an.filter(m => m.prediction && (cnt.get(m.homeTeam.shortName) || 0) >= 5 && (cnt.get(m.awayTeam.shortName) || 0) >= 5);
-    const pm = okM.map(m => leanMatch(m));
-    const up = okM.map(m => { const p = m.prediction;
+    const up = an.filter(m => m.prediction && (cnt.get(m.homeTeam.shortName) || 0) >= 5 && (cnt.get(m.awayTeam.shortName) || 0) >= 5).map(m => { const p = m.prediction;
         return { id: m.id, t: m.utcDate, h: m.homeTeam.shortName, a: m.awayTeam.shortName, ms1: p.ms1, msX: p.msX, ms2: p.ms2, dc1X: p.doubleChance1X, dcX2: p.doubleChanceX2, o15: p.over15, o25: p.over25 }; });
-    return { name: (d.competition && d.competition.name) || slug, played: fin.length, size: rows.length, rows, up, pm };
+    return { name: (d.competition && d.competition.name) || slug, played: fin.length, size: rows.length, rows, up };
 }
 async function worldScan(force) {
     if (WSTATE.running) return;
-    if (!force && WORLD.updatedAt && WORLD.cupsAt && Date.now() - WORLD.updatedAt < 3 * 3600e3) return;   // kupa verisi hiç yoksa (eski kayıt) 3 saat dolmasa da tarar
+    if (!force && WORLD.updatedAt && Date.now() - WORLD.updatedAt < 3 * 3600e3) return;
     Object.assign(WSTATE, { running: true, done: 0, total: 0, startedAt: Date.now(), finishedAt: 0, ok: 0, skipped: 0, failed: 0, current: 'Lig listesi alınıyor', error: null });
     try {
-        const disc = await worldDiscover(), slugs = disc.leagues, cupSlugs = disc.cups; WSTATE.total = slugs.length + cupSlugs.length; const out = {}; let idx = 0;
+        const slugs = await worldDiscover(); WSTATE.total = slugs.length; const out = {}; let idx = 0;
         const worker = async () => { while (idx < slugs.length) { const s = slugs[idx++]; WSTATE.current = s;
             try { const r = await worldScanOne(s); if (r) { out[s] = r; WSTATE.ok++; } else WSTATE.skipped++; } catch (e) { WSTATE.failed++; }
             WSTATE.done++; await new Promise(r => setTimeout(r, 150)); } };
         await Promise.all([worker(), worker(), worker()]);
-        // kupalar: önce ligler bitmeli, çünkü takım güçleri o puan tablolarından hesaplanır
-        const cupsOut = {}, byCc = cupRatings(Object.keys(out).length ? out : WORLD.leagues); let ci = 0;
-        const cupWorker = async () => { while (ci < cupSlugs.length) { const s = cupSlugs[ci++]; WSTATE.current = s + ' (kupa)';
-            try { const r = await worldCupOne(s, byCc); if (r) { cupsOut[s] = r; WSTATE.cups = (WSTATE.cups || 0) + 1; } else WSTATE.skipped++; } catch (e) { WSTATE.failed++; }
-            WSTATE.done++; await new Promise(r => setTimeout(r, 150)); } };
-        WSTATE.cups = 0;
-        await Promise.all([cupWorker(), cupWorker(), cupWorker()]);
-        if (Object.keys(out).length) { WORLD.leagues = out; WORLD.cups = cupsOut; WORLD.updatedAt = Date.now(); WORLD.cupsAt = WORLD.updatedAt; try { fs.writeFileSync(WORLD_FILE, JSON.stringify({ updatedAt: WORLD.updatedAt, cupsAt: WORLD.cupsAt, leagues: out, cups: cupsOut })); } catch (e) {} }
+        if (Object.keys(out).length) { WORLD.leagues = out; WORLD.updatedAt = Date.now(); try { fs.writeFileSync(WORLD_FILE, JSON.stringify({ updatedAt: WORLD.updatedAt, leagues: out })); } catch (e) {} }
         else WSTATE.error = 'Hiçbir lig alınamadı (ESPN erişimi yok olabilir).';
     } catch (e) { WSTATE.error = e.message; }
     finally { WSTATE.running = false; WSTATE.finishedAt = Date.now(); WSTATE.current = ''; }
@@ -1211,21 +1146,7 @@ async function worldScan(force) {
 const WCATS = { perfect: r => r.n >= 1 && r.w === r.n ? r.w : null, win: r => r.st.win, unb: r => r.st.unb, sc: r => r.st.sc, sc2: r => r.st.sc2, o15: r => r.st.o15, loss: r => r.st.loss, all: r => r.ppg };
 const WTHR = { perfect: 0, win: 5, unb: 10, sc: 10, sc2: 4, o15: 10, loss: 4, all: -1 };
 function worldNext(L, team) { const u = (L.up || []).filter(x => x.h === team || x.a === team).sort((a, b) => new Date(a.t) - new Date(b.t))[0]; if (!u) return null; const home = u.h === team; return { opp: home ? u.a : u.h, home, t: u.t, p: home ? u.ms1 : u.ms2 }; }
-app.get('/api/world/status', (req, res) => { let teams = 0; Object.values(WORLD.leagues).forEach(L => teams += L.rows.length); res.json({ ...WSTATE, updatedAt: WORLD.updatedAt, leagues: Object.keys(WORLD.leagues).length, teams, cupsFound: Object.keys(WORLD.cups || {}).length, cupsAt: WORLD.cupsAt }); });
-// Tahminler sekmesi için: kind=league (dünya ligleri) | cup (kupalar); days = kaç günlük maç (1-14)
-app.get('/api/world/matches', (req, res) => {
-    const kind = req.query.kind === 'cup' ? 'cup' : 'league', days = Math.min(14, Math.max(1, parseInt(req.query.days) || 7)), now = Date.now();
-    const src = kind === 'cup' ? (WORLD.cups || {}) : WORLD.leagues;
-    const groups = Object.entries(src).map(([slug, L]) => ({ slug, name: L.name, matches: (L.pm || []).filter(m => { const t = new Date(m.utcDate).getTime(); return t > now - 2 * 3600e3 && t < now + days * DAY; }) }))
-        .filter(g => g.matches.length).sort((a, b) => a.name.localeCompare(b.name));
-    res.json({ kind, updatedAt: WORLD.updatedAt, scanned: !!WORLD.cupsAt, groups });
-});
-// Kupalar: yaklaşan kupa maçları (tahminli) ve son 4 günün sonuçları. Kupa maçı olan her kupa ayrı satır.
-app.get('/api/world/cups', (req, res) => {
-    const now = Date.now(), cups = Object.entries(WORLD.cups || {}).map(([slug, C]) => ({ slug, name: C.name, up: (C.up || []).slice().sort((a, b) => new Date(a.t) - new Date(b.t)), recent: (C.recent || []).slice().sort((a, b) => new Date(b.t) - new Date(a.t)) }))
-        .filter(C => C.up.length || C.recent.length).sort((a, b) => (a.up[0] ? new Date(a.up[0].t).getTime() : now + 999 * DAY) - (b.up[0] ? new Date(b.up[0].t).getTime() : now + 999 * DAY));
-    res.json({ updatedAt: WORLD.updatedAt, count: cups.length, cups });
-});
+app.get('/api/world/status', (req, res) => { let teams = 0; Object.values(WORLD.leagues).forEach(L => teams += L.rows.length); res.json({ ...WSTATE, updatedAt: WORLD.updatedAt, leagues: Object.keys(WORLD.leagues).length, teams }); });
 app.get('/api/world/scan', (req, res) => { worldScan(req.query.force === '1'); res.json({ ...WSTATE }); });
 app.get('/api/world/leagues', (req, res) => res.json(Object.entries(WORLD.leagues).map(([slug, L]) => ({ slug, name: L.name, size: L.size, played: L.played, leader: L.rows[0] ? L.rows[0].t : '' })).sort((a, b) => a.name.localeCompare(b.name))));
 app.get('/api/world/league/:slug', (req, res) => { const L = WORLD.leagues[req.params.slug]; if (!L) { res.status(404).json({ error: 'Lig bulunamadı' }); return; } res.json({ slug: req.params.slug, name: L.name, played: L.played, rows: L.rows.map(r => ({ ...r, next: worldNext(L, r.t) })) }); });
@@ -1245,9 +1166,7 @@ app.get('/api/world/teams', (req, res) => {
 // ----- hazır kuponlar -----
 function worldPool(hours) {
     const now = Date.now(), pool = [];
-    // ligler + kupalar (kupada iki takımın da gücü bilinen maçlar; bilinmeyen alt lig takımlı maçlar kupona girmez)
-    const srcs = Object.entries(WORLD.leagues).map(([slug, L]) => [slug, L, L.up || []]).concat(Object.entries(WORLD.cups || {}).map(([slug, C]) => [slug, { name: C.name + ' 🏆' }, (C.up || []).filter(u => u.ok)]));
-    srcs.forEach(([slug, L, ups]) => ups.forEach(u => {
+    Object.entries(WORLD.leagues).forEach(([slug, L]) => (L.up || []).forEach(u => {
         const t = new Date(u.t).getTime(); if (t < now - 3600e3 || t > now + hours * 3600e3) return;
         const c = [['MS 1', u.ms1, 'x12', u.h], ['MS 2', u.ms2, 'x12', u.a], ['ÇŞ 1X', u.dc1X, 'other', u.h + ' ya da beraberlik'], ['ÇŞ X2', u.dcX2, 'other', u.a + ' ya da beraberlik'], ['1.5 Üst', u.o15, 'two', 'Üst']];
         let best = null; c.forEach(([label, p, kind, pick]) => { if (p == null) return; const odd = idealOdd(p, kind, false); if (odd >= 1.12 && (!best || p > best.p)) best = { label, p, odd, pick }; });
@@ -1274,6 +1193,90 @@ app.get('/api/world/coupons', (req, res) => {
         return worldTier(name, null, { legs, odd: +odd.toFixed(1), prob, reached: true }); };
     res.json({ generated: new Date().toISOString(), hours, poolSize: pool.length, leaguesOk: Object.keys(WORLD.leagues).length, updatedAt: WORLD.updatedAt,
         themed: [themed('Kusursuz takımlar: bütün maçlarını kazananlar, kendi galibiyetleri', r => r.n >= 4 && r.w === r.n), themed('Galibiyet serisi 6+ olan takımlar', r => r.st.win >= 6 && r.w !== r.n)], tiers });
+});
+
+
+// ========== ALT LİGLER (ESPN keşfi) + AKILLI KUPON (/api/combo) ==========
+// /api/altleagues: sezonu süren alt lig, kupa ve U21/gençlik liglerini ESPN'den bulur (ilk seferde yavaş, sonra 12 saat önbellekte).
+// /api/combo: hedef toplam orana ulaşan, ortak tutma ihtimali en yüksek kombinasyonları kurar (garanti yoktur).
+const ALT_COUNTRY = { eng: ['İngiltere', '🏴󠁧󠁢󠁥󠁮󠁧󠁿'], sco: ['İskoçya', '🏴󠁧󠁢󠁳󠁣󠁴󠁿'], wal: ['Galler', '🏴󠁧󠁢󠁷󠁬󠁳󠁿'], esp: ['İspanya', '🇪🇸'], ger: ['Almanya', '🇩🇪'], ita: ['İtalya', '🇮🇹'], fra: ['Fransa', '🇫🇷'], ned: ['Hollanda', '🇳🇱'], por: ['Portekiz', '🇵🇹'], tur: ['Türkiye', '🇹🇷'], bel: ['Belçika', '🇧🇪'], nor: ['Norveç', '🇳🇴'], swe: ['İsveç', '🇸🇪'], den: ['Danimarka', '🇩🇰'],
+    aut: ['Avusturya', '🇦🇹'], sui: ['İsviçre', '🇨🇭'], gre: ['Yunanistan', '🇬🇷'], rus: ['Rusya', '🇷🇺'], ukr: ['Ukrayna', '🇺🇦'], pol: ['Polonya', '🇵🇱'], cze: ['Çekya', '🇨🇿'], rou: ['Romanya', '🇷🇴'], hun: ['Macaristan', '🇭🇺'], cro: ['Hırvatistan', '🇭🇷'], srb: ['Sırbistan', '🇷🇸'], isr: ['İsrail', '🇮🇱'], usa: ['ABD', '🇺🇸'], mex: ['Meksika', '🇲🇽'], bra: ['Brezilya', '🇧🇷'], arg: ['Arjantin', '🇦🇷'], col: ['Kolombiya', '🇨🇴'], chi: ['Şili', '🇨🇱'], uru: ['Uruguay', '🇺🇾'], jpn: ['Japonya', '🇯🇵'], kor: ['G. Kore', '🇰🇷'], chn: ['Çin', '🇨🇳'], aus: ['Avustralya', '🇦🇺'], sau: ['S. Arabistan', '🇸🇦'], egy: ['Mısır', '🇪🇬'], rsa: ['G. Afrika', '🇿🇦'] };
+const ALT_SKIP = /(\.w\.|\.w$|^fifa\.|^uefa\.|^afc\.|^caf\.|^concacaf\.|^conmebol\.|^ofc\.|friendl|olympic|^club\.)/i;
+const ALT_YOUTH = /(u-?(17|18|19|20|21|23)\b|youth|reserve|academy|premier league 2|primavera|juniors?|\bu\d{2}\b)/i, ALT_CUP = /(\bcup\b|copa|pokal|coupe|coppa|taça|taca|trophy|shield|super ?(cup|copa|coppa)|league cup|charity)/i;
+async function altProbe(slug) {
+    const h = await espnGet(`/site/v2/sports/soccer/${slug}/scoreboard`), L = (h.leagues && h.leagues[0]) || {}, se = L.season || {}, now = Date.now();
+    const start = new Date(se.startDate || 0).getTime(), end = new Date(se.endDate || 0).getTime();
+    if (end && end < now - 7 * DAY) return null; if (start && start > now + 30 * DAY) return null;      // sezonu bitmiş ya da çok uzakta
+    const name = L.name || slug; if (/women|femin|femen|frauen|femenil/i.test(name)) return null;
+    const pre = slug.split('.')[0], [country, flag] = ALT_COUNTRY[pre] || ['Dünya', '🌱'];
+    const group = ALT_YOUTH.test(name) || ALT_YOUTH.test(slug) ? 'U21 / Gençlik' : ALT_CUP.test(name) ? 'Kupalar' : 'Alt ligler';
+    return { code: slug, country, name, flag, group };
+}
+let altPromise = null;
+async function altRefresh() {
+    const slugs = (await espnAllSlugs()).filter(s => !ALT_SKIP.test(s) && !LEAGUE_CODES.includes(s));
+    const out = []; let idx = 0;
+    const worker = async () => { while (idx < slugs.length) { const s = slugs[idx++]; try { const r = await altProbe(s); if (r) out.push(r); } catch (e) {} await new Promise(r => setTimeout(r, 80)); } };
+    await Promise.all([worker(), worker(), worker(), worker()]);
+    if (!out.length) throw new Error('ESPN lig listesi alınamadı. Biraz sonra tekrar dene.');
+    const order = { 'Alt ligler': 0, 'Kupalar': 1, 'U21 / Gençlik': 2 };
+    out.sort((a, b) => order[a.group] - order[b.group] || a.country.localeCompare(b.country, 'tr') || a.name.localeCompare(b.name));
+    ALT.leagues = out; ALT.updatedAt = Date.now(); out.forEach(l => ALT_SET.add(l.code));
+    try { fs.writeFileSync(ALT_FILE, JSON.stringify(ALT)); } catch (e) {}
+}
+app.get('/api/altleagues', async (req, res) => {
+    try {
+        if (!ALT.leagues.length || Date.now() - ALT.updatedAt > 12 * 3600e3) {
+            if (!altPromise) altPromise = altRefresh().finally(() => { altPromise = null; });
+            if (!ALT.leagues.length) await altPromise;          // eski liste varsa onu hemen ver, yenileme arka planda sürer
+        }
+        res.json({ leagues: ALT.leagues, updatedAt: ALT.updatedAt });
+    } catch (error) { res.status(502).json({ error: error.message }); }
+});
+// ----- akıllı kupon -----
+function comboPicks(leagues, M, nowMs, days) {
+    const horizon = nowMs + days * 864e5, picks = [];
+    leagues.forEach(L => (L.matches || []).forEach(m => {
+        if (!m.prediction || (m.status !== 'TIMED' && m.status !== 'SCHEDULED')) return;
+        const t = new Date(m.utcDate).getTime(); if (t < nowMs || t > horizon) return;
+        const h = m.homeTeam.shortName, a = m.awayTeam.shortName, pk = idealPick(m.prediction, h, a, M); if (!pk) return;
+        const [ln, lf] = IDEAL_LEAGUES[L.code] || [L.name || '', ''];
+        picks.push({ matchId: m.id, matchName: `${h} - ${a}`, leagueCode: L.code, leagueName: ln, leagueFlag: lf, utcDate: m.utcDate, t, day: trDay(m.utcDate), betType: pk.k, betLabel: pk.label,
+            pickName: pk.k === 'MS1' ? h : pk.k === 'MS2' ? a : pk.k.startsWith('OVER') ? 'Üst' : pk.k.startsWith('UNDER') ? 'Alt' : pk.label, prob: pk.prob, conf: pk.conf, odd: pk.odd, market: pk.market, reasons: idealReasons(pk, m.prediction, h, a) });
+    }));
+    return picks;
+}
+function comboSearch(pool, target, maxLegs) {
+    const cand = pool.slice().sort((a, b) => b.conf - a.conf).slice(0, 18), lo = target * 0.9, hi = target * 1.35, found = [];
+    const rec = (i, chosen, odd, prob) => {
+        if (chosen.length && odd >= lo && odd <= hi) found.push({ legs: chosen.slice(), odd, prob });
+        if (chosen.length >= maxLegs) return;
+        for (let j = i; j < cand.length; j++) { if (odd * cand[j].odd > hi) continue; chosen.push(cand[j]); rec(j + 1, chosen, odd * cand[j].odd, prob * cand[j].prob / 100); chosen.pop(); }
+    };
+    rec(0, [], 1, 1);
+    found.sort((a, b) => b.prob - a.prob || Math.abs(a.odd - target) - Math.abs(b.odd - target));
+    const out = [];
+    for (const f of found) {
+        const ids = new Set(f.legs.map(l => l.matchId));
+        if (out.every(o => { const common = o.legs.filter(l => ids.has(l.matchId)).length; return common / Math.max(o.legs.length, ids.size) < 0.7; })) out.push(f);
+        if (out.length >= 3) break;
+    }
+    return out.map(o => ({ totalOdd: +o.odd.toFixed(2), nLegs: o.legs.length, jointModel: +(o.prob * 100).toFixed(1), legs: o.legs.slice().sort((a, b) => a.t - b.t).map(({ t, day, conf, ...l }) => l) }));
+}
+app.get('/api/combo', async (req, res) => {
+    const period = req.query.period === 'week' ? 'week' : 'day', mode = req.query.mode === 'yuksek' ? 'yuksek' : 'dengeli';
+    const target = Math.max(1.3, Math.min(200, parseFloat(req.query.target) || 2)), maxLegs = Math.max(1, Math.min(10, parseInt(req.query.maxLegs) || (period === 'day' ? 4 : 7)));
+    try {
+        res.json(await cached(`combo${period}${mode}${target}${maxLegs}`, 5 * 60e3, async () => {
+            const rs = await Promise.allSettled(LEAGUE_CODES.map(analyzedLeague));
+            if (rs.every(r => r.status === 'rejected')) throw new Error((rs[0].reason && rs[0].reason.message) || 'Veri alınamadı');
+            const leagues = LEAGUE_CODES.map((code, i) => ({ code, matches: rs[i].status === 'fulfilled' ? rs[i].value.matches : [] }));
+            const M = IDEAL_MODES[mode], now = Date.now(), picks = comboPicks(leagues, M, now, period === 'day' ? 4 : 7);
+            const groups = period === 'week' ? [{ title: 'Önümüzdeki 7 gün', matchCount: picks.length, options: picks.length ? comboSearch(picks, target, maxLegs) : [] }]
+                : [...new Set(picks.map(x => x.day))].sort().slice(0, 4).map(day => { const pool = picks.filter(x => x.day === day); return { day, matchCount: pool.length, options: comboSearch(pool, target, maxLegs) }; });
+            return { period, mode, target, maxLegs, poolSize: picks.length, generated: new Date(now).toISOString(), groups };
+        }));
+    } catch (error) { res.status(502).json({ error: error.message }); }
 });
 
 
