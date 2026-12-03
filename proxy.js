@@ -68,7 +68,13 @@ const isLiveStatus = st => st === 'IN_PLAY' || st === 'PAUSED' || st === 'LIVE';
 // ---------- ESPN adaptörü: ESPN verisini football-data biçimine çevirir (model, kupon, takip aynen çalışır) ----------
 const ESPN_BASE = 'https://site.api.espn.com/apis';
 async function espnGet(p) {
-    const r = await fetch(ESPN_BASE + p);
+    let r;
+    for (let i = 0; i < 2; i++) {
+        try { r = await fetch(ESPN_BASE + p); }
+        catch (e) { throw new Error(`ESPN'e bağlanılamadı (${(e && e.cause && (e.cause.code || e.cause.message)) || (e && e.message) || 'bilinmeyen'})`); }
+        if (r.status === 429 || r.status >= 500) { await new Promise(res => setTimeout(res, 800 * (i + 1))); continue; }   // ESPN hız sınırı ya da geçici hata
+        break;
+    }
     if (!r.ok) throw new Error(`Veri kaynağı (ESPN) hata verdi (${r.status}).`);
     return r.json();
 }
@@ -1084,7 +1090,7 @@ app.get('/api/context/:leagueId', async (req, res) => {
 // Oranlar TAHMİNİDİR (model olasılığı + bahis şirketi marjı). Hiçbir kupon garanti değildir; tutma olasılığı her kuponun yanında gösterilir.
 const WORLD_FILE = path.join(__dirname, 'dunya-cache.json');
 const WORLD = { updatedAt: 0, leagues: {} };
-const WSTATE = { running: false, done: 0, total: 0, startedAt: 0, finishedAt: 0, ok: 0, skipped: 0, failed: 0, current: '', error: null };
+const WSTATE = { running: false, done: 0, total: 0, startedAt: 0, finishedAt: 0, ok: 0, skipped: 0, failed: 0, current: '', error: null, errors: {} };
 try { const d = JSON.parse(fs.readFileSync(WORLD_FILE, 'utf8')); if (d && d.leagues) { WORLD.updatedAt = d.updatedAt || 0; WORLD.leagues = d.leagues; } } catch (e) {}
 const WORLD_FALLBACK = ['eng.1', 'eng.2', 'eng.3', 'eng.4', 'eng.5', 'esp.1', 'esp.2', 'ger.1', 'ger.2', 'ger.3', 'ita.1', 'ita.2', 'fra.1', 'fra.2', 'ned.1', 'ned.2', 'por.1', 'por.2', 'tur.1', 'tur.2', 'bel.1', 'bel.2', 'nor.1', 'nor.2',
     'swe.1', 'swe.2', 'den.1', 'den.2', 'sco.1', 'sco.2', 'sco.3', 'sco.4', 'aut.1', 'sui.1', 'gre.1', 'rus.1', 'ukr.1', 'pol.1', 'cze.1', 'rou.1', 'hun.1', 'cro.1', 'srb.1', 'isr.1', 'usa.1', 'usa.2', 'mex.1', 'bra.1', 'bra.2', 'arg.1', 'col.1', 'chi.1', 'uru.1', 'jpn.1', 'jpn.2', 'kor.1', 'chn.1', 'aus.1', 'sau.1', 'egy.1', 'rsa.1'];
@@ -1131,15 +1137,16 @@ async function worldScanOne(slug) {
 async function worldScan(force) {
     if (WSTATE.running) return;
     if (!force && WORLD.updatedAt && Date.now() - WORLD.updatedAt < 3 * 3600e3) return;
-    Object.assign(WSTATE, { running: true, done: 0, total: 0, startedAt: Date.now(), finishedAt: 0, ok: 0, skipped: 0, failed: 0, current: 'Lig listesi alınıyor', error: null });
+    Object.assign(WSTATE, { running: true, done: 0, total: 0, startedAt: Date.now(), finishedAt: 0, ok: 0, skipped: 0, failed: 0, current: 'Lig listesi alınıyor', error: null, errors: {} });
     try {
         const slugs = await worldDiscover(); WSTATE.total = slugs.length; const out = {}; let idx = 0;
         const worker = async () => { while (idx < slugs.length) { const s = slugs[idx++]; WSTATE.current = s;
-            try { const r = await worldScanOne(s); if (r) { out[s] = r; WSTATE.ok++; } else WSTATE.skipped++; } catch (e) { WSTATE.failed++; }
+            try { const r = await worldScanOne(s); if (r) { out[s] = r; WSTATE.ok++; } else WSTATE.skipped++; }
+            catch (e) { const msg = String((e && e.message) || e).slice(0, 160); if (/\(404\)/.test(msg)) WSTATE.skipped++; else { WSTATE.failed++; const o = WSTATE.errors[msg] || (WSTATE.errors[msg] = { n: 0, ex: s }); o.n++; } }
             WSTATE.done++; await new Promise(r => setTimeout(r, 150)); } };
         await Promise.all([worker(), worker(), worker()]);
         if (Object.keys(out).length) { WORLD.leagues = out; WORLD.updatedAt = Date.now(); try { fs.writeFileSync(WORLD_FILE, JSON.stringify({ updatedAt: WORLD.updatedAt, leagues: out })); } catch (e) {} }
-        else WSTATE.error = 'Hiçbir lig alınamadı (ESPN erişimi yok olabilir).';
+        else { const top = Object.entries(WSTATE.errors).sort((a, b) => b[1].n - a[1].n)[0]; WSTATE.error = 'Hiçbir lig alınamadı.' + (top ? ` En sık hata: ${top[0]}` : ' ESPN lig listesi boş döndü.'); }
     } catch (e) { WSTATE.error = e.message; }
     finally { WSTATE.running = false; WSTATE.finishedAt = Date.now(); WSTATE.current = ''; }
 }
