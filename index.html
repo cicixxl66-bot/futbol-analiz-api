@@ -849,6 +849,28 @@ body:not([data-tab="home"]):not([data-tab="matches"]):not([data-tab="predictions
         .bs-heat tr.bs-all td, .bs-heat tr.bs-all th.n { outline:1px solid var(--accent); outline-offset:-1px; font-weight:800; }
         .bs-foot { color:var(--muted); font-size:.72rem; line-height:1.5; margin-top:10px; }
 </style>
+<style id="inj-warn">
+/* ===== Sakat / cezalı uyarı sistemi ===== */
+.vbadge.injw { color:#22090f; }
+.vbadge.injw.inj-yellow { background:var(--yellow); }
+.vbadge.injw.inj-orange { background:var(--orange); }
+.vbadge.injw.inj-red { background:var(--red); animation:aiPulse 2.4s ease-in-out infinite; }
+.inj-team { margin:6px 0; padding:6px 10px; border-left:3px solid var(--border); border-radius:8px; background:rgba(255,255,255,.04); }
+.inj-team.inj-yellow { border-left-color:var(--yellow); } .inj-team.inj-orange { border-left-color:var(--orange); } .inj-team.inj-red { border-left-color:var(--red); } .inj-team.inj-ok { border-left-color:var(--green); }
+.inj-head { display:flex; flex-wrap:wrap; align-items:center; gap:8px; font-size:.8rem; }
+.inj-head small { color:var(--muted); }
+.inj-pill { font-size:.68rem; font-weight:700; padding:1px 8px; border-radius:999px; border:1px solid var(--border); }
+.inj-pill.inj-yellow { color:var(--yellow); border-color:var(--yellow); } .inj-pill.inj-orange { color:var(--orange); border-color:var(--orange); } .inj-pill.inj-red { color:var(--red); border-color:var(--red); } .inj-pill.inj-ok { color:var(--green); border-color:var(--green); }
+.inj-pls { display:flex; flex-wrap:wrap; gap:5px; margin-top:5px; }
+.pl { display:inline-flex; align-items:center; gap:5px; font-size:.76rem; padding:2px 8px; border-radius:999px; background:rgba(255,255,255,.06); }
+.pl.key { background:rgba(255,107,129,.16); box-shadow:inset 0 0 0 1px rgba(255,107,129,.5); }
+.pl small { color:var(--muted); }
+.pl .rt { font-style:normal; font-weight:700; font-size:.7rem; padding:0 6px; border-radius:6px; color:#1b0d12; }
+.pl .rt.hi { background:var(--red); } .pl .rt.mid { background:var(--orange); } .pl .rt.lo { background:var(--muted); }
+.coupon-warn { font-size:.7rem; color:var(--orange); margin-top:2px; }
+.coupon-warn-banner { font-size:.75rem; font-weight:600; color:var(--orange); background:rgba(255,154,92,.12); border:1px solid rgba(255,154,92,.4); border-radius:10px; padding:6px 10px; margin-bottom:6px; }
+.ed-warn { cursor:help; }
+</style>
 </head>
 <body>
 
@@ -1257,12 +1279,60 @@ function betWon(type, hs, as) {
     return resOk && condOk;
 }
 
-// Takım istatistik tablosu (sunucudan gelen p.stats)
+// ===== Sakat / cezalı UYARI SİSTEMİ =====
+// Sunucu her oyuncu için { ad, tur, neden } verir. İsteğe bağlı alan: rating (sezon ortalaması, 0-10).
+// rating yoksa uyarı eksik sayısına göre çalışır. Eşikler tahmindir (backtest edilmedi), olasılıkları DEĞİŞTİRMEZ.
+const INJ_LV = [
+    { k: 'ok', ico: '🟢', t: 'Hafif' }, { k: 'yellow', ico: '🟡', t: 'Dikkat' },
+    { k: 'orange', ico: '🟠', t: 'Uyarı' }, { k: 'red', ico: '🔴', t: 'Ağır kayıp' }
+];
+window.__injWarn = window.__injWarn || {};
+const injRating = x => { const r = Number(x && x.rating); return r > 0 ? r : 0; };
+function injTeamWarn(list) {
+    list = Array.isArray(list) ? list : [];
+    let out = 0, doubt = 0, loss = 0, key = 0, rated = 0;
+    list.forEach(x => {
+        const q = x.tur === 'Questionable', r = injRating(x);
+        if (q) doubt++; else out++;
+        if (r) { rated++; loss += Math.max(0, r - 6) * (q ? 0.5 : 1); if (!q && r >= 7) key++; }
+    });
+    const useRating = rated > 0 && rated >= list.length / 2;
+    const level = useRating
+        ? ((key >= 2 || loss >= 3) ? 3 : (key >= 1 || loss >= 1.5) ? 2 : (out >= 2 || loss >= 0.5) ? 1 : 0)
+        : (out >= 5 ? 3 : out >= 3 ? 2 : out >= 2 ? 1 : 0);
+    return { n: list.length, out, doubt, loss, key, rated, useRating, level };
+}
+function injWarn(m, p) {
+    const inj = p && p.injuries;
+    const empty = { level: 0, msg: '', short: '', home: injTeamWarn([]), away: injTeamWarn([]) };
+    if (!inj) return empty;
+    const parts = [{ name: m.homeTeam.shortName, w: injTeamWarn(inj.home) }, { name: m.awayTeam.shortName, w: injTeamWarn(inj.away) }];
+    const level = Math.max(parts[0].w.level, parts[1].w.level);
+    const msg = parts.filter(x => x.w.level >= 1).map(x => `${x.name}: ${x.w.out} eksik${x.w.doubt ? ', ' + x.w.doubt + ' belirsiz' : ''}${x.w.key ? ', ' + x.w.key + ' kilit oyuncu' : ''}`).join(' · ');
+    const worst = parts[1].w.level > parts[0].w.level ? parts[1] : parts[0];
+    return { level, home: parts[0].w, away: parts[1].w, msg, short: level ? `${worst.name}: ${INJ_LV[level].t.toLowerCase()}` : '' };
+}
+const injCouponLevel = id => (window.__injWarn[id] || { level: 0 }).level;
+
 function renderInjuriesBlock(m, p) {
     const inj = p.injuries; if (!inj) return '';
-    const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    const line = (team, list) => list.length ? `<div class="inj-row"><b>${esc(team)}:</b> ${list.map(x => `${x.tur === 'Questionable' ? '❓' : '❌'} ${esc(x.ad)}${x.neden ? ' (' + esc(x.neden) + ')' : ''}`).join(', ')}</div>` : '';
-    return `<div class="analysis-section"><div class="analysis-title">🩹 Sakat / cezalı (kaynak: API-Football)</div>${line(m.homeTeam.shortName, inj.home)}${line(m.awayTeam.shortName, inj.away)}<small style="color:var(--muted)">Bu liste olasılıkları <b>değiştirmez</b>. ❌ oynamayacak, ❓ belirsiz.</small></div>`;
+    const W = injWarn(m, p);
+    const chip = x => {
+        const q = x.tur === 'Questionable', r = injRating(x);
+        const rt = r ? `<i class="rt ${r >= 7.2 ? 'hi' : r >= 6.7 ? 'mid' : 'lo'}" title="Sezon ortalaması rating">${r.toFixed(1)}</i>` : '';
+        return `<span class="pl${!q && r >= 7 ? ' key' : ''}">${q ? '❓' : '❌'} ${escH(x.ad)}${rt}${x.neden ? ` <small>(${escH(x.neden)})</small>` : ''}</span>`;
+    };
+    const team = (name, list, w) => {
+        if (!list || !list.length) return '';
+        const lv = INJ_LV[w.level];
+        const meta = w.useRating ? ` · kayıp puanı <b title="Eksik oyuncuların (rating − 6.0) toplamı; ❓ yarım sayılır">${w.loss.toFixed(1)}</b>` : '';
+        const sorted = list.slice().sort((a, b) => injRating(b) - injRating(a));
+        return `<div class="inj-team inj-${lv.k}"><div class="inj-head"><b>${escH(name)}</b><span class="inj-pill inj-${lv.k}">${lv.ico} ${lv.t}</span><small>${w.out} eksik${w.doubt ? ', ' + w.doubt + ' belirsiz' : ''}${meta}</small></div><div class="inj-pls">${sorted.map(chip).join('')}</div></div>`;
+    };
+    const body = team(m.homeTeam.shortName, inj.home, W.home) + team(m.awayTeam.shortName, inj.away, W.away);
+    const anyRated = W.home.rated + W.away.rated > 0;
+    const note = `❌ oynamayacak, ❓ belirsiz. Uyarı eşikleri tahmindir (backtest edilmedi) ve olasılıkları <b>değiştirmez</b>. ${anyRated ? 'Rating: sezon ortalaması, 7.0+ olup ❌ olan oyuncu "kilit" sayılır.' : 'Oyuncu rating verisi yok; uyarı eksik sayısına göre.'}`;
+    return `<div class="analysis-section"><div class="analysis-title">🩹 Sakat / cezalı uyarısı (kaynak: API-Football)</div>${body || '<div class="inj-row">✅ Bildirilmiş sakat/cezalı yok.</div>'}<small style="color:var(--muted)">${note}</small></div>`;
 }
 
 function renderStatsBlock(m, p) {
@@ -1879,7 +1949,9 @@ function hdAdd(id) {
     const x = (window.__hdMap || {})[id]; if (!x) return;
     coupon = coupon.filter(c => c.matchId !== id);
     coupon.push({ matchId: id, matchName: `${x.m.homeTeam.shortName} - ${x.m.awayTeam.shortName}`.replace(/['"]/g, ''), betType: x.best.key, betLabel: x.best.label, pickName: x.best.pick, probability: x.best.prob / 100, realProbability: x.best.prob / 100, odd: calculateBookmakerOdd(x.best.prob), leagueName: x.m._leagueName || '', resultStatus: null });
-    updateCouponUI(); showToast('🎫 Kupona eklendi.');
+    if (x.m && x.m.prediction && !window.__injWarn[id]) window.__injWarn[id] = injWarn(x.m, x.m.prediction);
+    const iw = window.__injWarn[id];
+    updateCouponUI(); showToast('🎫 Kupona eklendi.' + (iw && iw.level >= 2 ? ' 🩹 Sakatlık uyarısı: ' + iw.msg : ''));
 }
 // İvme grafiği: sezon başından bugüne her maçta takım beklenenin (rakibin gücüne göre) üstünde mi altında mı oynadı, üstel ortalama
 function momChart(m) {
@@ -2741,13 +2813,13 @@ function renderEditorCard(list) {
         box.innerHTML = `<div class="editor-card"><div class="editor-head"><b>⭐ Editörün Seçimi</b><small>Otomatik</small></div><div class="ed-note">${hasAny ? `Seçili günlerde, seçili bahis türleri içinde %${EDITOR_MIN} ve üzeri bahis yok. Yukarıdan <b>1.5 Üst</b>, <b>çifte şans</b> gibi türleri işaretle ya da gün/lig ekle.` : 'Seçili aralıkta oynanmamış maç yok. Tarih aralığını genişlet.'}</div></div>`;
         return;
     }
-    const picks = cands.map(({ m, b }) => ({ matchId: m.id, matchName: `${m.homeTeam.shortName} - ${m.awayTeam.shortName}`.replace(/['"]/g, ''), key: b.key, label: b.label, pick: b.pick, prob: b.prob, odd: calculateBookmakerOdd(b.prob), leagueName: m._leagueName || '', t: m.utcDate }));
+    const picks = cands.map(({ m, b }) => ({ matchId: m.id, matchName: `${m.homeTeam.shortName} - ${m.awayTeam.shortName}`.replace(/['"]/g, ''), key: b.key, label: b.label, pick: b.pick, prob: b.prob, odd: calculateBookmakerOdd(b.prob), leagueName: m._leagueName || '', t: m.utcDate, warn: (window.__injWarn[m.id] = injWarn(m, m.prediction)) }));
     window.__editorPicks = picks;
     const totalOdd = picks.reduce((a, x) => a * x.odd, 1), allProb = picks.reduce((a, x) => a * x.prob / 100, 1) * 100;
     const hist = Math.min(...picks.map(x => x.prob)) >= 85 ? BACKTEST_STATS.banko : BACKTEST_STATS.guvenilir;
     const rows = picks.map(x => {
         const d = new Date(x.t), when = d.toLocaleDateString('tr-TR', { weekday: 'short', day: 'numeric', month: 'short' }) + ' ' + d.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
-        return `<div class="ed-row"><span class="ed-when">${when}</span><span class="ed-match">${escH(x.matchName)}</span><span class="ed-bet${x.prob >= STAR_MIN ? ' hot' : ''}">${x.prob >= STAR_MIN ? '⭐ ' : ''}${escH(x.label)} <small>→ ${escH(x.pick)}</small></span><span class="ed-prob">%${x.prob}</span><span class="ed-odd">${x.odd}</span></div>`;
+        return `<div class="ed-row"><span class="ed-when">${when}</span><span class="ed-match">${escH(x.matchName)}${x.warn && x.warn.level >= 2 ? ` <span class="ed-warn" title="${escH(x.warn.msg)}">🩹</span>` : ''}</span><span class="ed-bet${x.prob >= STAR_MIN ? ' hot' : ''}">${x.prob >= STAR_MIN ? '⭐ ' : ''}${escH(x.label)} <small>→ ${escH(x.pick)}</small></span><span class="ed-prob">%${x.prob}</span><span class="ed-odd">${x.odd}</span></div>`;
     }).join('');
     const fw = ['-34px,-16px', '30px,-18px', '-18px,-26px', '22px,-28px', '-42px,6px', '40px,8px'].map((v, i) => `<i class="fw" style="--dx:${v.split(',')[0]};--dy:${v.split(',')[1]};--d:${(i * 0.3).toFixed(1)}s"></i>`).join('');
     box.innerHTML = `<div class="editor-card"><div class="editor-head">${fw}<b>⭐ Editörün Seçimi</b><small>Otomatik · ${list.length} maç içinden</small></div>${rows}
@@ -3019,6 +3091,7 @@ function renderMatchCard(m) {
     const p = m.prediction, mid = m.id;
     const val = {}; (p.value || []).forEach(v => val[v.key] = v);
     const star = starFor(m);
+    const iw = injWarn(m, p); window.__injWarn[mid] = iw;
     const mname = `${m.homeTeam.shortName} - ${m.awayTeam.shortName}`.replace(/['"]/g, '');
     const homePick = m.homeTeam.shortName.replace(/['"]/g, '');
     const awayPick = m.awayTeam.shortName.replace(/['"]/g, '');
@@ -3034,7 +3107,7 @@ function renderMatchCard(m) {
     const quick = `<div class="mrow-odds"><div class="og">${MS.join('')}</div><div class="og">${B('OVER25', 'Üst', '2.5 Üst', 'over25', '2.5 Ü')}${B('UNDER25', 'Alt', '2.5 Alt', 'under25', '2.5 A')}</div><div class="og">${B('KG', 'KG Var', 'KG Var', 'kgVar', 'KG +')}${B('KG_YOK', 'KG Yok', 'KG Yok', 'kgYok', 'KG -')}</div></div>`;
     const vb = (p.value || []).map(v => v.key === 'over25' ? '2.5 Üst' : '2.5 Alt').join(' · ');
     const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    const badges = (star ? `<div class="vbadge star-chip" title="Seçili bahis türleri içinde bu maçın en yüksek olasılıklı bahsi">⭐ Öne çıkan: ${esc(star.label)} %${star.prob}</div>` : '') + (vb ? `<div class="vbadge">💰 Değerli: ${vb}</div>` : '') + ((p.adjust || []).length ? `<div class="vbadge adj" title="Elle girilen haber/kadro düzeltmesi uygulandı">⚠️ ${esc(p.adjust.join(' · '))}</div>` : '');
+    const badges = (star ? `<div class="vbadge star-chip" title="Seçili bahis türleri içinde bu maçın en yüksek olasılıklı bahsi">⭐ Öne çıkan: ${esc(star.label)} %${star.prob}</div>` : '') + (vb ? `<div class="vbadge">💰 Değerli: ${vb}</div>` : '') + (iw.level >= 1 ? `<div class="vbadge injw inj-${INJ_LV[iw.level].k}" title="${esc(iw.msg)}">🩹 ${esc(iw.short)}</div>` : '') + ((p.adjust || []).length ? `<div class="vbadge adj" title="Elle girilen haber/kadro düzeltmesi uygulandı">⚠️ ${esc(p.adjust.join(' · '))}</div>` : '');
     const teams2 = badges ? teams.replace(/<\/div>$/, badges + '</div>') : teams;
     const mk = (title, btns, cls) => btns.length ? `<div class="mk"><div class="odds-title">${title}</div><div class="odds-grid ${cls || (btns.length === 3 ? 'ms' : 'kg')}">${btns.join('')}</div></div>` : '';
     const CB = rs => COMBO_DEFS.filter(d => rs.includes(d.pk) && p['c_' + d.pk] !== undefined).map(d => B(d.key, d.label.replace('MS 1', homePick).replace('MS 2', awayPick), d.label, 'c_' + d.pk, d.short));
@@ -3154,7 +3227,9 @@ function updateCouponUI() {
             summary.style.display = 'none';
             return;
         }
-        items.innerHTML = coupon.map(c => `<div class="coupon-item"><div class="coupon-item-info"><div class="match-name">${c.matchName}${blInMatch(c.matchName).map(e => ` <b class="bl-mark" title="Kara listede: ${escH(e.reason)}">⛔ ${escH(e.name)}</b>`).join('')}</div><div class="bet-name">${c.betLabel} → ${c.pickName} (@${c.odd})</div>${c.leagueName ? `<span class="league-tag">${c.leagueName}</span>` : ''}</div><button class="coupon-remove" aria-label="Kupondan çıkar" onclick="removeFromCoupon(${c.matchId}, '${c.betType}')">×</button></div>`).join('');
+        const warned = coupon.filter(c => injCouponLevel(c.matchId) >= 2);
+        const banner = warned.length ? `<div class="coupon-warn-banner">⚠️ ${warned.length} maçta yüksek sakatlık uyarısı var. Maç detayındaki 🩹 listesine bak.</div>` : '';
+        items.innerHTML = banner + coupon.map(c => `<div class="coupon-item"><div class="coupon-item-info"><div class="match-name">${c.matchName}${blInMatch(c.matchName).map(e => ` <b class="bl-mark" title="Kara listede: ${escH(e.reason)}">⛔ ${escH(e.name)}</b>`).join('')}</div><div class="bet-name">${c.betLabel} → ${c.pickName} (@${c.odd})</div>${injCouponLevel(c.matchId) >= 2 ? `<div class="coupon-warn">🩹 ${escH(window.__injWarn[c.matchId].msg)}</div>` : ''}${c.leagueName ? `<span class="league-tag">${c.leagueName}</span>` : ''}</div><button class="coupon-remove" aria-label="Kupondan çıkar" onclick="removeFromCoupon(${c.matchId}, '${c.betType}')">×</button></div>`).join('');
         summary.style.display = 'block';
         document.getElementById('totalOdd' + sfx).textContent = totalOdd.toFixed(2);
         document.getElementById('totalProb' + sfx).textContent = '%' + totalProb.toFixed(1);
@@ -3176,6 +3251,7 @@ function toggleCoupon(matchId, matchName, betType, betLabel, probability, pickNa
     const sameMatchIdx = coupon.findIndex(c => c.matchId === matchId);
     if (sameMatchIdx !== -1) coupon.splice(sameMatchIdx, 1);
     coupon.push({ matchId, matchName, betType, betLabel, pickName, probability: probability / 100, odd: realOdd, realProbability: probability / 100, leagueName, resultStatus: null });
+    const iw = window.__injWarn[matchId]; if (iw && iw.level >= 2) showToast('🩹 Sakatlık uyarısı: ' + iw.msg);
     updateCouponUI();
 }
 

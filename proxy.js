@@ -220,27 +220,90 @@ const APIFOOTBALL_KEY = process.env.APIFOOTBALL_KEY || '';
 const AF_LEAGUES = { '2021': 39, '2014': 140, '2019': 135, '2002': 78, '2015': 61, '2001': 2, '2003': 88, '2017': 94,
     'tur.1': 203, 'bel.1': 144, 'nor.1': 103, 'uefa.nations': 5, 'uefa.europa': 3, 'uefa.europa.conf': 848 };
 const AF_SEASON = parseInt(process.env.AF_SEASON) || (new Date().getMonth() >= 6 ? new Date().getFullYear() : new Date().getFullYear() - 1);
+// API-Football'un bildirdiği günlük kalan istek hakkı (rating toplama bunu korur)
+let afRemaining = null, afAt = 0;
+const readQuota = r => { const n = parseInt(r.headers && r.headers.get('x-ratelimit-requests-remaining')); if (!isNaN(n)) { afRemaining = n; afAt = Date.now(); } };
 async function fetchInjuries(code) {
     const r = await fetch(`https://v3.football.api-sports.io/injuries?league=${AF_LEAGUES[code]}&season=${AF_SEASON}`, { headers: { 'x-apisports-key': APIFOOTBALL_KEY } });
+    readQuota(r);
     if (!r.ok) throw new Error('HTTP ' + r.status);
     const data = await r.json();
     if (data.errors && Object.keys(data.errors).length) throw new Error(JSON.stringify(data.errors));   // api-sports hataları 200 ile döner
     const since = Date.now() - 36 * 3600e3;
     return (data.response || []).filter(x => x.fixture && new Date(x.fixture.date).getTime() >= since && x.team && x.player)
-        .map(x => ({ team: x.team.name, ad: String(x.player.name || '').slice(0, 40), tur: x.player.type, neden: String(x.player.reason || '').slice(0, 40), t: new Date(x.fixture.date).getTime() }));
+        .map(x => ({ id: x.player.id, team: x.team.name, ad: String(x.player.name || '').slice(0, 40), tur: x.player.type, neden: String(x.player.reason || '').slice(0, 40), t: new Date(x.fixture.date).getTime() }));
+}
+// ---------- Sakat oyuncuların rating'i (sezon ortalaması), uyarı sistemi için ----------
+// API-Football /players: oyuncu başına 1 istek. Ücretsiz planda günlük hak az olduğu için:
+//  - arka planda toplanır (maç yanıtını yavaşlatmaz), bir sonraki yenilemede maçlara eklenir
+//  - oyuncu başına 7 gün önbellek (bulunamayan/az oynayan 3 gün), her turda en fazla RATING_PER_RUN istek
+//  - API'nin bildirdiği günlük kalan hak RATING_RESERVE altına düşerse durur (sakat listesine pay kalır)
+//  - RATINGS=0 ile tamamen kapatılır
+const RATINGS_ON = process.env.RATINGS !== '0';
+const RATING_PER_RUN = parseInt(process.env.RATING_PER_RUN) || 10;
+const RATING_RESERVE = parseInt(process.env.RATING_RESERVE) || 40;
+const RATING_GAP_MS = process.env.RATING_GAP_MS !== undefined ? parseInt(process.env.RATING_GAP_MS) : 6500;   // dakikada ~9 istek
+const RATING_MIN_DK = 300;                        // ~3 maçtan az oynayanın rating'i güvenilmez, gösterilmez
+const RATING_TTL = 7 * 864e5, RATING_MISS_TTL = 3 * 864e5;
+const ratingDb = new Map();                       // oyuncuId -> { r, dk, t } | { miss: 1, t }
+let ratingRunning = false;
+async function fetchRating(id, leagueId) {
+    const r = await fetch(`https://v3.football.api-sports.io/players?id=${id}&league=${leagueId}&season=${AF_SEASON}`, { headers: { 'x-apisports-key': APIFOOTBALL_KEY } });
+    readQuota(r);
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const data = await r.json();
+    if (data.errors && Object.keys(data.errors).length) throw new Error(JSON.stringify(data.errors));
+    const sts = ((data.response && data.response[0] && data.response[0].statistics) || []).filter(x => x.games && parseFloat(x.games.rating) > 0);
+    let w = 0, sum = 0;
+    sts.forEach(x => { const dk = Number(x.games.minutes) || 0; w += dk; sum += parseFloat(x.games.rating) * dk; });   // dakikaya göre ağırlıklı
+    if (!w || w < RATING_MIN_DK) return null;
+    return { r: +(sum / w).toFixed(2), dk: w };
+}
+async function warmRatings(code, ids) {
+    if (!APIFOOTBALL_KEY || !RATINGS_ON || ratingRunning) return;
+    const now = Date.now();
+    const need = [...new Set(ids)].filter(id => { const h = ratingDb.get(id); return !h || now - h.t > (h.miss ? RATING_MISS_TTL : RATING_TTL); }).slice(0, RATING_PER_RUN);
+    if (!need.length) return;
+    ratingRunning = true;
+    let n = 0;
+    try {
+        for (const id of need) {
+            if (afRemaining != null && Date.now() - afAt < 6 * 3600e3 && afRemaining < RATING_RESERVE) { console.log(`Rating: günlük API hakkı az (${afRemaining}), bekliyor.`); break; }
+            try {
+                const x = await fetchRating(id, AF_LEAGUES[code]);
+                ratingDb.set(id, x ? { ...x, t: Date.now() } : { miss: 1, t: Date.now() });
+                n++;
+            } catch (e) {
+                console.log('Rating servisi hatası:', e.message);
+                ratingDb.set(id, { miss: 1, t: Date.now() - RATING_MISS_TTL + 3600e3 });   // 1 saat sonra yeniden dene
+                break;   // hata varken istek yakma
+            }
+            if (RATING_GAP_MS) await new Promise(r => setTimeout(r, RATING_GAP_MS));
+        }
+    } finally { ratingRunning = false; }
+    if (n) console.log(`Rating: ${n} oyuncu eklendi (${code}), API'de kalan hak: ${afRemaining == null ? '?' : afRemaining}.`);
 }
 async function attachInjuries(code, matches) {
     if (!APIFOOTBALL_KEY || !AF_LEAGUES[code]) return matches;
     let list;
     try { list = await cached('i' + code, 12 * 3600e3, () => fetchInjuries(code)); }
     catch (e) { console.log('Sakatlık servisi hatası:', e.message); return matches; }
-    return matches.map(m => {
+    const want = [];   // rating'i toplanacak oyuncular (yakın maçtakiler önce)
+    const out = matches.map(m => {
         if (!m.prediction) return m;
         const t = new Date(m.utcDate).getTime();
-        const pick = team => list.filter(x => Math.abs(x.t - t) <= 36 * 3600e3 && nameScore(team, x.team) >= 0.5).slice(0, 8).map(x => ({ ad: x.ad, tur: x.tur, neden: x.neden }));
+        const upcoming = t > Date.now() - 3 * 3600e3 && t - Date.now() < 5 * 864e5;
+        const pick = team => {
+            const arr = list.filter(x => Math.abs(x.t - t) <= 36 * 3600e3 && nameScore(team, x.team) >= 0.5);
+            if (upcoming) arr.forEach(x => { if (x.id) want.push({ id: x.id, t }); });
+            return arr.map(x => { const h = ratingDb.get(x.id), o = { ad: x.ad, tur: x.tur, neden: x.neden }; if (h && h.r) { o.rating = h.r; o.dk = h.dk; } return o; })
+                .sort((a, b) => (b.rating || 0) - (a.rating || 0)).slice(0, 8);   // rating'i yüksek (kilit) oyuncular önce
+        };
         const home = pick(m.homeTeam), away = pick(m.awayTeam);
         return home.length || away.length ? { ...m, prediction: { ...m.prediction, injuries: { home, away } } } : m;
     });
+    warmRatings(code, want.sort((a, b) => a.t - b.t).map(x => x.id)).catch(e => console.log('Rating hatası:', e.message));
+    return out;
 }
 
 // ---------- Önceki sezonların maçları (veri/*.csv, veri-indir.ps1 hazırlar) -> H2H geçmişi ----------
@@ -1434,5 +1497,6 @@ if (TELEGRAM_ENABLED && TELEGRAM_BOT_TOKEN) { setInterval(watchTick, 60e3); setT
 app.listen(PORT, () => {
     console.log(`✅ Sunucu çalışıyor: http://localhost:${PORT}`);
     if (!APIFOOTBALL_KEY) console.log('ℹ️  APIFOOTBALL_KEY yok: sakat/cezalı listesi kapalı.');
+    else console.log(RATINGS_ON ? `ℹ️  Sakat oyuncu rating'i açık (tur başına en fazla ${RATING_PER_RUN} istek, ${RATING_RESERVE} günlük hak ayrılır). Kapatmak için RATINGS=0.` : 'ℹ️  Sakat oyuncu rating\'i kapalı (RATINGS=0).');
     if (!ODDS_API_KEY) console.log('ℹ️  ODDS_API_KEY yok: "💰 Değerli" etiketi kapalı (gerçek oran gerekir).');
 });
