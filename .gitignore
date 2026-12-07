@@ -1,0 +1,7 @@
+node_modules/
+.env
+.env.txt
+veri/
+backtest-sonuc.txt
+veri-linkleri.txt
+canli-uyarilar.jsonl
