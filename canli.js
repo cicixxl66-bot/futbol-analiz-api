@@ -524,4 +524,5 @@ module.exports = function canliModul(app, opts = {}) {
         for (const k of S.skorGecmis.keys()) if (!aktif.has(k)) S.skorGecmis.delete(k);
     }, 15 * 60e3);
 };
+module.exports.ic = { S, gonder, tumMaclar, canliMi };
 module.exports._test = { S, birlestir, oranlar, statOku, son10, volatilite, kesif, abone, baglan };
