@@ -93,6 +93,11 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .vol.Yüksek{color:var(--red);background:rgba(239,90,90,.12)}
 .more{color:var(--dim);text-align:center}
 .empty{padding:40px 20px;text-align:center;color:var(--muted)}
+.zaman{display:flex;gap:4px;padding:8px 10px;border-bottom:1px solid var(--line);background:#191919;flex-wrap:wrap}
+.zaman button{padding:6px 12px;border-radius:4px;background:#2a2a2a;font-size:12px;font-weight:600;color:#cfcfcf}
+.zaman button:hover{background:#333}
+.zaman button.on{background:var(--acc);color:var(--acc-ink)}
+.zaman .bilgi{margin-left:auto;align-self:center;color:var(--dim);font-size:11px}
 
 /* ---- Detay ---- */
 .hero{background:linear-gradient(135deg,#2a2a2a,#1a1a1a 60%),#1a1a1a;padding:14px;border-bottom:1px solid var(--line);position:relative;overflow:hidden}
@@ -176,6 +181,10 @@ canvas{width:100%;display:block}
   <!-- Orta: maç listesi -->
   <section class="col">
     <div class="head"><span id="listTitle">Canlı maçlar</span><span class="sp"></span><span style="font-weight:400;color:var(--muted);text-transform:none" id="listInfo"></span></div>
+    <div class="zaman" id="zaman">
+      <button data-z="bugun">Bugün</button><button data-z="24">24 Saat</button><button data-z="72">3 Gün</button><button data-z="168">7 Gün</button><button data-z="tumu">Tümü</button>
+      <span class="bilgi">Canlı maçlar her zaman görünür</span>
+    </div>
     <div class="scroll" id="list"></div>
   </section>
 
@@ -197,7 +206,7 @@ canvas{width:100%;display:block}
 
 <script>
 const $ = s => document.querySelector(s);
-const ST = { mod: 'canli', lig: null, sec: null, q: '', ligler: [], maclar: [], uyarilar: [], filtre: 'hepsi', ses: false, bil: false, ac: new Set(['Europe', 'Turkey']) };
+const ST = { mod: 'canli', zaman: 'bugun', lig: null, sec: null, q: '', ligler: [], maclar: [], uyarilar: [], filtre: 'hepsi', ses: false, bil: false, ac: new Set(['Europe', 'Turkey']) };
 const fmt = v => v == null ? '-' : (+v).toFixed(2);
 const saat = ts => new Date(ts).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
 const gun = ts => new Date(ts).toLocaleDateString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric' });
@@ -206,6 +215,12 @@ const once = ts => { const s = Math.round((Date.now() - ts) / 1000); return s < 
 const BAYRAK = { Europe: 'AVR', Turkey: 'TR', England: 'ENG', Spain: 'ESP', Germany: 'GER', Italy: 'ITA', France: 'FRA', Portugal: 'POR', Netherlands: 'NED', Greece: 'GRE', Denmark: 'DEN', Belgium: 'BEL', Austria: 'AUT', Scotland: 'SCO', Norway: 'NOR', Poland: 'POL', Cyprus: 'CYP', 'Czech Republic': 'CZE', Slovakia: 'SVK' };
 const kod = u => BAYRAK[u] || (u || '').slice(0, 3).toUpperCase();
 
+function bitis() {
+  const z = ST.zaman, n = new Date();
+  if (z === 'tumu') return 0;
+  if (z === 'bugun') { const d = new Date(n); d.setHours(23, 59, 59, 999); return d.getTime(); }
+  return n.getTime() + (+z) * 3600e3;
+}
 async function j(u) { const r = await fetch(u); if (!r.ok) throw new Error(r.status); return r.json(); }
 
 // ---------- Saat + durum ----------
@@ -222,7 +237,7 @@ async function durum() {
 
 // ---------- Sol menü ----------
 async function ligleriYukle() {
-  try { ST.ligler = await j('/api/canli/ligler'); } catch (e) { return; }
+  try { ST.ligler = await j('/api/canli/ligler?bitis=' + bitis()); } catch (e) { return; }
   const ulkeler = {};
   for (const l of ST.ligler) (ulkeler[l.ulke] = ulkeler[l.ulke] || { ad: l.ulkeAd, ligler: [] }).ligler.push(l);
   const sira = Object.entries(ulkeler).sort((a, b) => (a[0] === 'Europe' ? -1 : b[0] === 'Europe' ? 1 : a[0] === 'Turkey' ? -1 : b[0] === 'Turkey' ? 1 : a[1].ad.localeCompare(b[1].ad, 'tr')));
@@ -248,9 +263,21 @@ $('#q').oninput = e => { ST.q = e.target.value.trim().toLocaleLowerCase('tr'); l
 function navGuncelle() { document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.mod === ST.mod)); }
 $('#nav').onclick = e => { const b = e.target.closest('button'); if (!b) return; ST.mod = b.dataset.mod; navGuncelle(); listeYukle(); };
 
+// ---------- Gün filtresi ----------
+function zamanGuncelle() { document.querySelectorAll('#zaman button').forEach(b => b.classList.toggle('on', b.dataset.z === ST.zaman)); }
+$('#zaman').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  ST.zaman = b.dataset.z; zamanGuncelle();
+  try { localStorage.setItem('canliZaman', ST.zaman); } catch (x) {}
+  if (ST.mod === 'canli') { ST.mod = 'maconu'; navGuncelle(); }
+  ligleriYukle(); listeYukle();
+};
+try { const z = localStorage.getItem('canliZaman'); if (z) ST.zaman = z; } catch (x) {}
+zamanGuncelle();
+
 // ---------- Maç listesi ----------
 async function listeYukle() {
-  const u = `/api/canli/maclar?mod=${ST.mod}${ST.lig ? '&lig=' + ST.lig : ''}`;
+  const u = `/api/canli/maclar?mod=${ST.mod}&bitis=${bitis()}${ST.lig ? '&lig=' + ST.lig : ''}`;
   try { ST.maclar = await j(u); } catch (e) { ST.maclar = []; }
   listeCiz();
 }
@@ -269,8 +296,9 @@ function listeCiz() {
   const q = ST.q;
   const list = ST.maclar.filter(m => !q || (m.ev + ' ' + m.dep + ' ' + m.lig).toLocaleLowerCase('tr').includes(q));
   $('#listTitle').textContent = ST.lig ? (ST.ligler.find(l => l.id === ST.lig)?.ad || 'Lig') : ({ canli: 'Canlı maçlar', maconu: 'Maç önü', hepsi: 'Tüm maçlar' }[ST.mod]);
-  $('#listInfo').textContent = list.length + ' maç';
-  if (!list.length) { $('#list').innerHTML = `<div class="empty">${ST.mod === 'canli' ? 'Takip edilen liglerde şu an canlı maç yok.<br><br>Maç önü sekmesinden yaklaşan maçlara bakabilirsin.' : 'Maç bulunamadı.'}</div>`; return; }
+  const zAd = { bugun: 'bugün', '24': '24 saat', '72': '3 gün', '168': '7 gün', tumu: 'tümü' }[ST.zaman];
+  $('#listInfo').textContent = list.length + ' maç' + (ST.mod !== 'canli' ? ' · ' + zAd : '');
+  if (!list.length) { $('#list').innerHTML = `<div class="empty">${ST.mod === 'canli' ? 'Takip edilen liglerde şu an canlı maç yok.<br><br>Maç önü sekmesinden yaklaşan maçlara bakabilirsin.' : 'Bu zaman aralığında maç yok.<br><br>Üstten daha geniş bir aralık seç (ör. 7 Gün).'}</div>`; return; }
   let html = `<div class="lhead"><div>MAÇ</div><div>MS1 · X · MS2</div><div>ALT/ÜST</div><div>OYNAKLIK</div><div></div></div>`;
   let grp = '';
   for (const m of list) {

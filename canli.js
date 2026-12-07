@@ -16,7 +16,7 @@ const SITE_URL   = (ENV.BETNANO_URL || 'https://www.betnano2059.direct').replace
 let   SWARM_URL  = ENV.CANLI_SWARM_URL || 'wss://eu-swarm-newm.btcoservice45.com';
 let   SITE_ID    = parseInt(ENV.CANLI_SITE_ID, 10) || 372;
 const TG_ON      = (ENV.CANLI_TELEGRAM || 'true') === 'true';
-const MAC_ONU_SAAT = parseFloat(ENV.CANLI_MAC_ONU_SAAT) || 48;      // kaç saat ilerisinin maçları
+const MAC_ONU_SAAT = parseFloat(ENV.CANLI_MAC_ONU_SAAT) || 168;     // kaç saat ilerisinin maçları (7 gün)
 const KESIF_SAAT   = parseFloat(ENV.CANLI_KESIF_SAAT) || 6;          // lig listesi kaç saatte bir yenilensin
 const BEKLEME_DK   = parseFloat(ENV.CANLI_UYARI_BEKLEME_DK) || 8;    // aynı maç + aynı uyarı tekrar süresi
 
@@ -461,6 +461,8 @@ function detay(gid) {
     return o;
 }
 
+const zamanUygun = (g, bitis) => !bitis || canliMi(g) || g.start_ts * 1000 <= bitis;
+
 // ---------- Express ----------
 module.exports = function canliModul(app, opts = {}) {
     S.sendTelegram = opts.sendTelegram;
@@ -475,13 +477,15 @@ module.exports = function canliModul(app, opts = {}) {
 
     app.get('/api/canli/ligler', (req, res) => {
         const say = {};
-        for (const { g, c } of tumMaclar()) { const s = say[c.id] = say[c.id] || { toplam: 0, canli: 0 }; s.toplam++; if (canliMi(g)) s.canli++; }
+        const bitis = +req.query.bitis || 0;
+        for (const { g, c } of tumMaclar().filter(x => zamanUygun(x.g, bitis))) { const s = say[c.id] = say[c.id] || { toplam: 0, canli: 0 }; s.toplam++; if (canliMi(g)) s.canli++; }
         res.json(S.ligler.map(l => ({ ...l, ...(say[l.id] || { toplam: 0, canli: 0 }) })));
     });
 
     app.get('/api/canli/maclar', (req, res) => {
         const lig = req.query.lig ? +req.query.lig : null, mod = req.query.mod || 'hepsi';
-        let list = tumMaclar().filter(x => !lig || x.c.id === lig).map(ozet);
+        const bitis = +req.query.bitis || 0;           // ms: maç önü maçları bu zamana kadar (0 = sınırsız)
+        let list = tumMaclar().filter(x => (!lig || x.c.id === lig) && zamanUygun(x.g, bitis)).map(ozet);
         if (mod === 'canli') list = list.filter(m => m.canli);
         if (mod === 'maconu') list = list.filter(m => !m.canli);
         list.sort((a, b) => (b.canli - a.canli) || (a.kademe - b.kademe) || (a.baslama - b.baslama));
