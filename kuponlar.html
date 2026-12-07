@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FutbolAnaliz | Hazır Kuponlar</title>
+<style>
+:root{--bg:#141414;--panel:#1d1d1d;--row:#222;--line:#2f2f2f;--text:#e9e9e9;--muted:#9a9a9a;--dim:#6d6d6d;--acc:#f6c21b;--ink:#1a1400;--green:#2fbf5a;--red:#ef5a5a}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font:13px/1.4 Roboto,"Segoe UI",Arial,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+.top{height:52px;background:#0e0e0e;display:flex;align-items:center;gap:18px;padding:0 16px;border-bottom:1px solid #000;position:sticky;top:0;z-index:5}
+.brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:17px}
+.brand .b{width:26px;height:26px;border-radius:7px;background:var(--acc);color:var(--ink);display:grid;place-items:center;font-size:12px;font-weight:800}
+.nav{display:flex;gap:4px}
+.nav a{padding:8px 16px;border-radius:6px;font-weight:600;color:#cfcfcf;text-decoration:none}
+.nav a.on{background:var(--acc);color:var(--ink)}
+.sp{flex:1}
+.pill{padding:6px 10px;border-radius:6px;background:#1c1c1c;color:#cfcfcf;font-size:12px}
+.wrap{max-width:1200px;margin:0 auto;padding:14px}
+/* Kategori sekmeleri */
+.kat{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.kat button{background:var(--panel);border-radius:8px;padding:14px;text-align:left;border:2px solid transparent}
+.kat button b{display:block;font-size:16px}
+.kat button span{display:block;color:var(--muted);font-size:12px;margin-top:4px}
+.kat button em{font-style:normal;color:var(--acc);font-weight:700;float:right;font-size:13px}
+.kat button.on{border-color:var(--acc);background:#262213}
+.aciklama{color:var(--muted);margin:12px 2px}
+.alt{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:10px 0 14px}
+.alt button{padding:8px 16px;border-radius:5px;background:#2a2a2a;font-weight:600}
+.alt button.on{background:var(--acc);color:var(--ink)}
+.alt .ay{width:1px;height:22px;background:var(--line);margin:0 6px}
+.izgara{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:12px}
+.kupon{background:var(--panel);border-radius:8px;overflow:hidden;display:flex;flex-direction:column}
+.kh{display:flex;align-items:center;gap:8px;padding:10px 14px;background:#191919;border-bottom:1px solid var(--line)}
+.kh b{font-size:13px}
+.kh .o{margin-left:auto;color:var(--acc);font-size:18px;font-weight:800}
+.mac{padding:10px 14px;border-bottom:1px solid #191919}
+.mac .t{display:flex;justify-content:space-between;gap:8px}
+.mac .t b{font-size:14px}
+.mac .t span{color:var(--acc);font-weight:700}
+.mac small{display:block;color:var(--dim);margin-top:2px}
+.mac .sira{color:var(--muted);font-weight:400;font-size:11px}
+.legs{margin-top:6px}
+.legs div{display:flex;align-items:center;gap:8px;margin:3px 0;color:#d6d6d6}
+.legs div::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--green);flex:none}
+.legs div i{margin-left:auto;color:var(--dim);font-style:normal;font-size:11px}
+.not{color:var(--muted);font-size:11px;margin-top:4px}
+.kf{margin-top:auto;display:flex;align-items:center;gap:12px;padding:10px 14px;background:#191919}
+.kf .k{color:var(--muted);font-size:11px}
+.kf .k b{display:block;color:var(--text);font-size:15px}
+.kf .k b.o{color:var(--acc)}
+.kf .bt{margin-left:auto;display:flex;gap:6px}
+.kf .bt button{background:#2c2c2c;padding:7px 10px;border-radius:5px;font-size:12px}
+.kf .bt button.tg{background:var(--acc);color:var(--ink);font-weight:700}
+.bos{background:var(--panel);border-radius:8px;padding:40px;text-align:center;color:var(--muted)}
+.warn{margin-top:18px;padding:12px 14px;border-radius:6px;background:rgba(246,194,27,.07);border:1px solid rgba(246,194,27,.25);color:#e8d9a8;font-size:12px}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#2a2a2a;padding:10px 16px;border-radius:6px;border-left:4px solid var(--green);z-index:9}
+@media(max-width:900px){.kat{grid-template-columns:repeat(2,1fr)}.izgara{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="b">FA</span>FutbolAnaliz</div>
+  <nav class="nav"><a href="/">Ana Sayfa</a><a href="/canli">Canlı</a><a href="/kupon" class="on">🎯 Hazır Kuponlar</a></nav>
+  <div class="sp"></div><span class="pill" id="durum">Yükleniyor…</span>
+</header>
+<div class="wrap">
+  <div class="kat" id="kat"></div>
+  <div class="aciklama" id="aciklama"></div>
+  <div class="alt">
+    <button data-tur="tekli">Tek Maçlık</button><button data-tur="ikili">2 Maçlık</button><button data-tur="uclu">3 Maçlık</button>
+    <span class="ay"></span>
+    <button data-z="bugun">Bugün</button><button data-z="24">24 Saat</button><button data-z="72">3 Gün</button>
+  </div>
+  <div class="izgara" id="liste"></div>
+  <div class="warn">Kuponlar bu sezonun maç verisinden (gol, isabetli şut, kart, korner, puan durumu) hesaplanır; bahis oranı kullanılmaz. “Adil oran” = 1 ÷ tutma olasılığı: sitedeki oran bundan yüksekse lehine. Olasılık garanti değildir; kupondaki maç arttıkça hızla düşer.</div>
+</div>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const yuz = p => '%' + Math.round(p * 100);
+const saat = ts => new Date(ts).toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+const ST = { kat: 'karma', tur: 'tekli', z: 'bugun', veri: null };
+try { Object.assign(ST, JSON.parse(localStorage.getItem('kuponlarST') || '{}'), { veri: null }); } catch (e) {}
+const kaydet = () => { try { localStorage.setItem('kuponlarST', JSON.stringify({ kat: ST.kat, tur: ST.tur, z: ST.z })); } catch (e) {} };
+function bitis() { if (ST.z === 'bugun') { const d = new Date(); d.setHours(23, 59, 59, 999); return d.getTime(); } return Date.now() + (+ST.z) * 3600e3; }
+const SIRA = ['karma', 'ilk3', 'orta', 'galip', 'ust25'];
+async function yukle() {
+  $('#durum').textContent = 'Hesaplanıyor…';
+  try { ST.veri = await (await fetch('/api/kuponlar?bitis=' + bitis())).json(); } catch (e) { ST.veri = null; }
+  ciz();
+}
+function ciz() {
+  document.querySelectorAll('.alt button[data-tur]').forEach(b => b.classList.toggle('on', b.dataset.tur === ST.tur));
+  document.querySelectorAll('.alt button[data-z]').forEach(b => b.classList.toggle('on', b.dataset.z === ST.z));
+  const v = ST.veri;
+  if (!v || !v.kategoriler) { $('#durum').textContent = 'Sunucuya ulaşılamadı'; $('#liste').innerHTML = '<div class="bos">Kuponlar alınamadı. Sayfayı yenile.</div>'; return; }
+  $('#durum').textContent = `${v.uygunMac} maç analiz edildi`;
+  const K = v.kategoriler;
+  $('#kat').innerHTML = SIRA.map(k => `<button data-k="${k}" class="${k === ST.kat ? 'on' : ''}"><em>${K[k].macSayisi}</em><b>${esc(K[k].ad)}</b><span>${K[k].tekli.length} tekli · ${K[k].ikili.length} ikili · ${K[k].uclu.length} üçlü</span></button>`).join('');
+  const c = K[ST.kat];
+  $('#aciklama').textContent = c.aciklama;
+  const list = c[ST.tur] || [];
+  if (!list.length) { $('#liste').innerHTML = `<div class="bos">${v.uygunMac ? 'Bu kategoride bu aralıkta yeterli maç yok. 3 Gün’ü ya da başka bir kategoriyi dene.' : 'Bu aralıkta veri olan ligde maç yok.'}</div>`; return; }
+  $('#liste').innerHTML = list.map((kp, i) => `<div class="kupon">
+    <div class="kh"><b>${esc(c.ad)} · ${{ tekli: 'Tek maç', ikili: '2 maç', uclu: '3 maç' }[ST.tur]} #${i + 1}</b><span class="o">${kp.adilOran.toFixed(2)}</span></div>
+    ${kp.maclar.map(m => `<div class="mac"><div class="t"><b>${esc(m.ev)} <span class="sira">${m.evSira ? m.evSira + '.' : ''}</span> - ${esc(m.dep)} <span class="sira">${m.depSira ? m.depSira + '.' : ''}</span></b><span>${m.adilOran.toFixed(2)}</span></div>
+      <small>${esc(m.lig)} · ${saat(m.baslama)} · tutma ${yuz(m.olasilik)}</small>
+      <div class="legs">${m.bacaklar.map(b => `<div>${esc(b.ad)}<i>${yuz(b.olasilik)}</i></div>`).join('')}</div>${m.not ? `<div class="not">${esc(m.not)}</div>` : ''}</div>`).join('')}
+    <div class="kf"><div class="k">Adil oran<b class="o">${kp.adilOran.toFixed(2)}</b></div><div class="k">Tutma<b>${yuz(kp.olasilik)}</b></div>
+      <div class="bt"><button data-i="${i}" data-a="png">🖼 Resim</button><button data-i="${i}" data-a="tg" class="tg">Telegram</button></div></div></div>`).join('');
+}
+function toast(t, hata) { const d = document.createElement('div'); d.className = 'toast'; if (hata) d.style.borderLeftColor = 'var(--red)'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2500); }
+$('#kat').onclick = e => { const b = e.target.closest('button'); if (!b) return; ST.kat = b.dataset.k; kaydet(); ciz(); };
+document.querySelector('.alt').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.tur) { ST.tur = b.dataset.tur; kaydet(); ciz(); } else { ST.z = b.dataset.z; kaydet(); yukle(); } };
+$('#liste').onclick = async e => {
+  const b = e.target.closest('button[data-a]'); if (!b) return;
+  const c = ST.veri.kategoriler[ST.kat], kp = c[ST.tur][+b.dataset.i];
+  const body = JSON.stringify({ kupon: kp, baslik: c.ad + ' Kuponu' });
+  if (b.dataset.a === 'png') {
+    const r = await fetch('/api/kupon-resim', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body });
+    if (!r.ok) return toast('Resim oluşturulamadı', true);
+    const a = document.createElement('a'); a.href = URL.createObjectURL(await r.blob()); a.download = `kupon-${ST.kat}-${Date.now()}.png`; a.click();
+  } else {
+    b.disabled = true; const r = await fetch('/api/kupon-telegram', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body }); b.disabled = false;
+    const j = await r.json().catch(() => ({})); r.ok ? toast('Telegram’a gönderildi') : toast(j.hata || 'Gönderilemedi', true);
+  }
+};
+yukle();
+</script>
+</body>
+</html>

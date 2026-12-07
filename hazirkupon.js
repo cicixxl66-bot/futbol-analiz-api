@@ -37,7 +37,7 @@ function negbin(mu, phi, n = 40) {
 const ust = (d, c) => d.reduce((s, p, k) => s + (k > c ? p : 0), 0);
 
 // ---------- Bacak kataloğu ----------
-function bacaklar(mm) {
+function bacaklar(mm, minP = AYAR.minBacak) {
     const { m, ev, dep } = mm, P = izgara(m), out = [];
     const gol = (ad, grup, f) => { const mk = maske(f); let p = 0; for (let i = 0; i < N; i++) if (mk[i]) p += P[i]; out.push({ ad, grup, tur: 'gol', mk, p }); };
     const T_ = (h1, a1, h2, a2) => h1 + a1 + h2 + a2, IY = (h1, a1) => h1 + a1, Y2 = (h1, a1, h2, a2) => h2 + a2;
@@ -49,21 +49,45 @@ function bacaklar(mm) {
         gol(`${ev} ${c} Üst`, 'evg', (...x) => EV(...x) > c); gol(`${ev} ${c} Alt`, 'evg', (...x) => EV(...x) < c);
         gol(`${dep} ${c} Üst`, 'depg', (...x) => DP(...x) > c); gol(`${dep} ${c} Alt`, 'depg', (...x) => DP(...x) < c);
     }
+    gol(`MS 1 (${ev})`, 'ms1x2', (...x) => EV(...x) > DP(...x)); gol(`MS 2 (${dep})`, 'ms1x2', (...x) => EV(...x) < DP(...x)); gol('MS Beraberlik', 'ms1x2', (...x) => EV(...x) === DP(...x));
     gol('KG Var', 'kg', (...x) => EV(...x) > 0 && DP(...x) > 0); gol('KG Yok', 'kg', (...x) => !(EV(...x) > 0 && DP(...x) > 0));
     gol('İY KG Yok', 'iykg', (h1, a1) => !(h1 > 0 && a1 > 0));
     gol('Çifte Şans 1X', 'cs', (...x) => EV(...x) >= DP(...x)); gol('Çifte Şans X2', 'cs', (...x) => EV(...x) <= DP(...x)); gol('Çifte Şans 12', 'cs', (...x) => EV(...x) !== DP(...x));
     const kart = negbin(m.ye + m.yd, m.phiY), korner = negbin(m.ce + m.cd, m.phiC);
     for (const c of [2.5, 3.5, 4.5, 5.5, 6.5]) { out.push({ ad: `Sarı Kart ${c} Üst`, grup: 'kart', tur: 'bag', p: ust(kart, c) }, { ad: `Sarı Kart ${c} Alt`, grup: 'kart', tur: 'bag', p: 1 - ust(kart, c) }); }
     for (const c of [6.5, 7.5, 8.5, 9.5, 10.5, 11.5, 12.5]) { out.push({ ad: `Korner ${c} Üst`, grup: 'korner', tur: 'bag', p: ust(korner, c) }, { ad: `Korner ${c} Alt`, grup: 'korner', tur: 'bag', p: 1 - ust(korner, c) }); }
-    return { P, legs: out.filter(l => l.p >= AYAR.minBacak && l.p < 0.985) };
+    return { P, legs: out.filter(l => l.p >= minP && l.p < 0.985), hepsi: out };
 }
 function kombinP(P, legs) {
     const g = legs.filter(l => l.tur === 'gol'); let pg = 1;
     if (g.length) { pg = 0; for (let i = 0; i < N; i++) { let ok = true; for (const l of g) if (!l.mk[i]) { ok = false; break; } if (ok) pg += P[i]; } }
     return legs.filter(l => l.tur !== 'gol').reduce((p, l) => p * l.p, pg);
 }
+// Genel kombin arayıcı: izin verilen bacaklardan, olasılığı minKombin'i geçenler içinde adil oranı en yüksek olan
+function kombinAra(mm, { gerekli = null, filtre = () => true, minBacak = AYAR.minBacak, minKombin = AYAR.minKombin, bacakMin = AYAR.bacakMin, bacakMax = AYAR.bacakMax, hazir = null } = {}) {
+    const B = hazir || bacaklar(mm, Math.min(minBacak, 0.5));
+    const P = B.P, L = B.hepsi.filter(l => l.p >= minBacak && l.p < 0.985 && filtre(l)).sort((a, b) => b.p - a.p).slice(0, 22);
+    let en = null;
+    const dene = sec => {
+        if (new Set(sec.map(l => l.grup)).size !== sec.length) return;
+        if (gerekli && !sec.some(gerekli)) return;
+        const p = sec.length === 1 ? sec[0].p : kombinP(P, sec); if (p < minKombin) return;
+        if (sec.length > 1) for (let i = 0; i < sec.length; i++) if (kombinP(P, sec.filter((x, j) => j !== i)) - p < AYAR.gereksiz) return;
+        const skor = (1 / p) * (1 + 0.02 * sec.length);
+        if (!en || skor > en.skor) en = { sec, p, skor };
+    };
+    for (let i = 0; i < L.length; i++) {
+        if (bacakMin <= 1) dene([L[i]]);
+        if (bacakMax >= 2) for (let j = i + 1; j < L.length; j++) {
+            dene([L[i], L[j]]);
+            if (bacakMax >= 3) for (let k = j + 1; k < L.length; k++) dene([L[i], L[j], L[k]]);
+        }
+    }
+    return en && { bacaklar: en.sec.map(l => ({ ad: l.ad, olasilik: l.p })), olasilik: en.p, adilOran: 1 / en.p };
+}
 // Bir maç için en iyi kombin: olasılık eşiğini geçenler içinde adil oranı en yüksek olan
-function enIyiKombin(mm) {
+function enIyiKombin(mm) { return kombinAra(mm); }
+function enIyiKombinEski(mm) {
     const { P, legs } = bacaklar(mm);
     const L = legs.sort((a, b) => b.p - a.p).slice(0, 22);
     let en = null;
@@ -118,7 +142,9 @@ async function kuponKur({ macSayisi = 3, bitis } = {}) {
         const mm = T.macModeli({ ligId: c.id, ligAd: c.name, ev: g.team1_name, dep: g.team2_name, zaman: bas });
         if (!mm || mm.ortEv.mac < 6 || mm.ortDep.mac < 6) continue;           // bu sezon en az 6 maç verisi
         const k = enIyiKombin(mm); if (!k) continue;
-        adaylar.push({ id: g.id, ev: g.team1_name.trim(), dep: g.team2_name.trim(), lig: mm.lig, baslama: bas, mm, k });
+        const evAd = g.team1_name.trim(), depAd = g.team2_name.trim();
+        k.bacaklar = k.bacaklar.map(b => ({ ...b, ad: b.ad.split(mm.ev).join(evAd).split(mm.dep).join(depAd) }));
+        adaylar.push({ id: g.id, ev: evAd, dep: depAd, lig: mm.lig, baslama: bas, mm, k });
     }
     adaylar.sort((x, y) => y.k.olasilik - x.k.olasilik);
     const sec = adaylar.slice(0, macSayisi).sort((x, y) => x.baslama - y.baslama);
@@ -167,7 +193,7 @@ function resimCiz(kupon) {
     x.fillStyle = '#ffffff'; x.font = '40px InterBold'; x.fillText('FutbolAnaliz', PAD + 84, 84);
     x.fillStyle = MUTED; x.font = '24px Inter';
     const gun = new Date(kupon.tarih).toLocaleDateString('tr-TR', { day: '2-digit', month: 'long', year: 'numeric', weekday: 'long', timeZone: 'Europe/Istanbul' });
-    x.fillText(`Hazır Kupon · ${gun}`, PAD + 84, 116);
+    x.fillText(`${kupon.baslik || 'Hazır Kupon'} · ${gun}`, PAD + 84, 116);
     x.fillStyle = ACC; x.font = '26px InterSemi'; x.textAlign = 'right'; x.fillText(`${kupon.macSayisi} MAÇ`, W - PAD, 84); x.textAlign = 'left';
     let y = 170;
     kupon.maclar.forEach((m, i) => {
@@ -211,7 +237,7 @@ async function telegramaGonder(png, kupon) {
     const satir = kupon.maclar.map(m => `⚽ <b>${m.ev} - ${m.dep}</b>\n   ${m.k.bacaklar.map(b => b.ad).join(' + ')}  (%${Math.round(m.k.olasilik * 100)})`).join('\n');
     const fd = new FormData();
     fd.append('chat_id', chat);
-    fd.append('caption', `🎯 <b>Hazır Kupon</b> · ${kupon.macSayisi} maç\n${satir}\n\nToplam adil oran <b>${kupon.adilOran.toFixed(2)}</b> · tutma %${Math.round(kupon.olasilik * 100)}`.slice(0, 1024));
+    fd.append('caption', `🎯 <b>${kupon.baslik || 'Hazır Kupon'}</b> · ${kupon.macSayisi} maç\n${satir}\n\nToplam adil oran <b>${kupon.adilOran.toFixed(2)}</b> · tutma %${Math.round(kupon.olasilik * 100)}`.slice(0, 1024));
     fd.append('parse_mode', 'HTML');
     fd.append('photo', new Blob([png], { type: 'image/png' }), 'kupon.png');
     const r = await fetch(`https://api.telegram.org/bot${tok}/sendPhoto`, { method: 'POST', body: fd });
@@ -219,9 +245,104 @@ async function telegramaGonder(png, kupon) {
     return true;
 }
 
+// ---------- Puan durumu (bu sezon, veriden) ----------
+function puanDurumu(kod) {
+    const rows = (T._test.D.maclar[kod] || []), t = {};
+    const ek = (ad) => (t[ad] = t[ad] || { ad, o: 0, p: 0, av: 0 });
+    for (const r of rows) {
+        const h = ek(r.h), a = ek(r.a); h.o++; a.o++; h.av += r.fh - r.fa; a.av += r.fa - r.fh;
+        if (r.fh > r.fa) h.p += 3; else if (r.fh < r.fa) a.p += 3; else { h.p++; a.p++; }
+    }
+    const sira = Object.values(t).sort((x, y) => y.p - x.p || y.av - x.av);
+    sira.forEach((x, i) => x.sira = i + 1);
+    return { n: sira.length, takim: Object.fromEntries(sira.map(x => [x.ad, x])) };
+}
+
+// ---------- Kategoriler ----------
+const KATEGORI = {
+    ilk3:  { ad: 'İlk 3', aciklama: 'Ligin ilk 3 takımının maçları; o takımın lehine bahisler.' },
+    orta:  { ad: 'Orta Sıra', aciklama: 'İki takımın da puan tablosunun ortasında olduğu maçlar; tek maç kombinleri.' },
+    galip: { ad: 'Galipler', aciklama: 'Maç sonucu tahmini en net olan maçlar.' },
+    ust25: { ad: '2.5 Üst', aciklama: '2.5 üst olasılığı en yüksek maçlar.' },
+    karma: { ad: 'Karma', aciklama: 'Bütün maçlardan en sağlam tek maç kombinleri (gol, yarı, kart, korner).' },
+};
+let KCACHE = { k: '', t: 0, v: null };
+async function kategoriler(bitis) {
+    const anahtar = String(bitis);
+    if (KCACHE.k === anahtar && Date.now() - KCACHE.t < 10 * 60e3) return KCACHE.v;
+    const IC = require('./canli').ic, simdi = Date.now(), pdCache = {};
+    const secim = { ilk3: [], orta: [], galip: [], ust25: [], karma: [] };
+    let uygun = 0;
+    for (const { g, c } of IC.tumMaclar()) {
+        const bas = g.start_ts * 1000;
+        if (IC.canliMi(g) || bas < simdi + 10 * 60e3 || (bitis && bas > bitis)) continue;
+        const mm = T.macModeli({ ligId: c.id, ligAd: c.name, ev: g.team1_name, dep: g.team2_name, zaman: bas });
+        if (!mm || mm.ortEv.mac < 6 || mm.ortDep.mac < 6) continue;
+        uygun++;
+        const pd = pdCache[mm.kod] = pdCache[mm.kod] || puanDurumu(mm.kod);
+        const se = pd.takim[mm.ev]?.sira, sd = pd.takim[mm.dep]?.sira;
+        const temel = { id: g.id, ev: g.team1_name.trim(), dep: g.team2_name.trim(), evSira: se, depSira: sd, ligTakim: pd.n, lig: mm.lig, baslama: bas };
+        const B = bacaklar(mm, 0.45);
+        const adDuzelt = a => a.split(mm.ev).join(temel.ev).split(mm.dep).join(temel.dep);
+        const ek = (kat, k, not) => { if (k) secim[kat].push({ ...temel, ...k, bacaklar: k.bacaklar.map(b => ({ ...b, ad: adDuzelt(b.ad) })), not: not && adDuzelt(not) }); };
+        // Karma + Orta sıra: tek maç kombinleri
+        const karma = kombinAra(mm, { hazir: B });
+        ek('karma', karma);
+        const ortaMi = r => r && r > Math.round(pd.n * 0.3) && r <= Math.round(pd.n * 0.7);
+        if (ortaMi(se) && ortaMi(sd)) ek('orta', karma);
+        // İlk 3: ilk 3'teki takımın lehine
+        const ust = [se <= 3 ? { ad: mm.ev, ms: `MS 1 (${mm.ev})`, cs: 'Çifte Şans 1X', yer: 'ev' } : null, sd <= 3 ? { ad: mm.dep, ms: `MS 2 (${mm.dep})`, cs: 'Çifte Şans X2', yer: 'dep' } : null].filter(Boolean);
+        for (const u of ust) {
+            const lehine = l => l.ad === u.ms || l.ad === u.cs || l.ad.startsWith(u.ad + ' ') && /Üst/.test(l.ad);
+            const k = kombinAra(mm, { hazir: B, minBacak: 0.55, minKombin: 0.55, bacakMin: 1, bacakMax: 2, gerekli: lehine,
+                filtre: l => l.ad === u.ms || l.ad === u.cs || l.ad.startsWith(u.ad + ' ') && /Üst/.test(l.ad) || /^Maç (1\.5|2\.5) Üst$/.test(l.ad) });
+            ek('ilk3', k, `${u.ad} ligde ${u.yer === 'ev' ? se : sd}. sırada`);
+        }
+        // Galip: maç sonucu
+        const ms = B.hepsi.filter(l => l.grup === 'ms1x2' && !/Beraberlik/.test(l.ad)).sort((a, b) => b.p - a.p)[0];
+        if (ms && ms.p >= 0.5) ek('galip', { bacaklar: [{ ad: ms.ad, olasilik: ms.p }], olasilik: ms.p, adilOran: 1 / ms.p });
+        // 2.5 Üst
+        const u25 = B.hepsi.find(l => l.ad === 'Maç 2.5 Üst');
+        if (u25 && u25.p >= 0.55) ek('ust25', { bacaklar: [{ ad: 'Maç 2.5 Üst', olasilik: u25.p }], olasilik: u25.p, adilOran: 1 / u25.p });
+    }
+    const kupon = (maclar) => { const p = maclar.reduce((t, m) => t * m.olasilik, 1); return { maclar, olasilik: p, adilOran: 1 / p }; };
+    const out = {};
+    for (const [k, list] of Object.entries(secim)) {
+        // aynı maç bir kategoride bir kez
+        const tek = []; const gor = new Set();
+        for (const m of list.sort((a, b) => b.olasilik - a.olasilik)) { if (gor.has(m.id)) continue; gor.add(m.id); tek.push(m); }
+        const grup = (n, adet) => { const r = []; for (let i = 0; i + n <= tek.length && r.length < adet; i += n) r.push(kupon(tek.slice(i, i + n).sort((a, b) => a.baslama - b.baslama))); return r; };
+        out[k] = { ...KATEGORI[k], macSayisi: tek.length, tekli: tek.slice(0, 10).map(m => kupon([m])), ikili: grup(2, 4), uclu: grup(3, 3) };
+    }
+    const v = { tarih: new Date().toISOString(), uygunMac: uygun, kategoriler: out };
+    KCACHE = { k: anahtar, t: Date.now(), v };
+    return v;
+}
+// Arayüzden gelen bir kuponu resme çevirmek için biçim dönüştürme
+function resimIcin(kupon, baslik) {
+    return {
+        tarih: new Date().toISOString(), baslik, macSayisi: kupon.maclar.length, olasilik: kupon.olasilik, adilOran: kupon.adilOran,
+        maclar: kupon.maclar.map(m => ({ ev: m.ev, dep: m.dep, lig: m.lig, baslama: m.baslama, yorum: m.not || '', k: { bacaklar: m.bacaklar, olasilik: m.olasilik, adilOran: m.adilOran } })),
+    };
+}
+
 // ---------- Express ----------
 module.exports = function hazirKuponModul(app) {
-    let son = null;
+    let son = null, sonTg = 0;
+    app.get('/kupon', (req, res) => res.sendFile(path.join(__dirname, 'kuponlar.html')));
+    app.get('/api/kuponlar', async (req, res) => { try { res.json(await kategoriler(+req.query.bitis || 0)); } catch (e) { res.status(500).json({ hata: e.message }); } });
+    app.post('/api/kupon-resim', (req, res) => {
+        try { const k = req.body?.kupon; if (!k?.maclar?.length) return res.status(400).json({ hata: 'Kupon yok' }); res.type('png').send(resimCiz(resimIcin(k, String(req.body.baslik || 'Hazır Kupon').slice(0, 40)))); }
+        catch (e) { res.status(500).json({ hata: e.message }); }
+    });
+    app.post('/api/kupon-telegram', async (req, res) => {
+        try {
+            if (Date.now() - sonTg < 20e3) return res.status(429).json({ hata: '20 saniyede bir gönderilebilir' });
+            const k = req.body?.kupon; if (!k?.maclar?.length) return res.status(400).json({ hata: 'Kupon yok' });
+            const r = resimIcin(k, String(req.body.baslik || 'Hazır Kupon').slice(0, 40));
+            sonTg = Date.now(); await telegramaGonder(resimCiz(r), r); res.json({ ok: true });
+        } catch (e) { res.status(500).json({ hata: e.message }); }
+    });
     const al = async (q) => { const n = Math.min(6, Math.max(2, +q.mac || 3)); const k = await kuponKur({ macSayisi: n, bitis: +q.bitis || 0 }); son = k; return k; };
     app.get('/api/hazir-kupon', async (req, res) => { try { res.json(await al(req.query)); } catch (e) { res.status(500).json({ hata: e.message }); } });
     app.get('/api/hazir-kupon.png', async (req, res) => {
@@ -233,4 +354,4 @@ module.exports = function hazirKuponModul(app) {
         catch (e) { res.status(500).json({ hata: e.message }); }
     });
 };
-module.exports._test = { kuponKur, enIyiKombin, bacaklar, kombinP, resimCiz, kuralYorum, AYAR };
+module.exports._test = { kategoriler, puanDurumu, kombinAra, resimIcin, kuponKur, enIyiKombin, bacaklar, kombinP, resimCiz, kuralYorum, AYAR };

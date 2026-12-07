@@ -346,7 +346,7 @@ async function kuponlar(bitis) {
 // ---------- Express ----------
 module.exports = function kuponModul(app) {
     IC = require('./canli').ic;
-    app.get('/kupon', (req, res) => res.sendFile(path.join(__dirname, 'kupon.html')));
+    app.get('/kupon-bb', (req, res) => res.sendFile(path.join(__dirname, 'kupon.html')));
     app.get('/api/kupon', async (req, res) => {
         const bitis = +req.query.bitis || 0;
         if (!K.calisiyor && Date.now() - K.son > YENILE_DK * 60e3) tara();
