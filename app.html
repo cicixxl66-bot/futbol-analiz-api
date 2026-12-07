@@ -223,7 +223,7 @@ html.gomulu .ust,html.gomulu .dip,html.gomulu .altmenu{display:none!important}ht
   </div>
   <nav class="yol" id="yol" aria-label="Konum"></nav>
   <div class="bos"></div>
-  <a class="lnk canli" href="/canli" id="canliLnk">Canlı</a>
+  <a class="lnk canli" href="https://canli-bot.onrender.com/canli" target="_blank" rel="noopener" id="canliLnk">Canlı bot</a>
   <a class="lnk" href="#/kupon/karma">Kuponlar</a>
   <a class="lnk" href="#/maclar">Maçlar</a>
   <a class="lnk" href="/">Lig analizleri</a>
@@ -233,12 +233,12 @@ html.gomulu .ust,html.gomulu .dip,html.gomulu .altmenu{display:none!important}ht
   <a href="#/" data-r="ana"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/></svg>Ana sayfa</a>
   <a href="#/kupon/karma" data-r="kupon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 6h16v4a2 2 0 000 4v4H4v-4a2 2 0 000-4z"/><path d="M14 6v12" stroke-dasharray="2 2"/></svg>Kuponlar</a>
   <a href="#/maclar" data-r="maclar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7l4 3-1.5 5h-5L8 10z"/></svg>Maçlar</a>
-  <a href="/canli" data-r="canli"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M6.3 6.3a8 8 0 000 11.4M17.7 6.3a8 8 0 010 11.4"/></svg>Canlı</a>
+  <a href="https://canli-bot.onrender.com/canli" target="_blank" rel="noopener" data-r="canli"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M6.3 6.3a8 8 0 000 11.4M17.7 6.3a8 8 0 010 11.4"/></svg>Canlı</a>
   <a href="/" data-r="analiz"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Analiz</a>
 </nav>
 <footer class="dip"><div class="kap">
   <span>Tahminler bu sezonun maç verisinden hesaplanır; bahis oranı kullanılmaz. Garanti değildir.</span>
-  <a href="/canli">Canlı panel</a><a href="/">Lig analizleri</a><a href="/kupon-bb">Site oranlı kuponlar</a>
+  <a href="https://canli-bot.onrender.com/canli" target="_blank" rel="noopener">Canlı bot</a><a href="/">Lig analizleri</a>
 </div></footer>
 
 <script>
@@ -278,7 +278,7 @@ async function anaSayfa() {
   const app = $('#app');
   app.innerHTML = `<section class="sahne">${SAHA}<div class="kap" id="hero"><div class="iskelet" style="height:300px;opacity:.4"></div></div></section>
     <div class="kap">
-      <section class="bolum" id="canliB" hidden><div class="bas"><h2>Şu an oynananlar</h2><p><a href="/canli" style="color:var(--isik);font-weight:600">Canlı panele git</a></p></div><div class="serit" id="serit"></div></section>
+      <section class="bolum" id="canliB" hidden><div class="bas"><h2>Şu an oynananlar</h2><p><a href="https://canli-bot.onrender.com/canli" target="_blank" rel="noopener" style="color:var(--isik);font-weight:600">Canlı bota git</a></p></div><div class="serit" id="serit"></div></section>
       <section class="bolum"><div class="bas"><div><h2>Hazır kuponlar</h2><p>Bu sezonun verisinden kurulan kuponlar; bir türe girip tek, 2 ya da 3 maçlık kuponları gör.</p></div>${zamanSeg()}</div><div class="kats" id="kats">${'<div class="iskelet"></div>'.repeat(5)}</div></section>
       <section class="bolum"><div class="bas"><div><h2>Maçlar</h2><p>Bir maça tıkla: gol, ilk yarı, ikinci yarı, kart ve korner tahmini.</p></div></div><div id="maclar"><div class="iskelet"></div></div></section>
     </div>`;
@@ -314,7 +314,7 @@ async function anaSayfa() {
   const canli = (mac || []).filter(m => m.canli);
   if (canli.length) {
     $('#canliB').hidden = false;
-    $('#serit').innerHTML = canli.slice(0, 14).map(m => `<a class="cm" href="/canli"><span class="dk">${m.dakika}'</span>${arma(m.ev, m.ligKod)}<span class="ad">${esc(m.ev)}</span><span class="sk">${esc(m.skor)}</span><span class="ad">${esc(m.dep)}</span>${arma(m.dep, m.ligKod)}</a>`).join('');
+    $('#serit').innerHTML = canli.slice(0, 14).map(m => `<a class="cm" href="https://canli-bot.onrender.com/canli" target="_blank" rel="noopener"><span class="dk">${m.dakika}'</span>${arma(m.ev, m.ligKod)}<span class="ad">${esc(m.ev)}</span><span class="sk">${esc(m.skor)}</span><span class="ad">${esc(m.dep)}</span>${arma(m.dep, m.ligKod)}</a>`).join('');
     $('#canliLnk').innerHTML = `<span class="nokta"></span>Canlı ${canli.length}`;
   }
   // Maçlar
