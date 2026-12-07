@@ -1498,6 +1498,8 @@ if (TELEGRAM_ENABLED && TELEGRAM_BOT_TOKEN) { setInterval(watchTick, 60e3); setT
 try { require('./canli')(app, { sendTelegram, telegramAcik: TELEGRAM_ENABLED && !!TELEGRAM_BOT_TOKEN }); } catch (e) { console.log('❌ Canlı modül yüklenemedi:', e.message); }
 // Hazır kupon motoru (Bet Builder) → http://localhost:3000/kupon
 try { require('./kupon')(app); } catch (e) { console.log('❌ Kupon modülü yüklenemedi:', e.message); }
+// Veri tabanlı maç tahmini (gol, İY/2Y gol, sarı kart, korner) — oran kullanmaz
+try { require('./tahmin')(app); } catch (e) { console.log('❌ Tahmin modülü yüklenemedi:', e.message); }
 
 app.listen(PORT, () => {
     console.log(`✅ Sunucu çalışıyor: http://localhost:${PORT}`);

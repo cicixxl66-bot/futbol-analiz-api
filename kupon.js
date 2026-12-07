@@ -349,6 +349,7 @@ module.exports = function kuponModul(app) {
     app.get('/kupon', (req, res) => res.sendFile(path.join(__dirname, 'kupon.html')));
     app.get('/api/kupon', async (req, res) => {
         const bitis = +req.query.bitis || 0;
+        if (!K.calisiyor && Date.now() - K.son > YENILE_DK * 60e3) tara();
         try {
             const k = await kuponlar(bitis);
             const maclar = [...K.maclar.values()].filter(m => m.baslama > Date.now() && (!bitis || m.baslama <= bitis))
@@ -358,7 +359,6 @@ module.exports = function kuponModul(app) {
         } catch (e) { res.status(500).json({ hata: e.message }); }
     });
     app.post('/api/kupon/yenile', (req, res) => { for (const m of K.maclar.values()) m.zaman = 0; tara(); res.json({ ok: true }); });
-    setTimeout(tara, 20e3);
-    setInterval(tara, 5 * 60e3);
+    // Arka planda sürekli taramaz; kupon sayfası açıldığında (15 dk'da bir) tarar.
 };
 module.exports._test = { modelKur, bacaklar, adaylar, kombinP, kosul, marjsiz, hucreler, maske, olas, macAnaliz, K };

@@ -146,6 +146,20 @@ canvas{width:100%;display:block}
 @keyframes in{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
 .warn{margin:8px;padding:9px 10px;border-radius:6px;background:rgba(246,194,27,.08);border:1px solid rgba(246,194,27,.25);color:#e8d9a8;font-size:12px}
 
+.th{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-top:6px}
+.th div{background:var(--panel2);border-radius:4px;padding:6px 2px;text-align:center;font-size:11px;color:var(--muted)}
+.th div b{display:block;font-size:14px;color:var(--text);margin-top:2px}
+.th div.hi b{color:var(--green)}.th div.lo b{color:var(--dim)}
+.big3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.big3 div{background:var(--panel2);border-radius:5px;padding:8px;text-align:center;font-size:11px;color:var(--muted)}
+.big3 div b{display:block;font-size:18px;color:var(--acc);margin-top:2px}
+.chipz{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px}
+.chipz span{background:var(--panel2);border-radius:4px;padding:4px 7px;font-size:12px}
+.chipz span b{color:var(--acc)}
+.tlbl{font-size:11px;color:var(--muted);margin-top:8px}
+.f5{display:flex;gap:3px;margin-top:4px;flex-wrap:wrap}
+.f5 span{font-size:11px;padding:2px 5px;border-radius:3px;background:var(--panel2)}
+.f5 .G{color:var(--green)}.f5 .M{color:var(--red)}.f5 .B{color:var(--orange)}
 .toast{position:fixed;right:20px;bottom:20px;background:#262626;border-left:4px solid var(--red);padding:12px 14px;border-radius:6px;max-width:340px;box-shadow:0 8px 30px rgba(0,0,0,.5);z-index:50;animation:in .3s}
 .toast b{display:block;margin-bottom:3px}
 
@@ -319,6 +333,37 @@ function listeCiz() {
 $('#list').onclick = e => { const r = e.target.closest('.mr'); if (!r) return; ST.sec = +r.dataset.id; listeCiz(); detayYukle(); $('#detailCol').classList.add('show'); };
 
 // ---------- Detay ----------
+const TAH = {};
+async function tahminAl(id) {
+  const c = TAH[id]; if (c && Date.now() - c.t < 10 * 60e3) return c.v;
+  try { const v = await j('/api/tahmin/' + id); TAH[id] = { t: Date.now(), v }; return v; } catch (e) { return { yok: 'Tahmin alınamadı.' }; }
+}
+function satirlar(obj, ad, ters) {
+  return '<div class="th">' + Object.entries(obj).map(([k, v]) => { const p = ters ? 100 - v : v; return `<div class="${p >= 70 ? 'hi' : p <= 30 ? 'lo' : ''}">${ad} ${k}<b>%${Math.round(p)}</b></div>`; }).join('') + '</div>';
+}
+function form5(list) {
+  return '<div class="f5">' + list.map(m => { const [a, b] = m.skor.split('-').map(Number); const r = a > b ? 'G' : a < b ? 'M' : 'B';
+    return `<span title="${esc(m.tarih)} ${m.yer === 'ev' ? 'vs' : '@'} ${esc(m.rakip)} · İY ${m.iy || '-'} · sarı ${m.kart ?? '-'}"><b class="${r}">${r}</b> ${m.skor}</span>`; }).join('') + '</div>';
+}
+function tahminHtml(t, d) {
+  if (!t || t.yok) return `<div class="sec"><h4>📊 Maç tahmini</h4><div class="note">${esc(t?.yok || 'Tahmin yok')}</div></div>`;
+  const g = t.gol, iy = t.ilkYari, y2 = t.ikinciYari, k = t.sariKart, c = t.korner;
+  return `<div class="sec"><h4>📊 Maç tahmini <span class="sp"></span><span style="text-transform:none">${esc(t.lig)} verisi</span></h4>
+    <div class="big3"><div>Beklenen gol<b>${g.beklenen.toplam}</b>${g.beklenen.ev} - ${g.beklenen.dep}</div><div>İlk yarı gol<b>${iy.beklenen.toplam}</b>${iy.beklenen.ev} - ${iy.beklenen.dep}</div><div>2. yarı gol<b>${y2.beklenen.toplam}</b>${y2.beklenen.ev} - ${y2.beklenen.dep}</div></div>
+    <div class="tlbl">En olası skor</div><div class="chipz">${g.enOlasiSkor.map(x => `<span><b>${x.skor}</b> %${x.olasilik}</span>`).join('')}</div>
+    <div class="tlbl">Maç sonucu: ${esc(d.ev)} %${g.ms.ev} · Beraberlik %${g.ms.beraberlik} · ${esc(d.dep)} %${g.ms.dep} &nbsp;|&nbsp; KG Var %${g.kgVar}</div>
+    <div class="tlbl">Toplam gol</div>${satirlar(g.ust, 'Ü')}
+    <div class="tlbl">İlk yarı (en olası İY: ${iy.enOlasiSkor.map(x => x.skor + ' %' + x.olasilik).join(', ')})</div>${satirlar(iy.ust, 'İY Ü')}
+    <div class="tlbl">İkinci yarı · En gollü yarı: 1.Y %${t.enGolluYari.ilkYari} · eşit %${t.enGolluYari.esit} · 2.Y %${t.enGolluYari.ikinciYari}</div>${satirlar(y2.ust, '2Y Ü')}
+  </div>
+  <div class="sec"><h4>🟨 Sarı kart <span class="sp"></span><span style="text-transform:none">beklenen ${k.beklenen.toplam} (${k.beklenen.ev} - ${k.beklenen.dep})</span></h4>
+    ${satirlar(Object.fromEntries(Object.entries(k.ust).slice(1, 6)), 'Ü')}
+    <div class="tlbl">En olası kart sayısı: ${k.enOlasi.map(x => `${x.deger} kart %${x.olasilik}`).join(' · ')}</div>
+    <div class="tlbl">${esc(d.ev)} 1.5 Üst %${k.evUst[1.5]} · ${esc(d.dep)} 1.5 Üst %${k.depUst[1.5]}</div></div>
+  <div class="sec"><h4>🚩 Korner <span class="sp"></span><span style="text-transform:none">beklenen ${c.beklenen.toplam} (${c.beklenen.ev} - ${c.beklenen.dep})</span></h4>${satirlar(c.ust, 'Ü')}</div>
+  <div class="sec"><h4>Son 5 maç</h4><div class="tlbl">${esc(d.ev)}</div>${form5(t.son5.ev)}<div class="tlbl">${esc(d.dep)}</div>${form5(t.son5.dep)}
+    <div class="note">Tahminler sadece geçmiş maç verisinden (gol, isabetli şut, kart, korner) hesaplanır, bahis oranı kullanılmaz. 7.239 maçlık testte kalibrasyon: “%55” dediği olay ~%55 gerçekleşti. Yine de tek maçta her şey olabilir.</div></div>`;
+}
 async function detayYukle() {
   if (!ST.sec) return;
   let d; try { d = await j('/api/canli/mac/' + ST.sec); } catch (e) { $('#detail').innerHTML = '<div class="empty">Maç artık listede yok (bitmiş olabilir).</div>'; return; }
@@ -330,6 +375,7 @@ async function detayYukle() {
       <div class="row"><div><div class="t">${esc(d.ev)}</div><div class="t" style="margin-top:6px">${esc(d.dep)}</div></div>
       ${d.canli ? `<div style="text-align:right"><div class="score">${esc(d.skor)}</div><div class="min">● ${d.dakika}'</div></div>` : `<div style="text-align:right;color:var(--muted)">Başlama<br><b style="color:var(--text);font-size:16px">${saat(d.baslama)}</b></div>`}</div>
     </div>`;
+  html += tahminHtml(await tahminAl(d.id), d);
   html += `<div class="sec"><h4>Oranlar</h4><div class="odds c3">${oddBtn(d.ms['1'], d.hareket['1'], 'MS1')}${oddBtn(d.ms.X, d.hareket.X, 'X')}${oddBtn(d.ms['2'], d.hareket['2'], 'MS2')}</div>
     ${d.au ? `<div class="odds c2" style="margin-top:4px">${oddBtn(d.au.alt, null, 'Alt ' + d.au.cizgi)}${oddBtn(d.au.ust, null, 'Üst ' + d.au.cizgi)}</div>` : ''}
     <div class="mini" style="margin-top:8px"><div>Oynaklık<b style="color:${d.vol.seviye === 'Yüksek' ? 'var(--red)' : d.vol.seviye === 'Orta' ? 'var(--orange)' : 'var(--green)'}">${d.vol.seviye}</b></div><div>Değer (30 dk)<b>${d.vol.deger}</b></div><div>Hareket<b>${d.vol.hareket}</b></div></div></div>`;
