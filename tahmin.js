@@ -281,7 +281,8 @@ function macTahmini({ ligId, ligAd, ev, dep, zaman }) {
         skor: r.h === ad ? `${r.fh}-${r.fa}` : `${r.fa}-${r.fh}`, iy: r.hh != null ? (r.h === ad ? `${r.hh}-${r.ha}` : `${r.ha}-${r.hh}`) : null,
         kart: r.yh != null ? (r.h === ad ? r.yh : r.ya) : null,
     }));
-    return { lig: LIG_AD[kod], ligKod: kod, veriTakim: { ev: e, dep: d }, macSayisi: { ev: m.macE, dep: m.macD }, ...olasiliklar(m), son5: { ev: son5(e), dep: son5(d) } };
+    let seri = null; try { const sn = require('./takip').seriNotlari; seri = { ev: sn(kod, e), dep: sn(kod, d) }; } catch (x) {}
+    return { lig: LIG_AD[kod], ligKod: kod, veriTakim: { ev: e, dep: d }, macSayisi: { ev: m.macE, dep: m.macD }, ...olasiliklar(m), son5: { ev: son5(e), dep: son5(d) }, seri };
 }
 
 // ---------- Express ----------

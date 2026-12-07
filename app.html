@@ -194,6 +194,25 @@ img.arma{width:28px;height:28px;object-fit:contain;flex:none;filter:drop-shadow(
 @keyframes isk{to{background-position:-200% 0}}
 .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--saha3);border-left:4px solid var(--cim);padding:11px 16px;border-radius:var(--r1);z-index:50}
 
+.ust .lnk,.ust button,.ust a{white-space:nowrap}
+.yol{overflow:hidden}.yol b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tablo{width:100%;border-collapse:collapse;font-size:15px}
+.tablo th{font:700 13px var(--govde);color:var(--soluk);text-align:left;padding:8px 10px;border-bottom:1px solid var(--cizgi)}
+.tablo td{padding:9px 10px;border-bottom:1px solid var(--cizgi)}
+.tablo td.s{text-align:right;font-variant-numeric:tabular-nums}
+.tablo .fark{font-weight:700}.tablo .fark.a{color:var(--cim)}.tablo .fark.e{color:var(--kart)}
+.sonuc{display:inline-block;width:22px;height:22px;border-radius:6px;text-align:center;line-height:22px;font-weight:800;font-size:13px}
+.sonuc.t{background:var(--cim);color:#06210f}.sonuc.k{background:var(--kart);color:#fff}
+.kup-satir{display:grid;grid-template-columns:30px 1fr auto;gap:10px;align-items:start;padding:10px 0;border-bottom:1px solid var(--cizgi)}
+.kup-satir small{color:var(--soluk);display:block;font-size:13px}
+.kup-satir .bk{font-size:13px;color:var(--soluk)}.kup-satir .bk s{color:var(--kart)}
+.seri{background:var(--saha);border:1px solid var(--cizgi);border-left:4px solid var(--soluk);border-radius:var(--r3);padding:14px 16px;margin-bottom:10px}
+.seri.var{border-left-color:var(--cim)}.seri.ters{border-left-color:var(--kart)}
+.seri b{display:block;font-size:16px;margin-bottom:4px}.seri p{color:var(--soluk);font-size:14px;max-width:72ch}
+.seri .et{font-size:12px;font-weight:700;padding:2px 8px;border-radius:10px;margin-left:8px;vertical-align:2px;background:var(--cizgi);color:var(--kirec)}
+.seri.var .et{background:rgba(58,208,122,.18);color:var(--cim)}.seri.ters .et{background:rgba(229,72,77,.18);color:#ff8a8d}
+.ozet3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+@media (max-width:760px){.ozet3{grid-template-columns:1fr}.tablo{font-size:14px}.tablo th,.tablo td{padding:7px 6px}}
 @media (max-width:980px){
   .kats{grid-template-columns:1fr 1fr}.kat:first-child{grid-column:span 2;grid-row:auto}
   .mr{grid-template-columns:52px 1fr 1fr 24px}.mr .olc{display:none}
@@ -226,6 +245,7 @@ html.gomulu .ust,html.gomulu .dip,html.gomulu .altmenu{display:none!important}ht
   <a class="lnk canli" href="https://canli-bot.onrender.com/canli" target="_blank" rel="noopener" id="canliLnk">Canlı bot</a>
   <a class="lnk" href="#/kupon/karma">Kuponlar</a>
   <a class="lnk" href="#/maclar">Maçlar</a>
+  <a class="lnk" href="#/takip">Tutma oranları</a>
   <a class="lnk" href="/">Lig analizleri</a>
 </div></header>
 <main id="app"></main>
@@ -399,6 +419,7 @@ async function macSayfa(id) {
         <div class="kutu"><h3>Korner</h3><div class="buyuk">${t.korner.beklenen.toplam}</div><div class="ac">${esc(m.ev)} ${t.korner.beklenen.ev}, ${esc(m.dep)} ${t.korner.beklenen.dep}</div>${cz(Object.fromEntries(Object.entries(t.korner.ust).slice(0, 4)), 'Ü ')}</div>
         <div class="kutu"><h3>Gol dağılımı</h3><div class="ac" style="margin-top:6px">Maçta toplam kaç gol olur</div><div class="cizelge">${t.gol.dagilim.map(d => `<div>${d.gol} gol<b>${yuz(d.olasilik)}</b></div>`).join('')}</div></div>
       </div></section>
+    ${seriBolum(t, m)}
     ${kup1.length ? `<section class="bolum"><div class="bas"><h2>Bu maçtan kuponlar</h2></div><div class="kgrid">${kup1.map((x, i) => kuponKart(x.kp, i, x.ad, x.ad)).join('')}</div></section>` : ''}`}
     </div>`;
   app.onclick = async e => {
@@ -407,6 +428,56 @@ async function macSayfa(id) {
     if (b.dataset.a === 'png') { const r = await fetch('/api/kupon-resim', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body }); if (!r.ok) return toast('Resim oluşturulamadı', true); const a = document.createElement('a'); a.href = URL.createObjectURL(await r.blob()); a.download = 'kupon.png'; a.click(); }
     else { b.disabled = true; const r = await fetch('/api/kupon-telegram', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body }); b.disabled = false; const j = await r.json().catch(() => ({})); r.ok ? toast('Telegram’a gönderildi') : toast(j.hata || 'Gönderilemedi', true); }
   };
+}
+
+
+/* ---------- Seri notları ---------- */
+const SERI_ET = { var: 'Toparlanma veriyle destekleniyor', yok: 'Belirgin etki yok', ters: 'Veri tersini söylüyor' };
+function seriKart(n, takim) {
+  return `<div class="seri ${n.destek}"><b>${esc(takim)}: ${esc(n.baslik)}<span class="et">${SERI_ET[n.destek]}</span></b><p>${esc(n.metin)} (${n.ornek} benzer maç)</p></div>`;
+}
+function seriBolum(t, m) {
+  if (!t?.seri) return '';
+  const l = [...t.seri.ev.map(n => seriKart(n, m.ev)), ...t.seri.dep.map(n => seriKart(n, m.dep))];
+  if (!l.length) return '';
+  return `<section class="bolum"><div class="bas"><h2>Seri notu</h2><p>Serisi yeni bozulan takım var. Bot olasılıkları zaten takım gücünü kullanır; buradaki not, geçmişte benzer durumların sonucunu gösterir.</p></div>${l.join('')}</section>`;
+}
+
+/* ---------- Tutma oranları ---------- */
+async function takipSayfa() {
+  yolCiz([['Ana sayfa', '#/'], ['Tutma oranları']]);
+  const app = $('#app');
+  app.innerHTML = `<div class="kap"><section class="bolum"><div class="iskelet"></div></section></div>`;
+  const [d, seri] = await Promise.all([al('/api/takip', 60e3).catch(() => null), al('/api/seriler?saat=72', 5 * 60e3).catch(() => [])]);
+  if (!d || d.hazirlaniyor) {
+    app.innerHTML = `<div class="kap"><section class="bolum"><div class="bas"><h2>Tutma oranları</h2></div><div class="bosluk">Hesaplanıyor. Bot bu sezonun bütün maçlarını tek tek yeniden tahmin edip sonuçlarla karşılaştırıyor; birkaç dakika sürebilir. <a href="#/takip" onclick="location.reload()" style="color:var(--isik)">Yenile</a></div></section></div>`;
+    return;
+  }
+  const fark = (a, b) => { const f = Math.round((b - a) * 10) / 10; return `<span class="fark ${f >= 1.5 ? 'a' : f <= -1.5 ? 'e' : ''}">${f > 0 ? '+' : ''}${f}</span>`; };
+  const satir = (ad, x) => `<tr><td>${esc(ad)}</td><td class="s">${x.n}</td><td class="s">%${x.tahmin}</td><td class="s">%${x.gercek}</td><td class="s">${fark(x.tahmin, x.gercek)}</td></tr>`;
+  const bas = ilk => `<thead><tr><th>${ilk}</th><th class="s">Maç</th><th class="s">Bot dedi</th><th class="s">Tuttu</th><th class="s">Fark</th></tr></thead>`;
+  const k = d.kombin;
+  const gunler = Math.round((Date.now() - d.veriTarihi) / 36e5);
+  app.innerHTML = `<div class="kap">
+  <section class="bolum"><div class="bas"><h2>Tutma oranları</h2><p>Bu sezonun her maçı için bot, yalnızca o maçtan önceki verilerle tahmin yaptı; sonra gerçek sonuçla karşılaştırıldı. Sonuç verisi ${gunler < 1 ? 'az önce' : gunler < 24 ? gunler + ' saat önce' : Math.round(gunler / 24) + ' gün önce'} güncellendi.</p></div>
+    <div class="ozet3">
+      <div class="kutu"><h3>Tek maç kuponları</h3><div class="buyuk">%${k.sezon.gercek}</div><div class="ac">Bu sezon ${k.sezon.n} kupon. Bot ortalama %${k.sezon.tahmin} demişti.</div></div>
+      <div class="kutu"><h3>Son 30 gün</h3><div class="buyuk">%${k.son30.gercek ?? '-'}</div><div class="ac">${k.son30.n} kupon. Bot ortalama %${k.son30.tahmin ?? '-'} demişti.</div></div>
+      <div class="kutu"><h3>2 ve 3 maçlık kupon</h3><div class="buyuk">%${Math.round(k.sezon.gercek ** 2 / 100)} · %${Math.round(k.sezon.gercek ** 3 / 1e4)}</div><div class="ac">Tek maç isabetinden beklenen: maçlar birbirinden bağımsız tutar.</div></div>
+    </div></section>
+  <section class="bolum"><div class="bas"><h2>Olasılık dilimleri</h2><p>Bot bir bahse %75 diyorsa, bu tür bahislerin gerçekten %75 civarında tutması gerekir. Fark sütunu 0'a yakınsa olasılıklar güvenilir.</p></div>
+    <div class="kutu"><table class="tablo">${bas('Botun verdiği olasılık')}<tbody>${d.bacakKovalari.map(x => satir(x.aralik, x)).join('')}</tbody></table></div></section>
+  <section class="bolum"><div class="bas"><h2>Bahis türlerine göre</h2><p>Bot %70 ve üstü dediğinde, türe göre tutma.</p></div>
+    <div class="kutu"><table class="tablo">${bas('Bahis')}<tbody>${d.pazarlar.map(x => satir(x.ad, x)).join('')}</tbody></table></div></section>
+  <section class="bolum"><div class="bas"><h2>Liglere göre</h2><p>Tek maç kuponlarının lig lig isabeti.</p></div>
+    <div class="kutu"><table class="tablo">${bas('Lig')}<tbody>${d.ligler.map(x => satir(x.lig, x)).join('')}</tbody></table></div></section>
+  ${seri.length ? `<section class="bolum"><div class="bas"><h2>Serisi bozulan takımlar</h2><p>Önümüzdeki 3 gün oynayacak, serisi son 1-2 maçta bozulmuş takımlar.</p></div>
+    ${seri.map(x => `<a href="#/mac/${esc(x.macId)}" style="text-decoration:none;color:inherit">${x.notlar.map(n => seriKart(n, x.takim + ' (' + (x.taraf === 'ev' ? 'evde ' : 'deplasmanda ') + x.rakip + ' ile, ' + new Date(x.baslama).toLocaleDateString('tr-TR', { weekday: 'short' }) + ' ' + saat(x.baslama) + ')')).join('')}</a>`).join('')}</section>` : ''}
+  <section class="bolum"><div class="bas"><h2>Son kuponlar</h2><p>Botun bitmiş maçlar için kurduğu tek maç kuponları ve sonuçları.</p></div>
+    <div class="kutu">${d.sonKuponlar.map(x => `<div class="kup-satir"><span class="sonuc ${x.tuttu ? 't' : 'k'}">${x.tuttu ? '✓' : '✗'}</span>
+      <div>${esc(x.ev)} ${esc(x.skor)} ${esc(x.dep)}<small>${esc(x.lig)} · ${new Date(x.t).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' })} · İY ${esc(x.iy)}</small>
+      <div class="bk">${x.bacaklar.map(b => b.tuttu ? esc(b.ad) : `<s>${esc(b.ad)}</s>`).join(' + ')}</div></div><b>%${x.p}</b></div>`).join('')}</div></section>
+  </div>`;
 }
 
 /* ---------- Maçlar sayfası ---------- */
@@ -432,6 +503,7 @@ function rota() {
   if (p[0] === 'kupon') return kuponSayfa(p[1] || 'karma', p[2]);
   if (p[0] === 'mac' && p[1]) return macSayfa(p[1]);
   if (p[0] === 'maclar') return maclarSayfa();
+  if (p[0] === 'takip') return takipSayfa();
   return anaSayfa();
 }
 $('#geriBtn').onclick = () => { if (gecmis > 1 && history.length > 1) history.back(); else location.hash = '#/'; };
