@@ -10,7 +10,7 @@ FutbolAnaliz'den **ayrı** çalışan canlı maç botu.
   - 🔥 Baskı: bir takım son 10 dakikada rakibinin en az 3 katı baskı kuruyor ve en az 2 isabetli şutu var
   - 📈 Skor oyunu yansıtmıyor: 30. dakikadan sonra yaklaşık xG farkı 1.2+ ama o takım önde değil
   - ⚽ Gol (öncesinde baskı var mıydı?) ve 🟥 kırmızı kart
-- **/betnano** ve **/kupon-bb** — Betnano oranlı eski panel. Betnano bot doğrulaması (kod 38) kalkana kadar boş kalır.
+- Betnano'lu tüm maçlar paneli artık ayrı bir bot: **Tüm Maçlar Canlı** (tum-maclar-canli klasörü).
 
 ## Bilgisayarda çalıştırma
 `canli-bot.bat` dosyasına çift tıkla → http://localhost:3100/canli açılır. Pencere açık kaldıkça maçları izler.
@@ -18,7 +18,6 @@ FutbolAnaliz'den **ayrı** çalışan canlı maç botu.
 ## Ayarlar (.env)
 - `TELEGRAM_ENABLED=true`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` — Telegram uyarıları
 - `ESPN_ESIK_BASKI` (varsayılan 10), `ESPN_ESIK_XG` (1.2), `ESPN_CANLI_SN` (45 sn yoklama)
-- `BETNANO_AKTIF=false` — Betnano bölümünü tamamen kapatır
 
 ## Not
 Momentum grafiği bot maçı izlemeye başladığı andan itibaren dolar. Render'ın ücretsiz planında

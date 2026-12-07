@@ -6,7 +6,7 @@ echo ========================================
 echo    CANLI BOT BASLIYOR...
 echo ========================================
 if not exist ".env" copy ".env.example" ".env" >nul
-if not exist "node_modules\ws" (
+if not exist "node_modules\express" (
   echo Paketler kuruluyor ^(ilk seferlik^)...
   call npm install
 )

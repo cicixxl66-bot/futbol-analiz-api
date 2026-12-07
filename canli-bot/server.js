@@ -40,14 +40,9 @@ app.get('/api/ayar', (req, res) => res.json({ anaSite: process.env.ANA_SITE || '
 
 // Ana canlı panel: ESPN verisi (Betnano'dan bağımsız) → /canli
 require('./espncanli')(app, { sendTelegram, telegramAcik: TELEGRAM_ENABLED && !!TELEGRAM_BOT_TOKEN });
-// Betnano oran paneli ve site oranlı kuponlar (Betnano bot doğrulaması kalkınca çalışır) → /betnano, /kupon-bb
-if (process.env.BETNANO_AKTIF !== 'false') {
-    try { require('./canli')(app, { sendTelegram, telegramAcik: TELEGRAM_ENABLED && !!TELEGRAM_BOT_TOKEN }); require('./kupon')(app); }
-    catch (e) { console.log('Betnano modülü yüklenemedi:', e.message); }
-}
+// Betnano'lu "Tüm Maçlar Canlı" paneli ayrı projeye taşındı (tum-maclar-canli/).
 
 app.listen(PORT, () => {
     console.log(`✅ Canlı bot çalışıyor: http://localhost:${PORT}/canli`);
-    console.log(`📊 Betnano oran paneli: http://localhost:${PORT}/betnano (Betnano engeli kalkınca)`);
     if (!TELEGRAM_ENABLED) console.log('ℹ️  Telegram kapalı (TELEGRAM_ENABLED=true ile açılır).');
 });
