@@ -36,6 +36,23 @@ img.arma{width:28px;height:28px;object-fit:contain;flex:none;filter:drop-shadow(
 .ust .lnk.canli{color:var(--kirec)}
 .nokta{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--kart);margin-right:6px;box-shadow:0 0 0 3px rgba(229,72,77,.2)}
 
+/* Ana sayfa / geri düğmeleri */
+.donus{display:flex;gap:6px}
+.donus a,.donus button{display:flex;align-items:center;gap:7px;padding:8px 13px;border-radius:999px;background:var(--saha);border:1px solid var(--cizgi2);font-weight:600;font-size:14px;color:var(--kirec)}
+.donus a:hover,.donus button:hover{border-color:var(--isik);color:var(--isik)}
+.donus svg{width:17px;height:17px}
+.donus .ev.on{background:var(--isik);color:var(--isik-ink);border-color:var(--isik)}
+/* Telefon alt menü */
+.altmenu{display:none}
+@media (max-width:760px){
+  body{padding-bottom:74px}
+  .altmenu{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:30;background:rgba(12,20,17,.96);backdrop-filter:blur(10px);border-top:1px solid var(--cizgi2);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+  .altmenu a{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;font-size:11px;font-weight:600;color:var(--soluk);border-radius:10px}
+  .altmenu a svg{width:22px;height:22px}
+  .altmenu a.on{color:var(--isik)}
+  .donus .yazi{display:none}
+}
+
 /* Günün maçı */
 .sahne{position:relative;overflow:hidden;border-bottom:1px solid var(--cizgi);background:radial-gradient(ellipse at 50% -20%,rgba(246,194,27,.16),transparent 55%),linear-gradient(180deg,#0f1a15,var(--gece))}
 .sahne .cizgiler{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
@@ -198,13 +215,25 @@ img.arma{width:28px;height:28px;object-fit:contain;flex:none;filter:drop-shadow(
   <a class="logo" href="#/" aria-label="Ana sayfa">
     <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#f6c21b"/><circle cx="16" cy="16" r="7.5" fill="none" stroke="#1d1600" stroke-width="2.2"/><path d="M4 16h24" stroke="#1d1600" stroke-width="2.2"/></svg>
     FutbolAnaliz</a>
+  <div class="donus">
+    <a class="ev" href="#/" id="evBtn" aria-label="Ana sayfa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/></svg><span class="yazi">Ana sayfa</span></a>
+    <button id="geriBtn" aria-label="Geri" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg><span class="yazi">Geri</span></button>
+  </div>
   <nav class="yol" id="yol" aria-label="Konum"></nav>
   <div class="bos"></div>
   <a class="lnk canli" href="/canli" id="canliLnk">Canlı</a>
   <a class="lnk" href="#/kupon/karma">Kuponlar</a>
+  <a class="lnk" href="#/maclar">Maçlar</a>
   <a class="lnk" href="/analiz">Lig analizleri</a>
 </div></header>
 <main id="app"></main>
+<nav class="altmenu" id="altmenu" aria-label="Ana menü">
+  <a href="#/" data-r="ana"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/></svg>Ana sayfa</a>
+  <a href="#/kupon/karma" data-r="kupon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 6h16v4a2 2 0 000 4v4H4v-4a2 2 0 000-4z"/><path d="M14 6v12" stroke-dasharray="2 2"/></svg>Kuponlar</a>
+  <a href="#/maclar" data-r="maclar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7l4 3-1.5 5h-5L8 10z"/></svg>Maçlar</a>
+  <a href="/canli" data-r="canli"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M6.3 6.3a8 8 0 000 11.4M17.7 6.3a8 8 0 010 11.4"/></svg>Canlı</a>
+  <a href="/analiz" data-r="analiz"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Analiz</a>
+</nav>
 <footer class="dip"><div class="kap">
   <span>Tahminler bu sezonun maç verisinden hesaplanır; bahis oranı kullanılmaz. Garanti değildir.</span>
   <a href="/canli">Canlı panel</a><a href="/analiz">Lig analizleri</a><a href="/kupon-bb">Site oranlı kuponlar</a>
@@ -378,15 +407,32 @@ async function macSayfa(id) {
   };
 }
 
+/* ---------- Maçlar sayfası ---------- */
+async function maclarSayfa() {
+  yolCiz([['Ana sayfa', '#/'], ['Maçlar']]);
+  $('#app').innerHTML = `<div class="kap"><section class="bolum"><div class="bas"><div><h2>Maçlar</h2><p>Bir maça tıkla: gol, ilk yarı, ikinci yarı, kart ve korner tahmini.</p></div>${zamanSeg()}</div><div id="maclar"><div class="iskelet"></div></div></section></div>`;
+  const mac = await al('/api/maclar-ozet?bitis=' + bitis(ST.zaman), 30e3).catch(() => []);
+  maclarCiz((mac || []).filter(m => !m.canli && m.tahmin));
+}
+
 /* ---------- Yönlendirme ---------- */
+let gecmis = 0;
 function rota() {
   const p = (location.hash.replace(/^#/, '') || '/').split('/').filter(Boolean);
   $('#app').onclick = null;
   window.scrollTo({ top: 0 });
+  const anaMi = !p.length;
+  $('#geriBtn').hidden = anaMi;
+  $('#evBtn').classList.toggle('on', anaMi);
+  const r = anaMi ? 'ana' : p[0] === 'kupon' ? 'kupon' : p[0] === 'maclar' || p[0] === 'mac' ? 'maclar' : '';
+  document.querySelectorAll('#altmenu a').forEach(a => a.classList.toggle('on', a.dataset.r === r));
+  gecmis++;
   if (p[0] === 'kupon') return kuponSayfa(p[1] || 'karma', p[2]);
   if (p[0] === 'mac' && p[1]) return macSayfa(p[1]);
+  if (p[0] === 'maclar') return maclarSayfa();
   return anaSayfa();
 }
+$('#geriBtn').onclick = () => { if (gecmis > 1 && history.length > 1) history.back(); else location.hash = '#/'; };
 document.addEventListener('click', e => {
   const z = e.target.closest('button[data-z]'); if (!z) return;
   ST.zaman = z.dataset.z; try { localStorage.setItem('fa_zaman', ST.zaman); } catch (x) {} rota();
