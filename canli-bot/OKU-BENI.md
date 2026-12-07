@@ -1,20 +1,25 @@
 # Canlı Bot
 
-FutbolAnaliz'den **ayrı** çalışan bot. Betnano'nun canlı veri akışından okur:
-canlı maç baskı analizi, oran hareketleri, uyarılar (ekran + ses + Telegram) ve
-site oranlı Bet Builder kuponları.
+FutbolAnaliz'den **ayrı** çalışan canlı maç botu.
+
+## Ne yapar
+- **/canli** — ESPN'in ücretsiz canlı verisiyle çalışır (Betnano gerekmez):
+  canlı maçlar, dakika dakika maç momentumu grafiği, şut / isabetli şut / topa sahip olma / korner,
+  şuttan hesaplanan yaklaşık xG, son 10 dakika baskı puanı.
+- Uyarılar (ekran + ses + bildirim + Telegram):
+  - 🔥 Baskı: bir takım son 10 dakikada rakibinin en az 3 katı baskı kuruyor ve en az 2 isabetli şutu var
+  - 📈 Skor oyunu yansıtmıyor: 30. dakikadan sonra yaklaşık xG farkı 1.2+ ama o takım önde değil
+  - ⚽ Gol (öncesinde baskı var mıydı?) ve 🟥 kırmızı kart
+- **/betnano** ve **/kupon-bb** — Betnano oranlı eski panel. Betnano bot doğrulaması (kod 38) kalkana kadar boş kalır.
 
 ## Bilgisayarda çalıştırma
-1. `canli-bot.bat` dosyasına çift tıkla.
-2. İlk seferde gerekli paketler kurulur, sonra panel tarayıcıda açılır: http://localhost:3100/canli
-3. Ayarlar `.env` dosyasında (Telegram vb.). Betnano'nun güncel adresi https://nanoadres.link üzerinden otomatik bulunur.
+`canli-bot.bat` dosyasına çift tıkla → http://localhost:3100/canli açılır. Pencere açık kaldıkça maçları izler.
 
-## Sayfalar
-- `/canli` — canlı panel
-- `/kupon-bb` — site oranlı Bet Builder kuponları
+## Ayarlar (.env)
+- `TELEGRAM_ENABLED=true`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` — Telegram uyarıları
+- `ESPN_ESIK_BASKI` (varsayılan 10), `ESPN_ESIK_XG` (1.2), `ESPN_CANLI_SN` (45 sn yoklama)
+- `BETNANO_AKTIF=false` — Betnano bölümünü tamamen kapatır
 
-## Durum (7 Aralık 2026)
-Betnano veri akışına bot doğrulaması (reCAPTCHA) ekledi; doğrulanmamış bağlantıları
-"Swarm auth bot has not verified" (kod 38) ile reddediyor. Bu engel kalkana kadar bot
-bağlanamaz. Panelin sağ üstündeki durum yazısı bağlantı durumunu gösterir; bot hata
-alınca 5 sn'den 2 dakikaya kadar artan aralıklarla yeniden dener.
+## Not
+Momentum grafiği bot maçı izlemeye başladığı andan itibaren dolar. Render'ın ücretsiz planında
+sayfa 15 dakika kimse açmazsa servis uyur ve izleme durur; kesintisiz izleme için bilgisayardaki sürümü açık tut.

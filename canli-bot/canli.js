@@ -507,7 +507,7 @@ module.exports = function canliModul(app, opts = {}) {
     S.sendTelegram = opts.sendTelegram;
     S.tgAcik = opts.telegramAcik !== false && !!opts.sendTelegram;
 
-    app.get('/canli', (req, res) => res.sendFile(path.join(__dirname, 'canli.html')));
+    app.get('/betnano', (req, res) => res.sendFile(path.join(__dirname, 'betnano.html')));
 
     app.get('/api/canli/durum', (req, res) => res.json({
         bagli: S.bagli && !!S.subId, hata: S.hata, sonVeri: S.sonVeri, ligSayisi: S.ligler.length,

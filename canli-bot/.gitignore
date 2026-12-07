@@ -2,3 +2,4 @@ node_modules/
 .env
 .env.txt
 canli-uyarilar.jsonl
+canli-gecmis.json
