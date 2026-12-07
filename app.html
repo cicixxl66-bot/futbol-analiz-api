@@ -207,10 +207,12 @@ img.arma{width:28px;height:28px;object-fit:contain;flex:none;filter:drop-shadow(
   .kgrid{grid-template-columns:1fr}.ust .lnk:not(.canli){display:none}
   .bas{flex-wrap:wrap}.bas .sag{margin-left:0}.yol{display:none}
 }
+html.gomulu .ust,html.gomulu .dip,html.gomulu .altmenu{display:none!important}html.gomulu body{padding-bottom:0}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
+<script>if (new URLSearchParams(location.search).has('gomulu')) document.documentElement.classList.add('gomulu');</script>
 <header class="ust"><div class="kap">
   <a class="logo" href="#/" aria-label="Ana sayfa">
     <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#f6c21b"/><circle cx="16" cy="16" r="7.5" fill="none" stroke="#1d1600" stroke-width="2.2"/><path d="M4 16h24" stroke="#1d1600" stroke-width="2.2"/></svg>
@@ -224,7 +226,7 @@ img.arma{width:28px;height:28px;object-fit:contain;flex:none;filter:drop-shadow(
   <a class="lnk canli" href="/canli" id="canliLnk">Canlı</a>
   <a class="lnk" href="#/kupon/karma">Kuponlar</a>
   <a class="lnk" href="#/maclar">Maçlar</a>
-  <a class="lnk" href="/analiz">Lig analizleri</a>
+  <a class="lnk" href="/">Lig analizleri</a>
 </div></header>
 <main id="app"></main>
 <nav class="altmenu" id="altmenu" aria-label="Ana menü">
@@ -232,11 +234,11 @@ img.arma{width:28px;height:28px;object-fit:contain;flex:none;filter:drop-shadow(
   <a href="#/kupon/karma" data-r="kupon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 6h16v4a2 2 0 000 4v4H4v-4a2 2 0 000-4z"/><path d="M14 6v12" stroke-dasharray="2 2"/></svg>Kuponlar</a>
   <a href="#/maclar" data-r="maclar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7l4 3-1.5 5h-5L8 10z"/></svg>Maçlar</a>
   <a href="/canli" data-r="canli"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M6.3 6.3a8 8 0 000 11.4M17.7 6.3a8 8 0 010 11.4"/></svg>Canlı</a>
-  <a href="/analiz" data-r="analiz"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Analiz</a>
+  <a href="/" data-r="analiz"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Analiz</a>
 </nav>
 <footer class="dip"><div class="kap">
   <span>Tahminler bu sezonun maç verisinden hesaplanır; bahis oranı kullanılmaz. Garanti değildir.</span>
-  <a href="/canli">Canlı panel</a><a href="/analiz">Lig analizleri</a><a href="/kupon-bb">Site oranlı kuponlar</a>
+  <a href="/canli">Canlı panel</a><a href="/">Lig analizleri</a><a href="/kupon-bb">Site oranlı kuponlar</a>
 </div></footer>
 
 <script>
@@ -438,6 +440,8 @@ document.addEventListener('click', e => {
   ST.zaman = z.dataset.z; try { localStorage.setItem('fa_zaman', ST.zaman); } catch (x) {} rota();
 });
 window.addEventListener('hashchange', rota);
+// Gömülü modda site içi tam sayfa bağlantılar üst pencerede açılır
+document.addEventListener('click', e => { if (!document.documentElement.classList.contains('gomulu')) return; const a = e.target.closest('a[href^="/"]'); if (!a) return; e.preventDefault(); top.location.href = a.getAttribute('href'); });
 rota();
 </script>
 </body>

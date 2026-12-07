@@ -353,7 +353,7 @@ function resimIcin(kupon, baslik) {
 // ---------- Express ----------
 module.exports = function hazirKuponModul(app) {
     let son = null, sonTg = 0;
-    app.get('/kupon', (req, res) => res.redirect('/#/kupon/karma'));
+    app.get('/kupon', (req, res) => res.redirect('/yeni#/kupon/karma'));
     app.get('/api/maclar-ozet', (req, res) => { try { res.json(maclarOzet(+req.query.bitis || 0)); } catch (e) { res.status(500).json({ hata: e.message }); } });
     app.get('/api/kuponlar', async (req, res) => { try { res.json(await kategoriler(+req.query.bitis || 0)); } catch (e) { res.status(500).json({ hata: e.message }); } });
     app.post('/api/kupon-resim', (req, res) => {

@@ -28,7 +28,7 @@ const LEAGUE_CODES = [...FD_CODES, ...ESPN_CODES];
 const ALT_FILE = path.join(__dirname, 'altleagues-cache.json'), ALT = { updatedAt: 0, leagues: [] }, ALT_SET = new Set();   // /api/altleagues ile keşfedilen alt lig / kupa / U21 kodları (ESPN)
 try { const d = JSON.parse(fs.readFileSync(ALT_FILE, 'utf8')); if (d && Array.isArray(d.leagues)) { ALT.leagues = d.leagues; ALT.updatedAt = d.updatedAt || 0; d.leagues.forEach(l => ALT_SET.add(l.code)); } } catch (e) {}
 const isEspn = code => ESPN_CODES.includes(code) || ALT_SET.has(code);
-if (!API_KEY) console.log('⚠️  API_KEY tanımlı değil. .env dosyası oluştur (.env.example dosyasına bak) ya da Render ortam değişkenlerine ekle.');
+if (!API_KEY) console.log('ℹ️  API_KEY yok: ana ligler ESPN üzerinden (anahtarsız) çekilecek.');
 
 const app = express();
 app.use(cors());
@@ -134,8 +134,20 @@ async function espnStandings(code) {
     return { competition: { id: code, code, name: d.name || code }, standings };
 }
 
+// football-data anahtarı yok ya da çalışmıyorsa aynı ligleri anahtarsız ESPN'den al
+const FD_ESPN = { '2021': 'eng.1', '2014': 'esp.1', '2019': 'ita.1', '2002': 'ger.1', '2015': 'fra.1', '2001': 'uefa.champions', '2003': 'ned.1', '2017': 'por.1' };
+let fdBozukSon = API_KEY ? 0 : Infinity;
+const fdKullan = () => Date.now() - fdBozukSon > 30 * 60e3;
+async function fdYaDaEspn(code, fdYol, espnFn) {
+    if (fdKullan()) {
+        try { return await fd(fdYol); }
+        catch (e) { if (/\((400|401|403)\)/.test(e.message)) { fdBozukSon = Date.now(); console.log('ℹ️  football-data anahtarı çalışmıyor, ESPN kullanılıyor.'); } else if (!FD_ESPN[code]) throw e; }
+    }
+    if (!FD_ESPN[code]) throw new Error('Veri kaynağı kullanılamıyor.');
+    return espnFn(FD_ESPN[code]);
+}
 const leagueMatches = code => cached('m' + code, liveFlag[code] ? 60e3 : 5 * 60e3, async () => {
-    const d = isEspn(code) ? await espnMatches(code) : await fd(`/competitions/${code}/matches`);
+    const d = isEspn(code) ? await espnMatches(code) : await fdYaDaEspn(code, `/competitions/${code}/matches`, espnMatches);
     liveFlag[code] = (d.matches || []).some(m => isLiveStatus(m.status));
     return d;
 });
@@ -143,12 +155,13 @@ function loadAdjustments() {
     try { return JSON.parse(fs.readFileSync(path.join(__dirname, 'duzeltmeler.json'), 'utf8')); }
     catch (e) { if (e.code !== 'ENOENT') console.log('duzeltmeler.json okunamadı:', e.message); return {}; }
 }
-const leagueStandings = code => cached('s' + code, 30 * 60e3, () => isEspn(code) ? espnStandings(code) : fd(`/competitions/${code}/standings`));
+const leagueStandings = code => cached('s' + code, 30 * 60e3, () => isEspn(code) ? espnStandings(code) : fdYaDaEspn(code, `/competitions/${code}/standings`, espnStandings));
 const okLeague = (req, res) => { if (!LEAGUE_CODES.includes(req.params.leagueId) && !ALT_SET.has(req.params.leagueId)) { res.status(400).json({ error: 'Geçersiz lig' }); return false; } return true; };
 
 // ---------- Sayfa, ads.txt, sağlık kontrolü ----------
-app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'app.html')));
-app.get('/analiz', (req, res) => res.sendFile(path.join(__dirname, 'index.html')));
+app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'index.html')));
+app.get('/yeni', (req, res) => res.sendFile(path.join(__dirname, 'app.html')));
+app.get('/analiz', (req, res) => res.redirect('/'));
 app.get('/ads.txt', (req, res) => res.type('text/plain').send('google.com, pub-8868735664160445, DIRECT, f08c47fec0942fa0\n'));
 app.get('/api/health', (req, res) => res.json({ ok: true }));
 

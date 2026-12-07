@@ -165,9 +165,11 @@ canvas{width:100%;display:block}
 
 @media (max-width:1400px){.grid{grid-template-columns:220px minmax(380px,1fr) 360px}.alerts{display:none}.alerts.show{display:flex;position:fixed;right:8px;top:60px;bottom:8px;width:310px;z-index:40;box-shadow:0 10px 40px rgba(0,0,0,.6)}}
 @media (max-width:1050px){.grid{grid-template-columns:1fr}.menu,.detail{display:none}.detail.show{display:flex;position:fixed;inset:60px 8px 8px;z-index:30}}
+html.gomulu .home,html.gomulu .altm{display:none!important}html.gomulu body{padding-bottom:0!important}
 </style>
 </head>
 <body>
+<script>if (new URLSearchParams(location.search).has('gomulu')) document.documentElement.classList.add('gomulu');</script>
 <header class="top">
   <div class="brand"><span class="ball">⚽</span>FutbolAnaliz <small>Canlı</small></div>
   <nav class="nav" id="nav">
@@ -177,7 +179,7 @@ canvas{width:100%;display:block}
   </nav>
   <div class="sp"></div>
   <a class="pill home" href="/" style="background:#f6c21b;color:#1a1400">⌂ Ana sayfa</a>
-  <a class="pill home" href="/kupon">🎯 Hazır Kupon</a>
+  <a class="pill home" href="/yeni#/kupon/karma">🎯 Hazır Kupon</a>
   <div class="pill" id="conn" title=""><span class="dot" id="connDot"></span><span id="connTxt">Bağlanıyor…</span></div>
   <button class="pill btn" id="btnSes" title="Uyarı sesi">🔇 Ses kapalı</button>
   <button class="pill btn" id="btnBil" title="Masaüstü bildirimi">🔔 Bildirim</button>
@@ -483,7 +485,7 @@ function akis() {
   setInterval(uyarilariCiz, 30000);
 })();
 </script>
-<nav class="altm" aria-label="Ana menü"><a href="/#/">⌂<span>Ana sayfa</span></a><a href="/#/kupon/karma">🎟<span>Kuponlar</span></a><a href="/#/maclar">⚽<span>Maçlar</span></a><a href="/canli" class="on">◉<span>Canlı</span></a><a href="/analiz">▥<span>Analiz</span></a></nav>
+<nav class="altm" aria-label="Ana menü"><a href="/yeni#/">⌂<span>Ana sayfa</span></a><a href="/yeni#/kupon/karma">🎟<span>Kuponlar</span></a><a href="/yeni#/maclar">⚽<span>Maçlar</span></a><a href="/canli" class="on">◉<span>Canlı</span></a><a href="/">▥<span>Analiz</span></a></nav>
 <style>.altm{display:none}@media(max-width:1050px){body{padding-bottom:66px}.altm{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:60;background:#0e0e0e;border-top:1px solid #2f2f2f;padding:6px 0 calc(6px + env(safe-area-inset-bottom))}.altm a{display:flex;flex-direction:column;align-items:center;gap:2px;color:#9a9a9a;text-decoration:none;font-size:18px}.altm a span{font-size:11px;font-weight:600}.altm a.on{color:#f6c21b}.grid{height:calc(100% - 52px - 66px)}}</style>
 </body>
 </html>

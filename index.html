@@ -886,6 +886,9 @@ body:not([data-tab="home"]):not([data-tab="matches"]):not([data-tab="predictions
 <div class="main-tabs" id="mainNav">
     <div class="nav-grp"><div class="nav-title">Genel</div><div class="nav-items">
         <button class="main-tab active" data-tab="home" onclick="switchMainTab('home')"><i>⌂</i><span>Ana Sayfa</span></button>
+        <button class="main-tab" data-tab="hazir" onclick="switchMainTab('hazir')"><i>🎯</i><span>Hazır Kupon</span></button>
+        <button class="main-tab" data-tab="tahmin" onclick="switchMainTab('tahmin')"><i>📊</i><span>Maç Tahmini</span></button>
+        <button class="main-tab" data-tab="canli" onclick="switchMainTab('canli')"><i>🔴</i><span>Canlı</span></button>
         <button class="main-tab" data-tab="matches" onclick="switchMainTab('matches')"><i>⚽</i><span>Maçlar</span></button>
         <button class="main-tab" data-tab="standings" onclick="switchMainTab('standings')"><i>🏆</i><span>Puan Durumu</span></button>
     </div></div>
@@ -915,7 +918,7 @@ body:not([data-tab="home"]):not([data-tab="matches"]):not([data-tab="predictions
 <nav class="bottom-nav" id="bottomNav" aria-label="Ana menü">
     <button class="bn-item active" data-tab="home" onclick="switchMainTab('home')"><i>⌂</i><span>Ana</span></button>
     <button class="bn-item" data-tab="matches" onclick="switchMainTab('matches')"><i>⚽</i><span>Maçlar</span></button>
-    <button class="bn-item" data-tab="predictions" onclick="switchMainTab('predictions')"><i>▥</i><span>Tahmin</span></button>
+    <button class="bn-item" data-tab="hazir" onclick="switchMainTab('hazir')"><i>🎯</i><span>Kupon</span></button>
     <button class="bn-item" data-tab="saved" onclick="switchMainTab('saved')"><i>🎟</i><span>Kuponlarım</span></button>
     <button class="bn-item bn-menu" onclick="toggleNav()"><i>☰</i><span>Menü</span></button>
 </nav>
@@ -976,6 +979,26 @@ body:not([data-tab="home"]):not([data-tab="matches"]):not([data-tab="predictions
 <div id="pickMain" class="hd-page" style="display:none;"></div>
 <div id="settingsMain" class="hd-page" style="display:none;"></div>
 <div id="takipMain" class="hd-page" style="display:none;"></div>
+<div id="hazirMain" class="yeni-panel" style="display:none;"><iframe data-src="/yeni?gomulu=1#/kupon/karma" title="Hazır kuponlar"></iframe></div>
+<div id="tahminMain" class="yeni-panel" style="display:none;"><iframe data-src="/yeni?gomulu=1#/maclar" title="Maç tahmini"></iframe></div>
+<div id="canliMain" class="yeni-panel" style="display:none;"><iframe data-src="/canli?gomulu=1" title="Canlı maçlar"></iframe></div>
+<style>.yeni-panel{padding:0;margin:0 auto;max-width:1400px}.yeni-panel iframe{display:block;width:100%;height:calc(100vh - 150px);min-height:620px;border:0;border-radius:14px;background:#0c1411}@media(max-width:760px){.yeni-panel iframe{height:calc(100vh - 140px);border-radius:0}}</style>
+<script>
+window.addEventListener('DOMContentLoaded', function () {
+    var YENI = { hazir: 'hazirMain', tahmin: 'tahminMain', canli: 'canliMain' };
+    var eski = window.switchMainTab;
+    window.switchMainTab = function (tab) {
+        Object.keys(YENI).forEach(function (k) { var e = document.getElementById(YENI[k]); if (e) e.style.display = 'none'; });
+        if (!YENI[tab]) return eski(tab);
+        eski('__yeni__');
+        document.querySelectorAll('.main-tab').forEach(function (b) { b.classList.toggle('active', b.dataset.tab === tab); });
+        document.querySelectorAll('.bn-item[data-tab]').forEach(function (b) { b.classList.toggle('active', b.dataset.tab === tab); });
+        document.body.dataset.tab = tab;
+        var p = document.getElementById(YENI[tab]); p.style.display = 'block';
+        var f = p.querySelector('iframe'); if (!f.getAttribute('src')) f.src = f.dataset.src;
+    };
+});
+</script>
 <div id="bildirimMain" class="hd-page" style="display:none;"></div>
 
 <div id="matchesMain" class="layout">
@@ -4062,6 +4085,5 @@ renderBankroll();
 setTimeout(mountAds, 800);
 setInterval(checkBotStatus, 30000);
 </script>
-<a href="/" id="anaBtn" style="position:fixed;left:16px;bottom:16px;z-index:9999;display:flex;align-items:center;gap:8px;background:#f6c21b;color:#1a1400;font:700 14px/1 system-ui,sans-serif;padding:12px 18px;border-radius:24px;text-decoration:none;box-shadow:0 6px 20px rgba(0,0,0,.45)">⌂ Ana sayfa</a>
 </body>
 </html>
