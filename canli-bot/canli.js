@@ -12,7 +12,9 @@ const path = require('path');
 
 // ---------- Ayarlar (.env ile değiştirilebilir) ----------
 const ENV = process.env;
-const SITE_URL   = (ENV.BETNANO_URL || 'https://www.betnano2059.direct').replace(/\/+$/, '');
+// Betnano alan adı sık değişiyor (betnano2059, 2060…). Sabit yönlendirme adresinden güncelini bul.
+const ADRES_LINK = ENV.BETNANO_ADRES_LINK || 'https://nanoadres.link';
+let   SITE_URL   = (ENV.BETNANO_URL || 'https://www.betnano2060.direct').replace(/\/+$/, '');
 let   SWARM_URL  = ENV.CANLI_SWARM_URL || 'wss://eu-swarm-newm.btcoservice45.com';
 let   SITE_ID    = parseInt(ENV.CANLI_SITE_ID, 10) || 372;
 const TG_ON      = (ENV.CANLI_TELEGRAM || 'true') === 'true';
@@ -91,8 +93,32 @@ function birlestir(hedef, delta) {
     }
 }
 
-// Siteden güncel soket adresi + site_id (alan adı değişirse BETNANO_URL'i güncellemek yeter)
+// nanoadres.link → 302 → https://www.betnanoXXXX.direct/tr : güncel alan adını çıkar
+async function guncelAdresiBul() {
+    if (ENV.BETNANO_URL) return;                       // elle sabitlenmişse dokunma
+    const ua = { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)' };
+    let hedef = null;
+    try {
+        const r = await fetch(ADRES_LINK, { redirect: 'manual', headers: ua, signal: AbortSignal.timeout(8000) });
+        hedef = r.headers.get('location');
+        if (!hedef) {                                   // yönlendirme sayfa içindeyse bağlantıyı ara
+            const html = await r.text();
+            hedef = (html.match(/https?:\/\/(?:www\.)?betnano[\w.-]+/i) || [])[0] || null;
+        }
+    } catch (e) {}
+    if (!hedef) {
+        try { const r = await fetch(ADRES_LINK, { headers: ua, signal: AbortSignal.timeout(8000) }); if (/betnano/i.test(r.url)) hedef = r.url; } catch (e) {}
+    }
+    if (!hedef) return;
+    try {
+        const yeni = new URL(hedef, ADRES_LINK).origin;
+        if (/betnano/i.test(yeni) && yeni !== SITE_URL) { console.log('🔗 Betnano güncel adres:', yeni); SITE_URL = yeni; }
+    } catch (e) {}
+}
+
+// Siteden güncel soket adresi + site_id
 async function ayarlariSitedenOku() {
+    await guncelAdresiBul();
     try {
         const r = await fetch(SITE_URL + '/conf.json', { headers: { 'User-Agent': 'Mozilla/5.0' }, signal: AbortSignal.timeout(8000) });
         if (!r.ok) return;
@@ -139,7 +165,7 @@ function baglan() {
         S.bekleyen.clear();
         S.deneme = (S.deneme || 0) + 1;
         const bekle = Math.min(120e3, 5e3 * Math.pow(2, Math.min(S.deneme - 1, 5)));   // 5, 10, 20, 40, 80, 120 sn
-        setTimeout(baglan, bekle);
+        setTimeout(() => ayarlariSitedenOku().finally(baglan), bekle);
     };
     ws.onerror = e => { S.hata = 'bağlantı hatası' + (e && e.message ? ': ' + e.message : ''); };
 }

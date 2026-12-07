@@ -7,7 +7,7 @@ site oranlı Bet Builder kuponları.
 ## Bilgisayarda çalıştırma
 1. `canli-bot.bat` dosyasına çift tıkla.
 2. İlk seferde gerekli paketler kurulur, sonra panel tarayıcıda açılır: http://localhost:3100/canli
-3. Ayarlar `.env` dosyasında (Telegram, Betnano adresi).
+3. Ayarlar `.env` dosyasında (Telegram vb.). Betnano'nun güncel adresi https://nanoadres.link üzerinden otomatik bulunur.
 
 ## Sayfalar
 - `/canli` — canlı panel
