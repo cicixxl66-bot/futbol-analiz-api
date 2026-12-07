@@ -38,7 +38,7 @@ const S = {
 const sayi = v => { const n = parseFloat(v); return isFinite(n) ? n : 0; };
 const esc = s => String(s ?? '').replace(/[<>&]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' })[c]);
 async function getJson(url) {
-    const r = await fetch(url, { signal: AbortSignal.timeout(15000), headers: { 'User-Agent': 'Mozilla/5.0' } });
+    const r = await fetch(url, { signal: AbortSignal.timeout(20000) });
     if (!r.ok) throw new Error('HTTP ' + r.status);
     return r.json();
 }
@@ -201,10 +201,11 @@ async function programCek() {
                     const t = new Date(e.date).getTime();
                     if (t > simdi - 864e5 && t < simdi + 2 * 864e5) macGuncelle(e, slug);
                 }
-            } catch (e) { hata++; }
+            } catch (e) { hata++; S.sonHata = slug + ': ' + e.message; }
         }
     }
-    S.hata = hata ? `${hata} lig okunamadı` : '';
+    S.hata = hata ? `${hata} lig okunamadı (${S.sonHata})` : '';
+    if (hata) console.log('ESPN okuma hatası:', S.hata);
     S.sonProgram = simdi;
 }
 // Canlı ya da başlamak üzere maçı olan ligleri günlük skorbordla sık yokla
