@@ -1508,10 +1508,7 @@ async function watchTick() {
 }
 if (TELEGRAM_ENABLED && TELEGRAM_BOT_TOKEN) { setInterval(watchTick, 60e3); setTimeout(watchTick, 15e3); }
 
-// Canlı analiz modülü (Betnano oranları + canlı istatistik + uyarılar) → http://localhost:3000/canli
-try { require('./canli')(app, { sendTelegram, telegramAcik: TELEGRAM_ENABLED && !!TELEGRAM_BOT_TOKEN }); } catch (e) { console.log('❌ Canlı modül yüklenemedi:', e.message); }
-// Hazır kupon motoru (Bet Builder) → http://localhost:3000/kupon
-try { require('./kupon')(app); } catch (e) { console.log('❌ Kupon modülü yüklenemedi:', e.message); }
+// Canlı (Betnano) bölümü ayrı projeye taşındı: canli-bot/ klasörü, ayrı çalışır.
 // Veri tabanlı maç tahmini (gol, İY/2Y gol, sarı kart, korner) — oran kullanmaz
 try { require('./tahmin')(app); } catch (e) { console.log('❌ Tahmin modülü yüklenemedi:', e.message); }
 try { require('./apitest')(app); } catch (e) { console.log('❌ API testi yüklenemedi:', e.message); }
@@ -1521,8 +1518,7 @@ try { require('./hazirkupon')(app); } catch (e) { console.log('❌ Hazır kupon 
 
 app.listen(PORT, () => {
     console.log(`✅ Sunucu çalışıyor: http://localhost:${PORT}`);
-    console.log(`📡 Canlı panel: http://localhost:${PORT}/canli`);
-    console.log(`🎯 Hazır kupon: http://localhost:${PORT}/kupon`);
+    console.log(`🎯 Hazır kupon: http://localhost:${PORT}/yeni#/kupon/karma`);
     if (!APIFOOTBALL_KEY) console.log('ℹ️  APIFOOTBALL_KEY yok: sakat/cezalı listesi kapalı.');
     else console.log(RATINGS_ON ? `ℹ️  Sakat oyuncu rating'i açık (tur başına en fazla ${RATING_PER_RUN} istek, ${RATING_RESERVE} günlük hak ayrılır). Kapatmak için RATINGS=0.` : 'ℹ️  Sakat oyuncu rating\'i kapalı (RATINGS=0).');
     if (!ODDS_API_KEY) console.log('ℹ️  ODDS_API_KEY yok: "💰 Değerli" etiketi kapalı (gerçek oran gerekir).');

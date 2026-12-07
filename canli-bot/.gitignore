@@ -1,0 +1,4 @@
+node_modules/
+.env
+.env.txt
+canli-uyarilar.jsonl
