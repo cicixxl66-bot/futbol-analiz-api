@@ -147,7 +147,8 @@ const leagueStandings = code => cached('s' + code, 30 * 60e3, () => isEspn(code)
 const okLeague = (req, res) => { if (!LEAGUE_CODES.includes(req.params.leagueId) && !ALT_SET.has(req.params.leagueId)) { res.status(400).json({ error: 'Geçersiz lig' }); return false; } return true; };
 
 // ---------- Sayfa, ads.txt, sağlık kontrolü ----------
-app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'index.html')));
+app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'app.html')));
+app.get('/analiz', (req, res) => res.sendFile(path.join(__dirname, 'index.html')));
 app.get('/ads.txt', (req, res) => res.type('text/plain').send('google.com, pub-8868735664160445, DIRECT, f08c47fec0942fa0\n'));
 app.get('/api/health', (req, res) => res.json({ ok: true }));
 
@@ -1502,6 +1503,7 @@ try { require('./kupon')(app); } catch (e) { console.log('❌ Kupon modülü yü
 try { require('./tahmin')(app); } catch (e) { console.log('❌ Tahmin modülü yüklenemedi:', e.message); }
 try { require('./apitest')(app); } catch (e) { console.log('❌ API testi yüklenemedi:', e.message); }
 // Hazır kupon (bu sezon verisi, oransız) + resim + Telegram → /api/hazir-kupon.png
+try { require('./logolar')(app); } catch (e) { console.log('❌ Logo modülü yüklenemedi:', e.message); }
 try { require('./hazirkupon')(app); } catch (e) { console.log('❌ Hazır kupon modülü yüklenemedi:', e.message); }
 
 app.listen(PORT, () => {

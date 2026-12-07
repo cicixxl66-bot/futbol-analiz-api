@@ -281,7 +281,7 @@ async function kategoriler(bitis) {
         uygun++;
         const pd = pdCache[mm.kod] = pdCache[mm.kod] || puanDurumu(mm.kod);
         const se = pd.takim[mm.ev]?.sira, sd = pd.takim[mm.dep]?.sira;
-        const temel = { id: g.id, ev: g.team1_name.trim(), dep: g.team2_name.trim(), evSira: se, depSira: sd, ligTakim: pd.n, lig: mm.lig, baslama: bas };
+        const temel = { id: g.id, ev: g.team1_name.trim(), dep: g.team2_name.trim(), evSira: se, depSira: sd, ligTakim: pd.n, lig: mm.lig, ligKod: mm.kod, baslama: bas };
         const B = bacaklar(mm, 0.45);
         const adDuzelt = a => a.split(mm.ev).join(temel.ev).split(mm.dep).join(temel.dep);
         const ek = (kat, k, not) => { if (k) secim[kat].push({ ...temel, ...k, bacaklar: k.bacaklar.map(b => ({ ...b, ad: adDuzelt(b.ad) })), not: not && adDuzelt(not) }); };
@@ -318,6 +318,30 @@ async function kategoriler(bitis) {
     KCACHE = { k: anahtar, t: Date.now(), v };
     return v;
 }
+// Ana sayfa: maç listesi + tahmin özeti
+let MCACHE = { k: '', t: 0, v: null };
+function maclarOzet(bitis) {
+    const anahtar = String(bitis);
+    if (MCACHE.k === anahtar && Date.now() - MCACHE.t < 5 * 60e3) return MCACHE.v;
+    const IC = require('./canli').ic, simdi = Date.now(), pdCache = {}, out = [];
+    for (const { g, c } of IC.tumMaclar()) {
+        const bas = g.start_ts * 1000, canli = IC.canliMi(g);
+        if (!canli && (bas < simdi - 5 * 60e3 || (bitis && bas > bitis))) continue;
+        const mm = T.macModeli({ ligId: c.id, ligAd: c.name, ev: g.team1_name, dep: g.team2_name, zaman: bas });
+        const o = { id: g.id, ev: g.team1_name.trim(), dep: g.team2_name.trim(), lig: (c.name || '').trim(), ligId: c.id, baslama: bas, canli,
+            dakika: canli ? (parseInt(g.info?.current_game_time, 10) || 0) : null, skor: canli ? `${g.info?.score1 ?? 0}-${g.info?.score2 ?? 0}` : null };
+        if (mm && mm.ortEv.mac >= 4 && mm.ortDep.mac >= 4) {
+            const pd = pdCache[mm.kod] = pdCache[mm.kod] || puanDurumu(mm.kod);
+            const t = T.olasiliklar(mm.m);
+            Object.assign(o, { lig: mm.lig, ligKod: mm.kod, evSira: pd.takim[mm.ev]?.sira, depSira: pd.takim[mm.dep]?.sira, ligTakim: pd.n,
+                tahmin: { gol: t.gol.beklenen.toplam, iy: t.ilkYari.beklenen.toplam, ust25: t.gol.ust[2.5], kg: t.gol.kgVar, ms: t.gol.ms, kart: t.sariKart.beklenen.toplam, skor: t.gol.enOlasiSkor[0] } });
+        }
+        out.push(o);
+    }
+    out.sort((a, b) => (b.canli - a.canli) || (a.baslama - b.baslama));
+    MCACHE = { k: anahtar, t: Date.now(), v: out };
+    return out;
+}
 // Arayüzden gelen bir kuponu resme çevirmek için biçim dönüştürme
 function resimIcin(kupon, baslik) {
     return {
@@ -329,7 +353,8 @@ function resimIcin(kupon, baslik) {
 // ---------- Express ----------
 module.exports = function hazirKuponModul(app) {
     let son = null, sonTg = 0;
-    app.get('/kupon', (req, res) => res.sendFile(path.join(__dirname, 'kuponlar.html')));
+    app.get('/kupon', (req, res) => res.redirect('/#/kupon/karma'));
+    app.get('/api/maclar-ozet', (req, res) => { try { res.json(maclarOzet(+req.query.bitis || 0)); } catch (e) { res.status(500).json({ hata: e.message }); } });
     app.get('/api/kuponlar', async (req, res) => { try { res.json(await kategoriler(+req.query.bitis || 0)); } catch (e) { res.status(500).json({ hata: e.message }); } });
     app.post('/api/kupon-resim', (req, res) => {
         try { const k = req.body?.kupon; if (!k?.maclar?.length) return res.status(400).json({ hata: 'Kupon yok' }); res.type('png').send(resimCiz(resimIcin(k, String(req.body.baslik || 'Hazır Kupon').slice(0, 40)))); }
@@ -354,4 +379,4 @@ module.exports = function hazirKuponModul(app) {
         catch (e) { res.status(500).json({ hata: e.message }); }
     });
 };
-module.exports._test = { kategoriler, puanDurumu, kombinAra, resimIcin, kuponKur, enIyiKombin, bacaklar, kombinP, resimCiz, kuralYorum, AYAR };
+module.exports._test = { maclarOzet, kategoriler, puanDurumu, kombinAra, resimIcin, kuponKur, enIyiKombin, bacaklar, kombinP, resimCiz, kuralYorum, AYAR };

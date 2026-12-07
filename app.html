@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FutbolAnaliz</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --gece:#0c1411;--saha:#132019;--saha2:#1a2a22;--saha3:#213429;--cizgi:rgba(232,239,233,.09);--cizgi2:rgba(232,239,233,.16);
+  --kirec:#e8efe9;--soluk:#8fa39a;--sonuk:#5f7369;--isik:#f6c21b;--isik-ink:#1d1600;--cim:#3ad07a;--kart:#e5484d;
+  --r1:6px;--r2:12px;--r3:20px;
+  --disp:"Barlow Condensed","Arial Narrow",sans-serif;--govde:"Barlow","Segoe UI",sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--gece);color:var(--kirec);font:15px/1.5 var(--govde);-webkit-font-smoothing:antialiased;min-height:100vh}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--isik);outline-offset:2px;border-radius:4px}
+img.arma{width:28px;height:28px;object-fit:contain;flex:none;filter:drop-shadow(0 2px 4px rgba(0,0,0,.4))}
+.kap{max-width:1180px;margin:0 auto;padding:0 20px}
+
+/* Üst bar */
+.ust{position:sticky;top:0;z-index:20;background:rgba(12,20,17,.86);backdrop-filter:blur(10px);border-bottom:1px solid var(--cizgi)}
+.ust .kap{display:flex;align-items:center;gap:22px;height:60px}
+.logo{display:flex;align-items:center;gap:10px;font:800 24px/1 var(--disp);letter-spacing:.3px}
+.logo svg{width:30px;height:30px}
+.yol{display:flex;align-items:center;gap:8px;color:var(--soluk);font-size:14px;min-width:0}
+.yol a{color:var(--soluk)}.yol a:hover{color:var(--kirec)}
+.yol b{color:var(--kirec);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ust .bos{flex:1}
+.ust .lnk{font-weight:600;font-size:14px;color:var(--soluk);padding:8px 10px;border-radius:var(--r1)}
+.ust .lnk:hover{color:var(--kirec);background:var(--saha)}
+.ust .lnk.canli{color:var(--kirec)}
+.nokta{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--kart);margin-right:6px;box-shadow:0 0 0 3px rgba(229,72,77,.2)}
+
+/* Günün maçı */
+.sahne{position:relative;overflow:hidden;border-bottom:1px solid var(--cizgi);background:radial-gradient(ellipse at 50% -20%,rgba(246,194,27,.16),transparent 55%),linear-gradient(180deg,#0f1a15,var(--gece))}
+.sahne .cizgiler{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.sahne .kap{position:relative;padding:44px 20px 48px}
+.sahne h1{font:700 18px/1.2 var(--govde);color:var(--soluk);margin-bottom:22px}
+.sahne h1 b{color:var(--isik);font-weight:600}
+.karsi{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:24px}
+.takim{display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px}
+.takim img{width:132px;height:132px;object-fit:contain;filter:drop-shadow(0 12px 24px rgba(0,0,0,.55))}
+.takim .ad{font:800 40px/1 var(--disp);letter-spacing:.2px}
+.takim .sira{font-size:14px;color:var(--soluk)}
+.orta{display:flex;flex-direction:column;align-items:center;gap:12px;min-width:280px}
+.orta .saat{font:800 64px/1 var(--disp);color:var(--isik);letter-spacing:1px}
+.orta .lig{color:var(--soluk);font-size:14px}
+.secim{background:rgba(19,32,25,.85);border:1px solid var(--cizgi2);border-radius:var(--r2);padding:14px 16px;min-width:280px}
+.secim .b{display:flex;align-items:center;gap:10px;padding:4px 0;font-weight:600}
+.secim .b::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--cim);flex:none}
+.secim .b i{margin-left:auto;color:var(--soluk);font-style:normal;font-weight:500;font-size:13px}
+.secim .alt{display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid var(--cizgi);margin-top:8px;padding-top:10px}
+.secim .alt span{color:var(--soluk);font-size:13px}
+.secim .alt strong{font:800 28px/1 var(--disp);color:var(--isik)}
+.sahne .git{margin-top:6px;font-weight:600;color:var(--isik);font-size:14px}
+@media (prefers-reduced-motion:no-preference){
+  .takim.sol img{animation:girS .7s cubic-bezier(.2,.8,.2,1) both}
+  .takim.sag img{animation:girD .7s cubic-bezier(.2,.8,.2,1) both}
+  @keyframes girS{from{transform:translateX(-40px) scale(.9);opacity:0}}
+  @keyframes girD{from{transform:translateX(40px) scale(.9);opacity:0}}
+}
+
+/* Bölümler */
+.bolum{padding:40px 0 8px}
+.bas{display:flex;align-items:end;gap:16px;margin-bottom:18px}
+.bas h2{font:800 34px/1 var(--disp);letter-spacing:.2px}
+.bas p{color:var(--soluk);font-size:14px}
+.bas .sag{margin-left:auto;display:flex;gap:6px}
+.seg button{padding:7px 14px;border-radius:999px;background:var(--saha);color:var(--soluk);font-weight:600;font-size:13px;border:1px solid var(--cizgi)}
+.seg button.on{background:var(--isik);color:var(--isik-ink);border-color:var(--isik)}
+
+/* Kategori kartları */
+.kats{display:grid;grid-template-columns:1.4fr 1fr 1fr;grid-auto-rows:minmax(190px,auto);gap:14px}
+.kat{position:relative;display:flex;flex-direction:column;gap:10px;padding:20px;border-radius:var(--r3);background:var(--saha);border:1px solid var(--cizgi);overflow:hidden;transition:border-color .2s,transform .2s}
+.kat:hover{border-color:var(--isik);transform:translateY(-2px)}
+.kat:first-child{grid-row:span 2;background:linear-gradient(160deg,#20321f,var(--saha) 60%)}
+.kat .ik{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:rgba(246,194,27,.12);color:var(--isik)}
+.kat .ik svg{width:24px;height:24px}
+.kat h3{font:800 30px/1 var(--disp)}
+.kat:first-child h3{font-size:44px}
+.kat p{color:var(--soluk);font-size:14px;max-width:38ch}
+.kat .say{position:absolute;top:18px;right:20px;font:800 46px/1 var(--disp);color:rgba(232,239,233,.08)}
+.kat .on1{margin-top:auto;display:flex;align-items:center;gap:8px;background:rgba(12,20,17,.55);border:1px solid var(--cizgi);border-radius:var(--r2);padding:10px 12px;font-size:13px}
+.kat .on1 .ml{min-width:0;flex:1}
+.kat .on1 .ml b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kat .on1 .ml span{color:var(--soluk);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.kat .on1 strong{font:800 22px/1 var(--disp);color:var(--isik)}
+.kat:first-child .liste{margin-top:auto;display:flex;flex-direction:column;gap:8px}
+
+/* Canlı şerit */
+.serit{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px;scrollbar-width:thin}
+.cm{flex:none;display:flex;align-items:center;gap:10px;background:var(--saha);border:1px solid var(--cizgi);border-radius:var(--r2);padding:10px 14px}
+.cm .dk{color:var(--kart);font:700 15px/1 var(--disp)}
+.cm .sk{font:800 22px/1 var(--disp);color:var(--isik);min-width:42px;text-align:center}
+.cm .ad{font-weight:600;font-size:14px;max-width:130px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* Maç listesi */
+.ligbas{display:flex;align-items:center;gap:10px;margin:22px 0 8px;color:var(--soluk);font-weight:600;font-size:14px}
+.ligbas::after{content:"";flex:1;height:1px;background:var(--cizgi)}
+.mr{display:grid;grid-template-columns:64px 1fr 1fr 230px 24px;align-items:center;gap:14px;padding:12px 14px;border-radius:var(--r2);background:var(--saha);border:1px solid transparent;margin-bottom:6px}
+.mr:hover{border-color:var(--cizgi2);background:var(--saha2)}
+.mr .zm{font:700 20px/1 var(--disp);color:var(--kirec)}
+.mr .zm.cn{color:var(--kart)}
+.mr .tk{display:flex;align-items:center;gap:10px;min-width:0;font-weight:600}
+.mr .tk span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mr .tk small{color:var(--sonuk);font-weight:500}
+.mr .tk.d{justify-content:flex-start}
+.olc{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.olc div{font-size:11px;color:var(--soluk)}
+.olc b{display:block;font:700 17px/1.1 var(--disp);color:var(--kirec)}
+.olc .bar{display:block;height:3px;border-radius:2px;background:var(--cizgi2);margin-top:3px;overflow:hidden}
+.olc .bar i{display:block;height:100%;background:var(--isik)}
+.mr .ok{color:var(--sonuk)}
+
+/* Kupon kartları */
+.ara{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:18px}
+.ara .ay{width:1px;height:24px;background:var(--cizgi2);margin:0 4px}
+.turlar a{padding:7px 14px;border-radius:999px;background:var(--saha);color:var(--soluk);font-weight:600;font-size:13px;border:1px solid var(--cizgi)}
+.turlar a.on{background:var(--kirec);color:var(--gece);border-color:var(--kirec)}
+.katlar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.katlar a{display:flex;align-items:center;gap:8px;padding:9px 14px;border-radius:999px;background:var(--saha);border:1px solid var(--cizgi);font-weight:600;font-size:14px;color:var(--soluk)}
+.katlar a.on{color:var(--isik-ink);background:var(--isik);border-color:var(--isik)}
+.katlar a svg{width:16px;height:16px}
+.kgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(350px,1fr));gap:14px}
+.kp{background:var(--saha);border:1px solid var(--cizgi);border-radius:var(--r3);overflow:hidden;display:flex;flex-direction:column}
+.kp .kh{display:flex;align-items:baseline;gap:10px;padding:14px 18px 6px}
+.kp .kh b{font:700 18px/1 var(--disp);color:var(--soluk)}
+.kp .kh strong{margin-left:auto;font:800 34px/1 var(--disp);color:var(--isik)}
+.km{padding:12px 18px;border-top:1px solid var(--cizgi)}
+.km .vs{display:flex;align-items:center;gap:8px;font-weight:600}
+.km .ikili{display:flex;flex-direction:column;gap:6px;min-width:0}
+.km .ikili span{display:flex;align-items:center;gap:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.km .vs small{color:var(--sonuk);font-weight:500;font-size:12px}
+.km .vs .o{margin-left:auto;font:700 18px/1 var(--disp);color:var(--isik)}
+.km .bilgi{color:var(--sonuk);font-size:12px;margin:3px 0 6px}
+.km .bc{display:flex;align-items:center;gap:9px;padding:3px 0;font-size:14px}
+.km .bc::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--cim);flex:none}
+.km .bc i{margin-left:auto;font-style:normal;color:var(--soluk);font-size:12px}
+.km .not{color:var(--soluk);font-size:12px;margin-top:4px}
+.kp .kf{margin-top:auto;display:flex;align-items:center;gap:16px;padding:12px 18px;background:rgba(12,20,17,.5);border-top:1px solid var(--cizgi)}
+.kp .kf span{color:var(--soluk);font-size:12px}
+.kp .kf span b{display:block;color:var(--kirec);font:700 20px/1.1 var(--disp)}
+.kp .kf .bt{margin-left:auto;display:flex;gap:6px}
+.btn{padding:8px 12px;border-radius:var(--r1);background:var(--saha3);font-weight:600;font-size:13px}
+.btn.sari{background:var(--isik);color:var(--isik-ink)}
+
+/* Maç sayfası */
+.mbas{display:grid;grid-template-columns:1fr auto 1fr;gap:20px;align-items:center;padding:34px 0 26px}
+.mbas .takim img{width:104px;height:104px}
+.mbas .takim .ad{font-size:34px}
+.blok{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.kutu{background:var(--saha);border:1px solid var(--cizgi);border-radius:var(--r3);padding:18px}
+.kutu h3{font:800 24px/1 var(--disp);margin-bottom:4px}
+.kutu .buyuk{font:800 48px/1 var(--disp);color:var(--isik);margin:10px 0 2px}
+.kutu .ac{color:var(--soluk);font-size:13px}
+.cizelge{display:grid;grid-template-columns:repeat(auto-fit,minmax(70px,1fr));gap:6px;margin-top:14px}
+.cizelge div{background:var(--saha2);border-radius:var(--r1);padding:8px 6px;text-align:center;font-size:12px;color:var(--soluk)}
+.cizelge b{display:block;font:700 19px/1.1 var(--disp);color:var(--kirec)}
+.cizelge .y b{color:var(--cim)}
+.skorlar{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.skorlar span{background:var(--saha2);border-radius:var(--r1);padding:6px 10px;font-size:13px;color:var(--soluk)}
+.skorlar span b{font:700 18px/1 var(--disp);color:var(--kirec);margin-right:6px}
+.form{display:flex;gap:4px;margin-top:8px}
+.form span{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;font:700 15px/1 var(--disp)}
+.form .G{background:rgba(58,208,122,.18);color:var(--cim)}.form .M{background:rgba(229,72,77,.18);color:var(--kart)}.form .B{background:rgba(246,194,27,.15);color:var(--isik)}
+
+.dip{margin:56px 0 0;padding:28px 0 40px;border-top:1px solid var(--cizgi);color:var(--sonuk);font-size:13px}
+.dip .kap{display:flex;gap:24px;flex-wrap:wrap;align-items:center}
+.dip a{color:var(--soluk);font-weight:600}
+.bosluk{background:var(--saha);border:1px dashed var(--cizgi2);border-radius:var(--r3);padding:36px;text-align:center;color:var(--soluk)}
+.iskelet{height:220px;border-radius:var(--r3);background:linear-gradient(90deg,var(--saha),var(--saha2),var(--saha));background-size:200% 100%;animation:isk 1.4s infinite}
+@keyframes isk{to{background-position:-200% 0}}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--saha3);border-left:4px solid var(--cim);padding:11px 16px;border-radius:var(--r1);z-index:50}
+
+@media (max-width:980px){
+  .kats{grid-template-columns:1fr 1fr}.kat:first-child{grid-column:span 2;grid-row:auto}
+  .mr{grid-template-columns:52px 1fr 1fr 24px}.mr .olc{display:none}
+  .blok{grid-template-columns:1fr}
+}
+@media (max-width:640px){
+  .karsi,.mbas{grid-template-columns:1fr 1fr}.orta{grid-column:span 2;order:3;min-width:0}
+  .takim img{width:84px;height:84px}.takim .ad{font-size:26px}
+  .kats{grid-template-columns:1fr}.kat:first-child{grid-column:auto}
+  .mr{grid-template-columns:46px 1fr;row-gap:6px}.mr .tk.d{grid-column:2}.mr .ok{display:none}
+  .kgrid{grid-template-columns:1fr}.ust .lnk:not(.canli){display:none}
+  .bas{flex-wrap:wrap}.bas .sag{margin-left:0}.yol{display:none}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header class="ust"><div class="kap">
+  <a class="logo" href="#/" aria-label="Ana sayfa">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#f6c21b"/><circle cx="16" cy="16" r="7.5" fill="none" stroke="#1d1600" stroke-width="2.2"/><path d="M4 16h24" stroke="#1d1600" stroke-width="2.2"/></svg>
+    FutbolAnaliz</a>
+  <nav class="yol" id="yol" aria-label="Konum"></nav>
+  <div class="bos"></div>
+  <a class="lnk canli" href="/canli" id="canliLnk">Canlı</a>
+  <a class="lnk" href="#/kupon/karma">Kuponlar</a>
+  <a class="lnk" href="/analiz">Lig analizleri</a>
+</div></header>
+<main id="app"></main>
+<footer class="dip"><div class="kap">
+  <span>Tahminler bu sezonun maç verisinden hesaplanır; bahis oranı kullanılmaz. Garanti değildir.</span>
+  <a href="/canli">Canlı panel</a><a href="/analiz">Lig analizleri</a><a href="/kupon-bb">Site oranlı kuponlar</a>
+</div></footer>
+
+<script>
+const $ = (s, e = document) => e.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const yuz = p => '%' + Math.round(p > 1 ? p : p * 100);
+const saat = ts => new Date(ts).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+const gunSaat = ts => new Date(ts).toLocaleString('tr-TR', { weekday: 'short', hour: '2-digit', minute: '2-digit' });
+const arma = (ad, lig, cls = 'arma') => `<img class="${cls}" src="/api/logo?ad=${encodeURIComponent(ad)}&lig=${encodeURIComponent(lig || '')}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">`;
+const IK = {
+  karma: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h11l-3-3M20 17H9l3 3"/></svg>',
+  ilk3: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 8l4 4 5-7 5 7 4-4-2 11H5z"/></svg>',
+  orta: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v18M5 7h14M5 7l-3 7h6zM19 7l-3 7h6z"/></svg>',
+  galip: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M7 4h10v5a5 5 0 01-10 0zM7 6H4a3 3 0 003 4M17 6h3a3 3 0 01-3 4M12 14v4M8 21h8"/></svg>',
+  ust25: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7l4 3-1.5 5h-5L8 10z"/></svg>',
+};
+const KAT_SIRA = ['karma', 'ilk3', 'galip', 'ust25', 'orta'];
+const TUR_AD = { tekli: 'Tek maç', ikili: '2 maç', uclu: '3 maç' };
+const ST = { zaman: 'bugun' };
+try { ST.zaman = localStorage.getItem('fa_zaman') || 'bugun'; } catch (e) {}
+const bitis = z => { if (z === 'bugun') { const d = new Date(); d.setHours(23, 59, 59, 999); return d.getTime(); } return Date.now() + (+z) * 3600e3; };
+const CACHE = {};
+async function al(url, ms = 60e3) {
+  const c = CACHE[url]; if (c && Date.now() - c.t < ms) return c.v;
+  const v = await (await fetch(url)).json(); CACHE[url] = { t: Date.now(), v }; return v;
+}
+const zamanSeg = () => `<div class="seg sag" role="group" aria-label="Zaman">${[['bugun', 'Bugün'], ['24', '24 saat'], ['72', '3 gün']].map(([k, a]) => `<button data-z="${k}" class="${ST.zaman === k ? 'on' : ''}">${a}</button>`).join('')}</div>`;
+function yolCiz(parcalar) { $('#yol').innerHTML = parcalar.length ? '<span aria-hidden="true">/</span>' + parcalar.map((p, i) => i === parcalar.length - 1 ? `<b>${esc(p[0])}</b>` : `<a href="${p[1]}">${esc(p[0])}</a><span aria-hidden="true">/</span>`).join('') : ''; }
+function toast(t, hata) { const d = document.createElement('div'); d.className = 'toast'; if (hata) d.style.borderLeftColor = 'var(--kart)'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2600); }
+
+/* ---------- Saha çizgileri (dekor) ---------- */
+const SAHA = `<svg class="cizgiler" viewBox="0 0 1200 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g fill="none" stroke="rgba(232,239,233,.07)" stroke-width="2"><rect x="40" y="30" width="1120" height="360" rx="4"/><line x1="600" y1="30" x2="600" y2="390"/><circle cx="600" cy="210" r="92"/><circle cx="600" cy="210" r="4" fill="rgba(232,239,233,.12)"/><rect x="40" y="110" width="150" height="200"/><rect x="1010" y="110" width="150" height="200"/><rect x="40" y="165" width="55" height="90"/><rect x="1105" y="165" width="55" height="90"/><path d="M190 165a60 60 0 010 90M1010 165a60 60 0 000 90"/></g></svg>`;
+
+/* ---------- Ana sayfa ---------- */
+async function anaSayfa() {
+  yolCiz([]);
+  const app = $('#app');
+  app.innerHTML = `<section class="sahne">${SAHA}<div class="kap" id="hero"><div class="iskelet" style="height:300px;opacity:.4"></div></div></section>
+    <div class="kap">
+      <section class="bolum" id="canliB" hidden><div class="bas"><h2>Şu an oynananlar</h2><p><a href="/canli" style="color:var(--isik);font-weight:600">Canlı panele git</a></p></div><div class="serit" id="serit"></div></section>
+      <section class="bolum"><div class="bas"><div><h2>Hazır kuponlar</h2><p>Bu sezonun verisinden kurulan kuponlar; bir türe girip tek, 2 ya da 3 maçlık kuponları gör.</p></div>${zamanSeg()}</div><div class="kats" id="kats">${'<div class="iskelet"></div>'.repeat(5)}</div></section>
+      <section class="bolum"><div class="bas"><div><h2>Maçlar</h2><p>Bir maça tıkla: gol, ilk yarı, ikinci yarı, kart ve korner tahmini.</p></div></div><div id="maclar"><div class="iskelet"></div></div></section>
+    </div>`;
+  const b = bitis(ST.zaman);
+  const [kup, mac] = await Promise.all([al('/api/kuponlar?bitis=' + b).catch(() => null), al('/api/maclar-ozet?bitis=' + b, 30e3).catch(() => [])]);
+  if (location.hash.replace('#', '') !== '/' && location.hash !== '') return;
+  // Günün maçı: karmadaki en sağlam tek maç kombini
+  const g = kup?.kategoriler?.karma?.tekli?.[0]?.maclar?.[0];
+  const hero = $('#hero');
+  if (g) {
+    const bugunMu = new Date(g.baslama).toDateString() === new Date().toDateString();
+    hero.innerHTML = `<h1>${bugunMu ? 'Günün en sağlam maçı' : 'Sıradaki en sağlam maç'}: <b>${esc(g.lig)}</b></h1>
+      <div class="karsi">
+        <a class="takim sol" href="#/mac/${g.id}">${arma(g.ev, g.ligKod, '')}<span class="ad">${esc(g.ev)}</span><span class="sira">${g.evSira ? g.evSira + '. sırada' : ''}</span></a>
+        <div class="orta"><span class="saat">${saat(g.baslama)}</span><span class="lig">${new Date(g.baslama).toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long' })}</span>
+          <div class="secim">${g.bacaklar.map(x => `<div class="b">${esc(x.ad)}<i>${yuz(x.olasilik)}</i></div>`).join('')}
+            <div class="alt"><span>Birlikte tutma ${yuz(g.olasilik)}</span><strong>${g.adilOran.toFixed(2)}</strong></div></div>
+          <a class="git" href="#/mac/${g.id}">Maçın tüm tahmini</a></div>
+        <a class="takim sag" href="#/mac/${g.id}">${arma(g.dep, g.ligKod, '')}<span class="ad">${esc(g.dep)}</span><span class="sira">${g.depSira ? g.depSira + '. sırada' : ''}</span></a>
+      </div>`;
+  } else hero.innerHTML = `<h1>Bu aralıkta veri olan ligde maç yok.</h1><p style="color:var(--soluk)">Üstten 24 saat ya da 3 gün seç.</p>`;
+  // Kategoriler
+  if (kup?.kategoriler) {
+    const K = kup.kategoriler;
+    $('#kats').innerHTML = KAT_SIRA.map((k, i) => {
+      const c = K[k], ilk = c.tekli.slice(0, i === 0 ? 3 : 1);
+      const onizle = m => `<div class="on1">${arma(m.ev, m.ligKod)}${arma(m.dep, m.ligKod)}<div class="ml"><b>${esc(m.ev)} - ${esc(m.dep)}</b><span>${esc(m.bacaklar.map(x => x.ad).join(' + '))}</span></div><strong>${m.adilOran.toFixed(2)}</strong></div>`;
+      return `<a class="kat" href="#/kupon/${k}"><span class="say">${c.macSayisi}</span><span class="ik">${IK[k]}</span><h3>${esc(c.ad)}</h3><p>${esc(c.aciklama)}</p>
+        ${ilk.length ? (i === 0 ? `<div class="liste">${ilk.map(x => onizle(x.maclar[0])).join('')}</div>` : onizle(ilk[0].maclar[0])) : `<p style="margin-top:auto">Bu aralıkta maç yok</p>`}</a>`;
+    }).join('');
+  } else $('#kats').innerHTML = `<div class="bosluk" style="grid-column:1/-1">Kuponlar alınamadı; sunucu uyanıyor olabilir, birazdan yenile.</div>`;
+  // Canlı şerit
+  const canli = (mac || []).filter(m => m.canli);
+  if (canli.length) {
+    $('#canliB').hidden = false;
+    $('#serit').innerHTML = canli.slice(0, 14).map(m => `<a class="cm" href="/canli"><span class="dk">${m.dakika}'</span>${arma(m.ev, m.ligKod)}<span class="ad">${esc(m.ev)}</span><span class="sk">${esc(m.skor)}</span><span class="ad">${esc(m.dep)}</span>${arma(m.dep, m.ligKod)}</a>`).join('');
+    $('#canliLnk').innerHTML = `<span class="nokta"></span>Canlı ${canli.length}`;
+  }
+  // Maçlar
+  maclarCiz((mac || []).filter(m => !m.canli && m.tahmin));
+}
+function maclarCiz(list) {
+  if (!list.length) { $('#maclar').innerHTML = `<div class="bosluk">Bu aralıkta tahmin yapılabilen maç yok. 3 gün seçeneğini dene.</div>`; return; }
+  const gr = {}; for (const m of list) (gr[m.lig] = gr[m.lig] || []).push(m);
+  $('#maclar').innerHTML = Object.entries(gr).map(([lig, ms]) => `<div class="ligbas">${esc(lig)}</div>` + ms.map(m => {
+    const t = m.tahmin, ms1 = t.ms;
+    return `<a class="mr" href="#/mac/${m.id}"><span class="zm">${saat(m.baslama)}</span>
+      <span class="tk">${arma(m.ev, m.ligKod)}<span>${esc(m.ev)} <small>${m.evSira ? m.evSira + '.' : ''}</small></span></span>
+      <span class="tk d">${arma(m.dep, m.ligKod)}<span>${esc(m.dep)} <small>${m.depSira ? m.depSira + '.' : ''}</small></span></span>
+      <span class="olc"><div>Gol<b>${t.gol}</b><span class="bar"><i style="width:${Math.min(100, t.gol / 4 * 100)}%"></i></span></div><div>2.5 Üst<b>${yuz(t.ust25)}</b><span class="bar"><i style="width:${t.ust25}%"></i></span></div><div>KG<b>${yuz(t.kg)}</b><span class="bar"><i style="width:${t.kg}%"></i></span></div></span>
+      <span class="ok" aria-hidden="true">›</span></a>`;
+  }).join('')).join('');
+}
+
+/* ---------- Kupon sayfası ---------- */
+async function kuponSayfa(kat, tur) {
+  tur = tur || 'tekli';
+  const app = $('#app');
+  app.innerHTML = `<div class="kap"><section class="bolum"><div class="iskelet"></div></section></div>`;
+  const v = await al('/api/kuponlar?bitis=' + bitis(ST.zaman)).catch(() => null);
+  if (!v?.kategoriler?.[kat]) { app.innerHTML = `<div class="kap"><section class="bolum"><div class="bosluk">Kuponlar alınamadı. <a href="#/" style="color:var(--isik)">Ana sayfaya dön</a></div></section></div>`; return; }
+  const c = v.kategoriler[kat];
+  yolCiz([['Ana sayfa', '#/'], ['Hazır kuponlar', '#/kupon/karma'], [c.ad]]);
+  const list = c[tur] || [];
+  app.innerHTML = `<div class="kap"><section class="bolum">
+    <div class="bas"><div><h2>${esc(c.ad)}</h2><p>${esc(c.aciklama)}</p></div>${zamanSeg()}</div>
+    <nav class="katlar" aria-label="Kupon türleri">${KAT_SIRA.map(k => `<a href="#/kupon/${k}/${tur}" class="${k === kat ? 'on' : ''}">${IK[k]}${esc(v.kategoriler[k].ad)}</a>`).join('')}</nav>
+    <nav class="ara turlar" aria-label="Maç sayısı">${Object.entries(TUR_AD).map(([k, a]) => `<a href="#/kupon/${kat}/${k}" class="${k === tur ? 'on' : ''}" ${k === tur ? 'aria-current="page"' : ''}>${a} (${c[k].length})</a>`).join('')}</nav>
+    ${list.length ? `<div class="kgrid">${list.map((kp, i) => kuponKart(kp, i, c.ad)).join('')}</div>` : `<div class="bosluk">Bu türde bu aralıkta yeterli maç yok. 3 gün seçeneğini ya da başka bir türü dene.</div>`}
+  </section></div>`;
+  app.onclick = async e => {
+    const b = e.target.closest('button[data-a]'); if (!b) return;
+    const kp = list[+b.dataset.i], body = JSON.stringify({ kupon: kp, baslik: c.ad + ' Kuponu' });
+    if (b.dataset.a === 'png') {
+      const r = await fetch('/api/kupon-resim', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body });
+      if (!r.ok) return toast('Resim oluşturulamadı', true);
+      const a = document.createElement('a'); a.href = URL.createObjectURL(await r.blob()); a.download = `kupon-${kat}.png`; a.click();
+    } else {
+      b.disabled = true; const r = await fetch('/api/kupon-telegram', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body }); b.disabled = false;
+      const j = await r.json().catch(() => ({})); r.ok ? toast('Telegram’a gönderildi') : toast(j.hata || 'Gönderilemedi', true);
+    }
+  };
+}
+function kuponKart(kp, i, ad, baslik) {
+  return `<article class="kp"><div class="kh"><b>${esc(baslik || (i + 1) + '. kupon')}</b><strong>${kp.adilOran.toFixed(2)}</strong></div>
+    ${kp.maclar.map(m => `<div class="km"><a class="vs" href="#/mac/${m.id}"><span class="ikili"><span>${arma(m.ev, m.ligKod)}${esc(m.ev)} <small>${m.evSira ? m.evSira + '.' : ''}</small></span><span>${arma(m.dep, m.ligKod)}${esc(m.dep)} <small>${m.depSira ? m.depSira + '.' : ''}</small></span></span><span class="o">${m.adilOran.toFixed(2)}</span></a>
+      <div class="bilgi">${esc(m.lig)}, ${gunSaat(m.baslama)}, tutma ${yuz(m.olasilik)}</div>
+      ${m.bacaklar.map(x => `<div class="bc">${esc(x.ad)}<i>${yuz(x.olasilik)}</i></div>`).join('')}${m.not ? `<div class="not">${esc(m.not)}</div>` : ''}</div>`).join('')}
+    <div class="kf"><span>Adil oran<b style="color:var(--isik)">${kp.adilOran.toFixed(2)}</b></span><span>Tutma<b>${yuz(kp.olasilik)}</b></span>
+      <div class="bt"><button class="btn" data-a="png" data-i="${i}">Resmi indir</button><button class="btn sari" data-a="tg" data-i="${i}">Telegram’a gönder</button></div></div></article>`;
+}
+
+/* ---------- Maç sayfası ---------- */
+async function macSayfa(id) {
+  const app = $('#app');
+  app.innerHTML = `<div class="kap"><section class="bolum"><div class="iskelet"></div></section></div>`;
+  const [t, ozet, kup] = await Promise.all([al('/api/tahmin/' + id, 5 * 60e3).catch(() => null), al('/api/maclar-ozet?bitis=' + bitis('72'), 30e3).catch(() => []), al('/api/kuponlar?bitis=' + bitis('72')).catch(() => null)]);
+  const m = (ozet || []).find(x => String(x.id) === String(id));
+  if (!m) { yolCiz([['Ana sayfa', '#/'], ['Maç']]); app.innerHTML = `<div class="kap"><section class="bolum"><div class="bosluk">Maç bulunamadı (başlamış ya da bitmiş olabilir). <a href="#/" style="color:var(--isik)">Ana sayfaya dön</a></div></section></div>`; return; }
+  yolCiz([['Ana sayfa', '#/'], [m.lig, '#/'], [`${m.ev} - ${m.dep}`]]);
+  const kup1 = [];
+  if (kup?.kategoriler) for (const k of KAT_SIRA) for (const kp of kup.kategoriler[k].tekli) if (String(kp.maclar[0].id) === String(id)) kup1.push({ k, ad: kup.kategoriler[k].ad, kp });
+  const cz = (obj, on = '', ters) => `<div class="cizelge">${Object.entries(obj).map(([c, p]) => `<div class="${(ters ? 100 - p : p) >= 70 ? 'y' : ''}">${on}${c}<b>${yuz(ters ? 100 - p : p)}</b></div>`).join('')}</div>`;
+  const form = l => `<div class="form">${l.map(x => { const [a, b] = x.skor.split('-').map(Number); const r = a > b ? 'G' : a < b ? 'M' : 'B'; return `<span class="${r}" title="${esc(x.tarih)} ${x.yer === 'ev' ? 'evde' : 'deplasmanda'} ${esc(x.rakip)} ${x.skor}">${r}</span>`; }).join('')}</div>`;
+  app.innerHTML = `<section class="sahne">${SAHA}<div class="kap"><div class="mbas karsi">
+      <div class="takim sol">${arma(m.ev, m.ligKod, '')}<span class="ad">${esc(m.ev)}</span><span class="sira">${m.evSira ? m.evSira + '. sırada' : ''}</span>${t && !t.yok ? form(t.son5.ev) : ''}</div>
+      <div class="orta"><span class="saat">${m.canli ? esc(m.skor) : saat(m.baslama)}</span><span class="lig">${esc(m.lig)}, ${new Date(m.baslama).toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long' })}</span>
+        ${t && !t.yok ? `<div class="skorlar">${t.gol.enOlasiSkor.slice(0, 3).map(s => `<span><b>${s.skor}</b>${yuz(s.olasilik)}</span>`).join('')}</div>` : ''}</div>
+      <div class="takim sag">${arma(m.dep, m.ligKod, '')}<span class="ad">${esc(m.dep)}</span><span class="sira">${m.depSira ? m.depSira + '. sırada' : ''}</span>${t && !t.yok ? form(t.son5.dep) : ''}</div>
+    </div></div></section>
+    <div class="kap">${!t || t.yok ? `<section class="bolum"><div class="bosluk">${esc(t?.yok || 'Tahmin alınamadı')}</div></section>` : `
+    <section class="bolum"><div class="bas"><h2>Maç tahmini</h2><p>Kazanma: ${esc(m.ev)} ${yuz(t.gol.ms.ev)}, beraberlik ${yuz(t.gol.ms.beraberlik)}, ${esc(m.dep)} ${yuz(t.gol.ms.dep)}</p></div>
+      <div class="blok">
+        <div class="kutu"><h3>Toplam gol</h3><div class="buyuk">${t.gol.beklenen.toplam}</div><div class="ac">${esc(m.ev)} ${t.gol.beklenen.ev}, ${esc(m.dep)} ${t.gol.beklenen.dep} · KG Var ${yuz(t.gol.kgVar)}</div>${cz(t.gol.ust, 'Ü ')}</div>
+        <div class="kutu"><h3>İlk yarı</h3><div class="buyuk">${t.ilkYari.beklenen.toplam}</div><div class="ac">En olası İY: ${t.ilkYari.enOlasiSkor.map(s => s.skor + ' ' + yuz(s.olasilik)).join(', ')}</div>${cz(t.ilkYari.ust, 'Ü ')}</div>
+        <div class="kutu"><h3>İkinci yarı</h3><div class="buyuk">${t.ikinciYari.beklenen.toplam}</div><div class="ac">Daha gollü yarı: 2. yarı ${yuz(t.enGolluYari.ikinciYari)}, 1. yarı ${yuz(t.enGolluYari.ilkYari)}</div>${cz(t.ikinciYari.ust, 'Ü ')}</div>
+        <div class="kutu"><h3>Sarı kart</h3><div class="buyuk">${t.sariKart.beklenen.toplam}</div><div class="ac">${esc(m.ev)} ${t.sariKart.beklenen.ev}, ${esc(m.dep)} ${t.sariKart.beklenen.dep}</div>${cz(Object.fromEntries(Object.entries(t.sariKart.ust).slice(1, 5)), 'Ü ')}</div>
+        <div class="kutu"><h3>Korner</h3><div class="buyuk">${t.korner.beklenen.toplam}</div><div class="ac">${esc(m.ev)} ${t.korner.beklenen.ev}, ${esc(m.dep)} ${t.korner.beklenen.dep}</div>${cz(Object.fromEntries(Object.entries(t.korner.ust).slice(0, 4)), 'Ü ')}</div>
+        <div class="kutu"><h3>Gol dağılımı</h3><div class="ac" style="margin-top:6px">Maçta toplam kaç gol olur</div><div class="cizelge">${t.gol.dagilim.map(d => `<div>${d.gol} gol<b>${yuz(d.olasilik)}</b></div>`).join('')}</div></div>
+      </div></section>
+    ${kup1.length ? `<section class="bolum"><div class="bas"><h2>Bu maçtan kuponlar</h2></div><div class="kgrid">${kup1.map((x, i) => kuponKart(x.kp, i, x.ad, x.ad)).join('')}</div></section>` : ''}`}
+    </div>`;
+  app.onclick = async e => {
+    const b = e.target.closest('button[data-a]'); if (!b) return;
+    const x = kup1[+b.dataset.i], body = JSON.stringify({ kupon: x.kp, baslik: x.ad + ' Kuponu' });
+    if (b.dataset.a === 'png') { const r = await fetch('/api/kupon-resim', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body }); if (!r.ok) return toast('Resim oluşturulamadı', true); const a = document.createElement('a'); a.href = URL.createObjectURL(await r.blob()); a.download = 'kupon.png'; a.click(); }
+    else { b.disabled = true; const r = await fetch('/api/kupon-telegram', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body }); b.disabled = false; const j = await r.json().catch(() => ({})); r.ok ? toast('Telegram’a gönderildi') : toast(j.hata || 'Gönderilemedi', true); }
+  };
+}
+
+/* ---------- Yönlendirme ---------- */
+function rota() {
+  const p = (location.hash.replace(/^#/, '') || '/').split('/').filter(Boolean);
+  $('#app').onclick = null;
+  window.scrollTo({ top: 0 });
+  if (p[0] === 'kupon') return kuponSayfa(p[1] || 'karma', p[2]);
+  if (p[0] === 'mac' && p[1]) return macSayfa(p[1]);
+  return anaSayfa();
+}
+document.addEventListener('click', e => {
+  const z = e.target.closest('button[data-z]'); if (!z) return;
+  ST.zaman = z.dataset.z; try { localStorage.setItem('fa_zaman', ST.zaman); } catch (x) {} rota();
+});
+window.addEventListener('hashchange', rota);
+rota();
+</script>
+</body>
+</html>
