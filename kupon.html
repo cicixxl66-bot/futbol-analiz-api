@@ -105,7 +105,7 @@ function ciz() {
   const v = ST.veri;
   if (!v || !v.durum) { $('#durum').textContent = 'Sunucuya ulaşılamadı'; return; }
   const d = v.durum;
-  $('#durum').textContent = d.calisiyor && !d.son ? 'İlk tarama sürüyor…' : `Son tarama: ${d.son ? new Date(d.son).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }) : '-'}${d.calisiyor ? ' · taranıyor…' : ''}`;
+  $('#durum').textContent = d.calisiyor ? `Taranıyor… ${d.ilerleme}` : `Son tarama: ${d.son ? new Date(d.son).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }) : '-'}`;
   $('#info').textContent = `${v.maclar.length} maç analiz edildi`;
   const ks = v.kuponlar || [];
   if (ST.tab >= ks.length) ST.tab = 0;

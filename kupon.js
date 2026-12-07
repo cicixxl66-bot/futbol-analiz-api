@@ -17,8 +17,9 @@ const ENV = process.env;
 const UFUK_SAAT   = parseFloat(ENV.KUPON_UFUK_SAAT) || 72;      // kaç saat ilerisi taransın
 const YENILE_DK   = parseFloat(ENV.KUPON_YENILE_DK) || 15;      // tarama sıklığı
 const MIN_BACAK_P = parseFloat(ENV.KUPON_MIN_BACAK) || 0.70;    // tek bacak en az bu olasılıkta olsun
-const ES_ZAMAN    = 3;
-const KUPON_MIN_EV = parseFloat(ENV.KUPON_MIN_EV) || -0.10;  // site payı bundan büyük kombinler hazır kupona girmez                                          // aynı anda kaç maç işlensin
+const ES_ZAMAN    = 1;                                          // aynı anda kaç maç işlensin (site sınırı yüzünden 1)
+const ARALIK_MS   = 250;                                        // siteye sorgular arası bekleme
+const KUPON_MIN_EV = parseFloat(ENV.KUPON_MIN_EV) || -0.10;     // site payı bundan büyük kombinler hazır kupona girmez
 
 // Olasılık bantları (adil oran = 1 / olasılık)
 const BANT = [
@@ -26,7 +27,7 @@ const BANT = [
     { ad: 'dengeli', etiket: 'Dengeli', min: 1.50, max: 1.90 },
     { ad: 'cesur',   etiket: 'Cesur',   min: 1.90, max: 2.80 },
 ];
-const BANT_SORGU = 3;          // her bantta sitenin gerçek oranını sorduğumuz aday sayısı
+const BANT_SORGU = 2;          // her bantta sitenin gerçek oranını sorduğumuz aday sayısı
 
 // ---------- Skor ızgarası (İY ev, İY dep, 2Y ev, 2Y dep) ----------
 const G = 7, N = G * G * G * G;
@@ -213,14 +214,29 @@ function adaylar(P, legs) {
 // ---------- Swarm erişimi (canli.js'teki bağlantı) ----------
 let IC = null;
 const bekle = ms => new Promise(r => setTimeout(r, ms));
+// Siteye sırayla, aralıklı ve hata olursa tekrar deneyerek sor
+let sonIstek = 0;
+async function sor(cmd, params, ms) {
+    for (let deneme = 0; deneme < 3; deneme++) {
+        const bek = sonIstek + ARALIK_MS - Date.now(); if (bek > 0) await bekle(bek);
+        sonIstek = Date.now();
+        try {
+            const r = await IC.gonder(cmd, params, ms);
+            if (r && r.code === 0) return r;
+            K.sonHata = `${cmd}: kod ${r?.code} ${r?.msg || ''}`.trim();
+        } catch (e) { K.sonHata = `${cmd}: ${e.message}`; }
+        await bekle(1500 * (deneme + 1));
+    }
+    throw new Error(K.sonHata || cmd + ' başarısız');
+}
 async function bbOran(secimler) {
-    const r = await IC.gonder('get_bet_builder_odds', { selections: secimler }, 15000);
+    const r = await sor('get_bet_builder_odds', { selections: secimler }, 15000);
     const d = r?.data?.details;
     if (r?.data?.result !== 0 || !d || (d.RejectedIds || []).length) return null;
     return { toplam: d.TotalOdd, macBasi: d.OddsPerMatch || [] };
 }
 async function bbPazarlar(gid) {
-    const r = await IC.gonder('get', {
+    const r = await sor('get', {
         source: 'betting',
         what: { market: ['id', 'type', 'name', 'base'], event: ['id', 'type', 'type_1', 'name', 'price', 'base', 'home_value', 'away_value', 'type_id'] },
         where: { game: { id: +gid }, market: { available_for_betbuilder: 1 } }, subscribe: false,
@@ -229,13 +245,13 @@ async function bbPazarlar(gid) {
 }
 
 // ---------- Maç analizi ----------
-const K = { maclar: new Map(), son: 0, calisiyor: false, hata: '', kuponCache: new Map() };
+const K = { maclar: new Map(), son: 0, calisiyor: false, hata: '', sonHata: '', kuponCache: new Map(), neden: {}, taranan: 0, sira: 0 };
 
 async function macAnaliz(x) {
     const { g, c } = x;
     const pazarlar = await bbPazarlar(g.id);
-    if (pazarlar.length < 10) return null;
-    const model = modelKur(pazarlar); if (!model) return null;
+    if (pazarlar.length < 10) { K.neden['BB pazarı yok/az'] = (K.neden['BB pazarı yok/az'] || 0) + 1; return null; }
+    const model = modelKur(pazarlar); if (!model) { K.neden['model kurulamadı'] = (K.neden['model kurulamadı'] || 0) + 1; return null; }
     const legs = bacaklar(pazarlar, model);
     const takim = a => a.replace(/Team 1\s*:?/g, g.team1_name + ':').replace(/Team 2\s*:?/g, g.team2_name + ':').replace(/1\. Takım/g, g.team1_name).replace(/2\. Takım/g, g.team2_name).replace(/::/g, ':').replace(/\s+/g, ' ');
     for (const l of legs) l.ad = takim(l.ad);
@@ -269,19 +285,21 @@ const ozetKombin = a => ({
 
 async function tara() {
     if (K.calisiyor || !IC || !IC.S.bagli) return;
-    K.calisiyor = true; K.hata = '';
+    K.calisiyor = true; K.hata = ''; K.neden = {}; K.taranan = 0; K.sira = 0;
     try {
         const simdi = Date.now();
-        const list = IC.tumMaclar().filter(x => !IC.canliMi(x.g) && x.g.start_ts * 1000 > simdi + 5 * 60e3 && x.g.start_ts * 1000 < simdi + UFUK_SAAT * 3600e3);
+        const list = IC.tumMaclar().filter(x => !IC.canliMi(x.g) && x.g.start_ts * 1000 > simdi + 5 * 60e3 && x.g.start_ts * 1000 < simdi + UFUK_SAAT * 3600e3)
+            .sort((a, b) => a.g.start_ts - b.g.start_ts);
+        K.toplam = list.length;
         let i = 0;
         const isci = async () => {
             while (i < list.length) {
                 const x = list[i++];
                 const eski = K.maclar.get(x.g.id);
                 if (eski && simdi - eski.zaman < YENILE_DK * 60e3) continue;
-                try { const r = await macAnaliz(x); if (r) K.maclar.set(x.g.id, r); else K.maclar.delete(x.g.id); }
-                catch (e) { K.hata = e.message; }
-                await bekle(150);
+                K.sira = i;
+                try { const r = await macAnaliz(x); if (r) { K.maclar.set(x.g.id, r); K.taranan++; } else K.maclar.delete(x.g.id); }
+                catch (e) { K.hata = e.message; K.neden['hata'] = (K.neden['hata'] || 0) + 1; }
             }
         };
         await Promise.all(Array.from({ length: ES_ZAMAN }, isci));
@@ -336,7 +354,7 @@ module.exports = function kuponModul(app) {
             const maclar = [...K.maclar.values()].filter(m => m.baslama > Date.now() && (!bitis || m.baslama <= bitis))
                 .map(m => ({ ...m, kombinler: m.kombinler.map(k => ({ ...k, bacaklar: k.bacaklar.map(({ sec, ...b }) => b) })) }))
                 .sort((a, b) => a.baslama - b.baslama);
-            res.json({ durum: { son: K.son, calisiyor: K.calisiyor, macSayisi: K.maclar.size, hata: K.hata }, kuponlar: k, maclar });
+            res.json({ durum: { son: K.son, calisiyor: K.calisiyor, macSayisi: K.maclar.size, hata: K.hata, sonHata: K.sonHata, ilerleme: `${K.sira}/${K.toplam || 0}`, atlanan: K.neden }, kuponlar: k, maclar });
         } catch (e) { res.status(500).json({ hata: e.message }); }
     });
     app.post('/api/kupon/yenile', (req, res) => { for (const m of K.maclar.values()) m.zaman = 0; tara(); res.json({ ok: true }); });
