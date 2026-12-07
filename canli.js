@@ -117,6 +117,7 @@ function baglan() {
             if (r.code !== 0) throw new Error('oturum açılamadı (kod ' + r.code + ')');
             await kesif(true);
             await abone();
+            S.deneme = 0;
             console.log(`✅ Canlı modül bağlandı: ${S.ligler.length} lig takipte`);
         } catch (e) { S.hata = e.message; console.log('❌ Canlı modül:', e.message); try { ws.close(); } catch (_) {} }
     };
@@ -136,7 +137,9 @@ function baglan() {
         S.bagli = false; S.subId = null;
         for (const f of S.bekleyen.values()) try { f({ code: -1 }); } catch (_) {}
         S.bekleyen.clear();
-        setTimeout(baglan, 5000);
+        S.deneme = (S.deneme || 0) + 1;
+        const bekle = Math.min(120e3, 5e3 * Math.pow(2, Math.min(S.deneme - 1, 5)));   // 5, 10, 20, 40, 80, 120 sn
+        setTimeout(baglan, bekle);
     };
     ws.onerror = e => { S.hata = 'bağlantı hatası' + (e && e.message ? ': ' + e.message : ''); };
 }
@@ -149,6 +152,15 @@ async function kesif(zorla) {
         what: { region: ['id', 'alias', 'name'], competition: ['id', 'name', 'order'], game: ['id', 'team1_id', 'team2_id'] },
         where: { sport: { alias: 'Soccer' } }, subscribe: false,
     }, 45000);
+    if (!r || r.code !== 0 || !r.data?.data?.region) {
+        if (S.ligSet.size) return false;                       // eski liste duruyor, onunla devam
+        // Keşif başarısız: bilinen ana ligler + Avrupa kupalarıyla başla
+        S.ligler = [...KUPA_IDS.map(id => ({ id, ad: id === UCL ? 'UEFA Şampiyonlar Ligi' : id === UEL ? 'UEFA Avrupa Ligi' : 'UEFA Konferans Ligi', ulke: 'Europe', ulkeAd: 'Avrupa Kupaları', kademe: 0 })),
+            ...Object.entries(BILINEN).flatMap(([u, ids]) => ids.map((id, i) => ({ id, ad: '', ulke: u, ulkeAd: u, kademe: i + 1 })))];
+        S.ligSet = new Set(S.ligler.map(l => l.id)); S.sonKesif = now() - (KESIF_SAAT - 0.25) * 3600e3;   // 15 dk sonra yeniden dene
+        console.log('ℹ️  Canlı modül: lig keşfi başarısız (kod ' + (r && r.code) + '), bilinen liglerle devam.');
+        return true;
+    }
     const regions = Object.values(r?.data?.data?.region || {});
     // ŞL + AL takımları
     const kupaTakim = new Set();
@@ -192,6 +204,7 @@ async function kesif(zorla) {
 }
 
 async function abone() {
+    if (!S.ligSet.size) throw new Error('takip edilecek lig yok');
     if (S.subId) { try { await gonder('unsubscribe', { subid: S.subId }); } catch (e) {} S.subId = null; }
     const r = await gonder('get', {
         source: 'betting',
@@ -208,7 +221,7 @@ async function abone() {
         },
         subscribe: true,
     }, 60000);
-    if (r.code !== 0 || !r.data) throw new Error('abonelik reddedildi (kod ' + r.code + ')');
+    if (r.code !== 0 || !r.data) throw new Error('abonelik reddedildi (kod ' + r.code + (r.msg ? ', ' + r.msg : '') + ')');
     S.subId = r.data.subid;
     S.ham = r.data.data || {};
     const ids = new Set();

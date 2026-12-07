@@ -132,7 +132,7 @@ async function aiYorum(metin) {
 
 // ---------- Kupon kurma ----------
 async function kuponKur({ macSayisi = 3, bitis } = {}) {
-    const IC = require('./canli').ic;
+    const IC = require('./fikstur');
     const simdi = Date.now();
     const son = bitis || (() => { const d = new Date(); d.setHours(23, 59, 59, 999); return d.getTime(); })();
     const adaylar = [];
@@ -270,7 +270,7 @@ let KCACHE = { k: '', t: 0, v: null };
 async function kategoriler(bitis) {
     const anahtar = String(bitis);
     if (KCACHE.k === anahtar && Date.now() - KCACHE.t < 10 * 60e3) return KCACHE.v;
-    const IC = require('./canli').ic, simdi = Date.now(), pdCache = {};
+    const IC = require('./fikstur'), simdi = Date.now(), pdCache = {};
     const secim = { ilk3: [], orta: [], galip: [], ust25: [], karma: [] };
     let uygun = 0;
     for (const { g, c } of IC.tumMaclar()) {
@@ -323,7 +323,7 @@ let MCACHE = { k: '', t: 0, v: null };
 function maclarOzet(bitis) {
     const anahtar = String(bitis);
     if (MCACHE.k === anahtar && Date.now() - MCACHE.t < 5 * 60e3) return MCACHE.v;
-    const IC = require('./canli').ic, simdi = Date.now(), pdCache = {}, out = [];
+    const IC = require('./fikstur'), simdi = Date.now(), pdCache = {}, out = [];
     for (const { g, c } of IC.tumMaclar()) {
         const bas = g.start_ts * 1000, canli = IC.canliMi(g);
         if (!canli && (bas < simdi - 5 * 60e3 || (bitis && bas > bitis))) continue;
@@ -354,8 +354,8 @@ function resimIcin(kupon, baslik) {
 module.exports = function hazirKuponModul(app) {
     let son = null, sonTg = 0;
     app.get('/kupon', (req, res) => res.redirect('/yeni#/kupon/karma'));
-    app.get('/api/maclar-ozet', (req, res) => { try { res.json(maclarOzet(+req.query.bitis || 0)); } catch (e) { res.status(500).json({ hata: e.message }); } });
-    app.get('/api/kuponlar', async (req, res) => { try { res.json(await kategoriler(+req.query.bitis || 0)); } catch (e) { res.status(500).json({ hata: e.message }); } });
+    app.get('/api/maclar-ozet', async (req, res) => { try { await require('./fikstur').hazir(); res.json(maclarOzet(+req.query.bitis || 0)); } catch (e) { res.status(500).json({ hata: e.message }); } });
+    app.get('/api/kuponlar', async (req, res) => { try { await require('./fikstur').hazir(); res.json(await kategoriler(+req.query.bitis || 0)); } catch (e) { res.status(500).json({ hata: e.message }); } });
     app.post('/api/kupon-resim', (req, res) => {
         try { const k = req.body?.kupon; if (!k?.maclar?.length) return res.status(400).json({ hata: 'Kupon yok' }); res.type('png').send(resimCiz(resimIcin(k, String(req.body.baslik || 'Hazır Kupon').slice(0, 40)))); }
         catch (e) { res.status(500).json({ hata: e.message }); }
@@ -368,7 +368,7 @@ module.exports = function hazirKuponModul(app) {
             sonTg = Date.now(); await telegramaGonder(resimCiz(r), r); res.json({ ok: true });
         } catch (e) { res.status(500).json({ hata: e.message }); }
     });
-    const al = async (q) => { const n = Math.min(6, Math.max(2, +q.mac || 3)); const k = await kuponKur({ macSayisi: n, bitis: +q.bitis || 0 }); son = k; return k; };
+    const al = async (q) => { await require('./fikstur').hazir(); const n = Math.min(6, Math.max(2, +q.mac || 3)); const k = await kuponKur({ macSayisi: n, bitis: +q.bitis || 0 }); son = k; return k; };
     app.get('/api/hazir-kupon', async (req, res) => { try { res.json(await al(req.query)); } catch (e) { res.status(500).json({ hata: e.message }); } });
     app.get('/api/hazir-kupon.png', async (req, res) => {
         try { const k = await al(req.query); if (!k.macSayisi) return res.status(404).json({ hata: 'Uygun maç yok', adayMac: k.adayMac }); res.type('png').send(resimCiz(k)); }

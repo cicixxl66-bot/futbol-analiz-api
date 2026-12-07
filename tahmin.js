@@ -253,7 +253,7 @@ function takimBul(M, ad) {
 function model(kod) { if (!D.maclar[kod]) return null; return D.model[kod] = D.model[kod] || ligModeli(D.maclar[kod]); }
 
 function macModeli({ ligId, ligAd, ev, dep, zaman }) {
-    let kod = LIG_KOD[ligId];
+    let kod = LIG_KOD[ligId] || (LIG_AD[ligId] ? ligId : null);
     if (!kod && ligAd) { const n = norm(ligAd); kod = Object.keys(LIG_AD).find(k => norm(LIG_AD[k]) === n) || null; }
     if (!kod) return null;
     const M = model(kod); if (!M) return null;
@@ -268,7 +268,7 @@ function macModeli({ ligId, ligAd, ev, dep, zaman }) {
     return { kod, lig: LIG_AD[kod], ev: e, dep: d, m, ortEv: ort(e), ortDep: ort(d) };
 }
 function macTahmini({ ligId, ligAd, ev, dep, zaman }) {
-    let kod = LIG_KOD[ligId];
+    let kod = LIG_KOD[ligId] || (LIG_AD[ligId] ? ligId : null);
     if (!kod && ligAd) { const n = norm(ligAd); kod = Object.keys(LIG_AD).find(k => norm(LIG_AD[k]) === n) || null; }
     if (!kod) return { yok: 'Bu lig için geçmiş veri yok (şimdilik 17 ana lig destekleniyor; Avrupa kupaları ve bazı alt ligler hariç).' };
     const M = model(kod); if (!M) return { yok: 'Lig verisi henüz yüklenmedi, biraz sonra tekrar dene.' };
@@ -286,9 +286,10 @@ function macTahmini({ ligId, ligAd, ev, dep, zaman }) {
 
 // ---------- Express ----------
 module.exports = function tahminModul(app) {
-    const IC = require('./canli').ic;
+    const IC = require('./fikstur');
     app.get('/api/tahmin/durum', (req, res) => res.json({ son: D.son, hata: D.hata, ligler: Object.fromEntries(Object.entries(D.maclar).map(([k, v]) => [k, v.length])) }));
-    app.get('/api/tahmin/:macId', (req, res) => {
+    app.get('/api/tahmin/:macId', async (req, res) => {
+        await IC.hazir();
         const x = IC.tumMaclar().find(x => String(x.g.id) === String(req.params.macId));
         if (!x) return res.status(404).json({ yok: 'Maç bulunamadı.' });
         res.json(macTahmini({ ligId: x.c.id, ligAd: x.c.name, ev: x.g.team1_name, dep: x.g.team2_name, zaman: x.g.start_ts * 1000 }));
