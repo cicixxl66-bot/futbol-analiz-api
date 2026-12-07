@@ -27,10 +27,15 @@ const MAXG = 8;
 // Betnano yarışma kimliği → football-data lig kodu
 const LIG_KOD = {
     3013: 'T1', 538: 'E0', 539: 'E1', 545: 'SP1', 553: 'SP2', 541: 'D1', 542: 'D2', 543: 'I1', 544: 'I2',
-    548: 'F1', 549: 'F2', 1957: 'N1', 560: 'P1', 555: 'SC0', 557: 'B1', 1884: 'G1',
+    548: 'F1', 549: 'F2', 1957: 'N1', 560: 'P1', 555: 'SC0', 557: 'B1', 1884: 'G1', 551: 'SC3',
+    // yalnızca maç sonu skoru olan ek ligler (football-data 'new' dosyaları)
+    556: 'AUT', 1833: 'DNK', 562: 'NOR', 1978: 'POL',
 };
-const LIG_AD = { T1: 'Süper Lig', E0: 'Premier Lig', E1: 'Championship', SP1: 'La Liga', SP2: 'La Liga 2', D1: 'Bundesliga', D2: '2. Bundesliga', I1: 'Serie A', I2: 'Serie B', F1: 'Ligue 1', F2: 'Ligue 2', N1: 'Eredivisie', P1: 'Liga Portugal', SC0: 'İskoç Premiership', SC1: 'İskoç Championship', B1: 'Belçika Pro Lig', G1: 'Yunanistan Süper Lig' };
+const LIG_AD = { T1: 'Süper Lig', E0: 'Premier Lig', E1: 'Championship', SP1: 'La Liga', SP2: 'La Liga 2', D1: 'Bundesliga', D2: '2. Bundesliga', I1: 'Serie A', I2: 'Serie B', F1: 'Ligue 1', F2: 'Ligue 2', N1: 'Eredivisie', P1: 'Liga Portugal', SC0: 'İskoç Premiership', SC1: 'İskoç Championship', B1: 'Belçika Pro Lig', G1: 'Yunanistan Süper Lig', SC3: 'İskoç League Two' };
 const KODLAR = Object.keys(LIG_AD);
+// Ek ligler: sadece maç sonu skoru var (ilk yarı, kart, korner, şut yok) → yalnızca maç sonucu / gol tahmini
+const EK_LIG = { AUT: 'Avusturya Bundesliga', DNK: 'Danimarka Superliga', NOR: 'Norveç Eliteserien', POL: 'Polonya Ekstraklasa' };
+Object.assign(LIG_AD, EK_LIG);
 
 // ---------- Veri yükleme ----------
 // Kullanıcı isteği: sadece bu sezon (kadrolar değişti). TAHMIN_SEZON=2 ya da 3 ile geçmiş sezon eklenebilir.
@@ -77,7 +82,35 @@ async function indir() {
         rows.sort((x, y) => x.t - y.t);
         if (rows.length) yeni[kod] = rows;
     }
+    for (const kod of Object.keys(EK_LIG)) {
+        const yerel = path.join(__dirname, 'veri', `ek_${kod}.csv`);
+        let metin = null;
+        try {
+            const r = await fetch(`https://www.football-data.co.uk/new/${kod}.csv`, { signal: AbortSignal.timeout(30000) });
+            if (r.ok) metin = Buffer.from(await r.arrayBuffer()).toString('latin1');
+        } catch (e) {}
+        if (!metin) try { metin = fs.readFileSync(yerel, 'latin1'); } catch (e) {}
+        const rows = metin ? csvOkuEk(metin, kod) : [];
+        if (rows.length) yeni[kod] = rows;
+    }
     if (Object.keys(yeni).length) { D.maclar = yeni; D.model = {}; D.son = Date.now(); }
+}
+// football-data 'new' biçimi: tüm sezonlar tek dosyada; yalnızca son sezonu al
+function csvOkuEk(metin, kod) {
+    const satir = metin.replace(/^\uFEFF/, '').split(/\r?\n/).filter(Boolean);
+    if (satir.length < 2) return [];
+    const b = satir[0].split(','), ix = k => b.indexOf(k);
+    const I = { s: ix('Season'), d: ix('Date'), h: ix('Home'), a: ix('Away'), fh: ix('HG'), fa: ix('AG') };
+    if (I.s < 0 || I.d < 0) return [];
+    const hepsi = [];
+    for (let i = 1; i < satir.length; i++) {
+        const c = satir[i].split(','); const [g, a, y] = (c[I.d] || '').split('/'); if (!y) continue;
+        const fh = +c[I.fh], fa = +c[I.fa]; if (c[I.fh] === '' || isNaN(fh) || isNaN(fa)) continue;
+        hepsi.push({ sezon: c[I.s], kod, t: Date.UTC(y.length === 2 ? 2000 + +y : +y, +a - 1, +g, 12), h: c[I.h].trim(), a: c[I.a].trim(), fh, fa, hh: null, ha: null, yh: null, ya: null, ch: null, ca: null, sh: null, sa: null });
+    }
+    if (!hepsi.length) return [];
+    const son = hepsi.reduce((m, r) => r.t > m.t ? r : m).sezon;
+    return hepsi.filter(r => r.sezon === son).sort((x, y) => x.t - y.t);
 }
 
 // ---------- Ağırlıklı (zamanla sönen) birikimler ----------
@@ -155,7 +188,7 @@ function tahminModel(M, ev, dep, t) {
     const le = cekk(ortE * gk(Ee, Ed, Le, Ld, 'g', 'st') * gk(Ad, Ae, Ld, Le, 'ga', 'sta'), ortE);
     const ld = cekk(ortD * gk(Ad, Ae, Ld, Le, 'g', 'st') * gk(Ee, Ed, Le, Ld, 'ga', 'sta'), ortD);
     // İlk yarı payı: lig payı, takımın İY atma payı ve rakibin İY yeme payıyla ayarlanır
-    const pay = (L, k1, k2) => L[k1] / Math.max(L[k1] + L[k2], 1e-9);
+    const pay = (L, k1, k2) => (L[k1] + L[k2]) > 0 ? L[k1] / (L[k1] + L[k2]) : 0.44;   // İY verisi yoksa ortalama pay
     const payT = (a, k1, k2, lp) => (a[k1] + AY.buzPay * lp) / Math.max(a[k1] + a[k2] + AY.buzPay, 1e-9);
     const lpE = pay(Le, 'g1', 'g2'), lpD = pay(Ld, 'g1', 'g2');
     const sE = Math.min(0.75, Math.max(0.25, lpE * (payT(Ee, 'g1', 'g2', lpE) / lpE) * (payT(Ad, 'g1a', 'g2a', lpE) / lpE)));
@@ -169,7 +202,7 @@ function tahminModel(M, ev, dep, t) {
     const kc = (x, o) => Math.exp(AY.kornerCek * Math.log(x) + (1 - AY.kornerCek) * Math.log(o));
     const ceC = kc(ce, ort(Le, 'c', 'cn')), cdC = kc(cd, ort(Ld, 'c', 'cn'));
     const phi = k => { if (!k.n) return 1.3; const m = k.s / k.n, v = k.s2 / k.n - m * m; return Math.max(1.05, Math.min(2.5, v / m)); };
-    return { l1e, l1d, l2e, l2d, ye, yd, ce: ceC, cd: cdC, phiY: phi(M.kart), phiC: phi(M.korner), macE: E.mac, macD: A.mac };
+    return { l1e, l1d, l2e, l2d, ye, yd, ce: ceC, cd: cdC, phiY: phi(M.kart), phiC: phi(M.korner), macE: E.mac, macD: A.mac, sadeceMS: !(Le.gn >= 1) };
 }
 
 function olasiliklar(m) {
@@ -282,7 +315,10 @@ function macTahmini({ ligId, ligAd, ev, dep, zaman }) {
         kart: r.yh != null ? (r.h === ad ? r.yh : r.ya) : null,
     }));
     let seri = null; try { const sn = require('./takip').seriNotlari; seri = { ev: sn(kod, e), dep: sn(kod, d) }; } catch (x) {}
-    return { lig: LIG_AD[kod], ligKod: kod, veriTakim: { ev: e, dep: d }, macSayisi: { ev: m.macE, dep: m.macD }, ...olasiliklar(m), son5: { ev: son5(e), dep: son5(d) }, seri };
+const o = olasiliklar(m);
+    if (m.sadeceMS) { delete o.ilkYari; delete o.ikinciYari; delete o.enGolluYari; delete o.sariKart; delete o.korner; }
+    return { lig: LIG_AD[kod], ligKod: kod, veriTakim: { ev: e, dep: d }, macSayisi: { ev: m.macE, dep: m.macD }, ...o, son5: { ev: son5(e), dep: son5(d) }, seri,
+        ...(m.sadeceMS ? { sadeceMS: true, not: 'Bu ligde yalnızca maç sonu skorları var; ilk yarı, kart ve korner tahmini yapılmıyor. Son 3 sezon testinde maç sonucu tahmini lig ortalamasından iyi çıktı; gol üst/alt ve KG tahmini lig ortalamasından belirgin şekilde iyi değil.' } : {}) };
 }
 
 // ---------- Express ----------
@@ -295,9 +331,25 @@ module.exports = function tahminModul(app) {
         if (!x) return res.status(404).json({ yok: 'Maç bulunamadı.' });
         res.json(macTahmini({ ligId: x.c.id, ligAd: x.c.name, ev: x.g.team1_name, dep: x.g.team2_name, zaman: x.g.start_ts * 1000 }));
     });
+    // Dış botlar için (Tüm Maçlar Canlı / Betnano): lig kimliği + takım adlarıyla tahmin
+    app.get('/api/tahmin-mac', (req, res) => {
+        const q = req.query;
+        res.json(macTahmini({ ligId: q.lig, ligAd: q.ligAd, ev: q.ev, dep: q.dep, zaman: +q.t || Date.now() }));
+    });
+    // Toplu kısa özet: [{id, lig, ligAd, ev, dep, t}] → { id: {ms, ust25, kg, beklenen} | null }
+    app.post('/api/tahmin-ozet', (req, res) => {
+        const out = {};
+        for (const x of (Array.isArray(req.body) ? req.body : []).slice(0, 600)) {
+            try {
+                const t = macTahmini({ ligId: x.lig, ligAd: x.ligAd, ev: x.ev, dep: x.dep, zaman: +x.t || Date.now() });
+                out[x.id] = t.yok ? null : { lig: t.lig, ms: t.gol.ms, ust25: t.gol.ust['2.5'], kg: t.gol.kgVar, beklenen: t.gol.beklenen.toplam };
+            } catch (e) { out[x.id] = null; }
+        }
+        res.json(out);
+    });
     indir().catch(e => { D.hata = e.message; });
     setInterval(() => indir().catch(e => { D.hata = e.message; }), 12 * 3600e3);
 };
 module.exports.macModeli = macModeli;
 module.exports.olasiliklar = olasiliklar;
-module.exports._test = { AY, ayarla: o => { Object.assign(AY, o); LAMBDA = Math.LN2 / (AY.yariOmur * 86400e3); }, D, csvOku, ligModeli, islemeEkle, tahminModel, olasiliklar, takimBul, benzerlik, macTahmini, sezonlar, KODLAR, LIG_AD, pois, negbin, ust, evr };
+module.exports._test = { EK_LIG, csvOkuEk, AY, ayarla: o => { Object.assign(AY, o); LAMBDA = Math.LN2 / (AY.yariOmur * 86400e3); }, D, csvOku, ligModeli, islemeEkle, tahminModel, olasiliklar, takimBul, benzerlik, macTahmini, sezonlar, KODLAR, LIG_AD, pois, negbin, ust, evr };

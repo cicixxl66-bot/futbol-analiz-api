@@ -44,6 +44,45 @@ require('./canli')(app, { sendTelegram, telegramAcik: TELEGRAM_ENABLED && !!TELE
 // Site oranlı Bet Builder kuponları → /kupon-bb
 require('./kupon')(app);
 
+// ---------- Maç tahmini: ana FutbolAnaliz sitesinin modelinden (bu sezonun verisi) ----------
+const ANA = (process.env.ANA_SITE || 'https://futbol-analiz-api-6.onrender.com/').replace(/\/?$/, '/');
+const IC = () => require('./canli').ic;
+const TAHMIN = new Map();                    // macId → { t, v }
+const TAZE = 15 * 60e3;
+const macBul = id => IC().tumMaclar().find(x => String(x.g.id) === String(id));
+const macBilgi = x => ({ id: String(x.g.id), lig: x.c.id, ligAd: x.c.name, ev: x.g.team1_name, dep: x.g.team2_name, t: x.g.start_ts * 1000 });
+app.get('/api/tahmin/:id', async (req, res) => {
+    const x = macBul(req.params.id);
+    if (!x) return res.status(404).json({ yok: 'Maç bulunamadı.' });
+    const ob = TAHMIN.get('t' + req.params.id);
+    if (ob && Date.now() - ob.t < TAZE) return res.json(ob.v);
+    try {
+        const b = macBilgi(x);
+        const r = await fetch(ANA + 'api/tahmin-mac?' + new URLSearchParams({ lig: b.lig, ligAd: b.ligAd, ev: b.ev, dep: b.dep, t: b.t }), { signal: AbortSignal.timeout(60000) });
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        const v = await r.json();
+        TAHMIN.set('t' + req.params.id, { t: Date.now(), v });
+        res.json(v);
+    } catch (e) { res.json({ yok: 'Ana siteye ulaşılamadı (uyuyor olabilir, biraz sonra tekrar dene).' }); }
+});
+// Liste için kısa özet: { ids: [...] } → { id: {ms, ust25, kg, beklenen} | null }
+app.post('/api/tahmin-ozet', async (req, res) => {
+    const ids = (req.body?.ids || []).map(String).slice(0, 600), out = {}, sor = [];
+    for (const id of ids) {
+        const ob = TAHMIN.get('o' + id);
+        if (ob && Date.now() - ob.t < TAZE) { out[id] = ob.v; continue; }
+        const x = macBul(id); if (x) sor.push(macBilgi(x));
+    }
+    if (sor.length) {
+        try {
+            const r = await fetch(ANA + 'api/tahmin-ozet', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(sor), signal: AbortSignal.timeout(60000) });
+            const j = await r.json();
+            for (const b of sor) { out[b.id] = j[b.id] ?? null; TAHMIN.set('o' + b.id, { t: Date.now(), v: out[b.id] }); }
+        } catch (e) { /* ana site uyuyorsa sonraki denemede gelir */ }
+    }
+    res.json(out);
+});
+
 app.listen(PORT, () => {
     console.log(`✅ Tüm Maçlar Canlı çalışıyor: http://localhost:${PORT}/betnano`);
     console.log(`🎯 Site oranlı kuponlar: http://localhost:${PORT}/kupon-bb`);

@@ -166,6 +166,7 @@ canvas{width:100%;display:block}
 @media (max-width:1400px){.grid{grid-template-columns:220px minmax(380px,1fr) 360px}.alerts{display:none}.alerts.show{display:flex;position:fixed;right:8px;top:60px;bottom:8px;width:310px;z-index:40;box-shadow:0 10px 40px rgba(0,0,0,.6)}}
 @media (max-width:1050px){.grid{grid-template-columns:1fr}.menu,.detail{display:none}.detail.show{display:flex;position:fixed;inset:60px 8px 8px;z-index:30}}
 html.gomulu .home,html.gomulu .altm{display:none!important}html.gomulu body{padding-bottom:0!important}
+.tah{font-size:11px;color:#9aa4ad;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tah span.on{color:#f6c21b;font-weight:700}
 </style>
 </head>
 <body>
@@ -297,6 +298,26 @@ async function listeYukle() {
   const u = `/api/canli/maclar?mod=${ST.mod}&bitis=${bitis()}${ST.lig ? '&lig=' + ST.lig : ''}`;
   try { ST.maclar = await j(u); } catch (e) { ST.maclar = []; }
   listeCiz();
+  ozetYukle();
+}
+// Maç tahmini özetleri (ana sitenin modelinden)
+ST.oz = {};
+async function ozetYukle() {
+  const ids = ST.maclar.map(m => String(m.id)).filter(id => !(id in ST.oz));
+  if (!ids.length) return;
+  try {
+    const r = await fetch('/api/tahmin-ozet', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ids }) });
+    const o = await r.json(); let yeni = false;
+    for (const [id, v] of Object.entries(o)) { ST.oz[id] = v; yeni = true; }
+    if (yeni) listeCiz();
+  } catch (e) {}
+}
+function tahminSatir(m) {
+  const t = ST.oz[String(m.id)];
+  if (!t) return '';
+  const ms = t.ms, en = Math.max(ms.ev, ms.beraberlik, ms.dep);
+  const b = (v, l) => `<span${v === en ? ' class="on"' : ''}>${l} %${Math.round(v)}</span>`;
+  return `<div class="tah" title="Bot tahmini (bu sezonun verisi), beklenen gol ${t.beklenen}">📊 ${b(ms.ev, '1')} ${b(ms.beraberlik, 'X')} ${b(ms.dep, '2')} · Ü2.5 %${Math.round(t.ust25)} · KG %${Math.round(t.kg)}</div>`;
 }
 function oddBtn(v, ch, lbl, kilit) {
   if (kilit) return `<div class="o lock">🔒</div>`;
@@ -324,7 +345,7 @@ function listeCiz() {
     const t = m.canli ? `<div class="tm live">${m.durum === 'Halftime' || m.durum === 'halftime' ? 'İY' : m.dakika + "'"}<span class="sc">${esc(m.skor)}</span></div>` : `<div class="tm">${saat(m.baslama)}</div>`;
     const au = m.au;
     html += `<div class="mr ${ST.sec === m.id ? 'sel' : ''}" data-id="${m.id}">
-      <div class="teams">${t}<div class="names"><div>${esc(m.ev)}</div><div>${esc(m.dep)}</div>${baskiBar(m)}</div></div>
+      <div class="teams">${t}<div class="names"><div>${esc(m.ev)}</div><div>${esc(m.dep)}</div>${tahminSatir(m)}${baskiBar(m)}</div></div>
       <div class="odds c3">${oddBtn(m.ms['1'], m.hareket['1'], '', m.kilitli)}${oddBtn(m.ms.X, m.hareket.X, '', m.kilitli)}${oddBtn(m.ms['2'], m.hareket['2'], '', m.kilitli)}</div>
       <div class="odds c2">${oddBtn(au?.alt, null, au ? 'A ' + au.cizgi : '', m.kilitli)}${oddBtn(au?.ust, null, au ? 'Ü ' + au.cizgi : '', m.kilitli)}</div>
       <div class="vol ${m.vol.seviye}" title="Son 30 dk ${m.vol.hareket} oran hareketi">${m.vol.seviye}</div>
@@ -350,6 +371,13 @@ function form5(list) {
 function tahminHtml(t, d) {
   if (!t || t.yok) return `<div class="sec"><h4>📊 Maç tahmini</h4><div class="note">${esc(t?.yok || 'Tahmin yok')}</div></div>`;
   const g = t.gol, iy = t.ilkYari, y2 = t.ikinciYari, k = t.sariKart, c = t.korner;
+  if (t.sadeceMS) return `<div class="sec"><h4>📊 Maç tahmini <span class="sp"></span><span style="text-transform:none">${esc(t.lig)} verisi</span></h4>
+    <div class="big3"><div>Beklenen gol<b>${g.beklenen.toplam}</b>${g.beklenen.ev} - ${g.beklenen.dep}</div></div>
+    <div class="tlbl">En olası skor</div><div class="chipz">${g.enOlasiSkor.map(x => `<span><b>${x.skor}</b> %${x.olasilik}</span>`).join('')}</div>
+    <div class="tlbl">Maç sonucu: ${esc(d.ev)} %${g.ms.ev} · Beraberlik %${g.ms.beraberlik} · ${esc(d.dep)} %${g.ms.dep} &nbsp;|&nbsp; KG Var %${g.kgVar}</div>
+    <div class="tlbl">Toplam gol</div>${satirlar(g.ust, 'Ü')}
+    <div class="note">${esc(t.not)}</div></div>
+  <div class="sec"><h4>Son 5 maç</h4><div class="tlbl">${esc(d.ev)}</div>${form5(t.son5.ev)}<div class="tlbl">${esc(d.dep)}</div>${form5(t.son5.dep)}</div>`;
   return `<div class="sec"><h4>📊 Maç tahmini <span class="sp"></span><span style="text-transform:none">${esc(t.lig)} verisi</span></h4>
     <div class="big3"><div>Beklenen gol<b>${g.beklenen.toplam}</b>${g.beklenen.ev} - ${g.beklenen.dep}</div><div>İlk yarı gol<b>${iy.beklenen.toplam}</b>${iy.beklenen.ev} - ${iy.beklenen.dep}</div><div>2. yarı gol<b>${y2.beklenen.toplam}</b>${y2.beklenen.ev} - ${y2.beklenen.dep}</div></div>
     <div class="tlbl">En olası skor</div><div class="chipz">${g.enOlasiSkor.map(x => `<span><b>${x.skor}</b> %${x.olasilik}</span>`).join('')}</div>

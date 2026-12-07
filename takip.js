@@ -84,6 +84,7 @@ async function tutmaHesapla() {
         const kovalar = KOVA.map(([a, b]) => ({ aralik: `%${a}-${b === 99 ? 98 : b}`, n: 0, p: 0, tuttu: 0 }));
         const pazar = {}, kombin = [], ligOzet = {};
         for (const kod of Object.keys(T.D.maclar)) {
+            if (T.EK_LIG[kod]) continue;   // yalnızca maç sonu verisi olan ek ligler bacak testine uygun değil
             const rows = T.D.maclar[kod];
             const M = T.ligModeli([]);
             for (const r of rows) {
