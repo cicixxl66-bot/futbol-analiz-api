@@ -33,10 +33,13 @@ const LIG_AD = { T1: 'Süper Lig', E0: 'Premier Lig', E1: 'Championship', SP1: '
 const KODLAR = Object.keys(LIG_AD);
 
 // ---------- Veri yükleme ----------
+// Kullanıcı isteği: sadece bu sezon (kadrolar değişti). TAHMIN_SEZON=2 ya da 3 ile geçmiş sezon eklenebilir.
+const SEZON_SAYISI = Math.max(1, parseInt(process.env.TAHMIN_SEZON, 10) || 1);
 function sezonlar(t = new Date()) {
     const y = t.getMonth() >= 6 ? t.getFullYear() : t.getFullYear() - 1;
     const s = a => String(a % 100).padStart(2, '0') + String((a + 1) % 100).padStart(2, '0');
-    return [s(y - 2), s(y - 1), s(y)];
+    const out = []; for (let k = SEZON_SAYISI - 1; k >= 0; k--) out.push(s(y - k));
+    return out;
 }
 function csvOku(metin, kod) {
     const satir = metin.replace(/^﻿/, '').split(/\r?\n/).filter(Boolean);
@@ -249,6 +252,21 @@ function takimBul(M, ad) {
 
 function model(kod) { if (!D.maclar[kod]) return null; return D.model[kod] = D.model[kod] || ligModeli(D.maclar[kod]); }
 
+function macModeli({ ligId, ligAd, ev, dep, zaman }) {
+    let kod = LIG_KOD[ligId];
+    if (!kod && ligAd) { const n = norm(ligAd); kod = Object.keys(LIG_AD).find(k => norm(LIG_AD[k]) === n) || null; }
+    if (!kod) return null;
+    const M = model(kod); if (!M) return null;
+    const e = takimBul(M, ev), d = takimBul(M, dep); if (!e || !d) return null;
+    const m = tahminModel(M, e, d, Math.min(zaman || Date.now(), Date.now() + 14 * 86400e3));
+    if (!m) return null;
+    // Takımların bu sezonki ortalamaları (yorum için)
+    const ort = ad => { const r = D.maclar[kod].filter(x => x.h === ad || x.a === ad); const n = r.length || 1;
+        const s = (f) => r.reduce((t, x) => t + (f(x) ?? 0), 0) / n;
+        return { mac: r.length, golAtti: s(x => x.h === ad ? x.fh : x.fa), golYedi: s(x => x.h === ad ? x.fa : x.fh),
+            iyGol: s(x => (x.hh ?? 0) + (x.ha ?? 0)), macGol: s(x => x.fh + x.fa), kart: s(x => x.h === ad ? x.yh : x.ya), ustu25: r.filter(x => x.fh + x.fa > 2.5).length / n }; };
+    return { kod, lig: LIG_AD[kod], ev: e, dep: d, m, ortEv: ort(e), ortDep: ort(d) };
+}
 function macTahmini({ ligId, ligAd, ev, dep, zaman }) {
     let kod = LIG_KOD[ligId];
     if (!kod && ligAd) { const n = norm(ligAd); kod = Object.keys(LIG_AD).find(k => norm(LIG_AD[k]) === n) || null; }
@@ -278,4 +296,6 @@ module.exports = function tahminModul(app) {
     indir().catch(e => { D.hata = e.message; });
     setInterval(() => indir().catch(e => { D.hata = e.message; }), 12 * 3600e3);
 };
+module.exports.macModeli = macModeli;
+module.exports.olasiliklar = olasiliklar;
 module.exports._test = { AY, ayarla: o => { Object.assign(AY, o); LAMBDA = Math.LN2 / (AY.yariOmur * 86400e3); }, D, csvOku, ligModeli, islemeEkle, tahminModel, olasiliklar, takimBul, benzerlik, macTahmini, sezonlar, KODLAR, LIG_AD, pois, negbin, ust, evr };

@@ -1501,6 +1501,8 @@ try { require('./kupon')(app); } catch (e) { console.log('❌ Kupon modülü yü
 // Veri tabanlı maç tahmini (gol, İY/2Y gol, sarı kart, korner) — oran kullanmaz
 try { require('./tahmin')(app); } catch (e) { console.log('❌ Tahmin modülü yüklenemedi:', e.message); }
 try { require('./apitest')(app); } catch (e) { console.log('❌ API testi yüklenemedi:', e.message); }
+// Hazır kupon (bu sezon verisi, oransız) + resim + Telegram → /api/hazir-kupon.png
+try { require('./hazirkupon')(app); } catch (e) { console.log('❌ Hazır kupon modülü yüklenemedi:', e.message); }
 
 app.listen(PORT, () => {
     console.log(`✅ Sunucu çalışıyor: http://localhost:${PORT}`);
