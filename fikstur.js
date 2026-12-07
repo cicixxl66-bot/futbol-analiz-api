@@ -38,11 +38,49 @@ async function ligCek(kod, slug, ad) {
     }
     return out;
 }
+// Yedek kaynak: football-data.co.uk haftalık fikstür listesi (ESPN erişilemeyen ligler için)
+function londraUtc(y, mo, d, hh, mm) {
+    // İngiltere saatini UTC'ye çevir (yaz saati dahil)
+    const tahmini = Date.UTC(y, mo - 1, d, hh, mm);
+    const off = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', timeZoneName: 'shortOffset' }).formatToParts(new Date(tahmini)).find(p => p.type === 'timeZoneName')?.value || 'GMT';
+    const m = off.match(/GMT([+-]\d+)?/); const saat = m && m[1] ? parseInt(m[1], 10) : 0;
+    return tahmini - saat * 3600e3;
+}
+async function fdFikstur(kodlar) {
+    const r = await fetch('https://www.football-data.co.uk/fixtures.csv', { signal: AbortSignal.timeout(20000) });
+    if (!r.ok) throw new Error('fixtures.csv HTTP ' + r.status);
+    const satirlar = (await r.text()).replace(/^\uFEFF/, '').split(/\r?\n/).filter(Boolean);
+    const bas = satirlar.shift().split(','), i = k => bas.indexOf(k);
+    const [iD, iT, iS, iH, iA] = ['Div', 'Date', 'Time', 'HomeTeam', 'AwayTeam'].map(i);
+    const alt = Date.now() - 864e5, ust = Date.now() + GUN * 864e5, out = [];
+    for (const l of satirlar) {
+        const c = l.split(','), kod = c[iD];
+        if (!kodlar.has(kod)) continue;
+        const [d, mo, y] = (c[iT] || '').split('/').map(Number), [hh, mm] = (c[iS] || '15:00').split(':').map(Number);
+        if (!y) continue;
+        const t = londraUtc(y < 100 ? 2000 + y : y, mo, d, hh || 0, mm || 0);
+        if (t < alt || t > ust) continue;
+        const bitti = Date.now() > t + 2 * 3600e3;
+        out.push({
+            g: { id: 'f' + kod + '-' + y + mo + d + '-' + c[iH].replace(/\W+/g, '').toLowerCase(), team1_name: c[iH], team2_name: c[iA], start_ts: Math.floor(t / 1000), type: 0,
+                info: { current_game_state: bitti ? 'finished' : 'notstarted', current_game_time: '0', score1: '0', score2: '0' } },
+            c: { id: kod, name: LIG[kod][1] },
+        });
+    }
+    return out;
+}
 async function yukle() {
     const tum = [];
-    const sonuc = await Promise.allSettled(Object.entries(LIG).map(([kod, [slug, ad]]) => ligCek(kod, slug, ad)));
+    const giris = Object.entries(LIG);
+    const sonuc = await Promise.allSettled(giris.map(([kod, [slug, ad]]) => ligCek(kod, slug, ad)));
     sonuc.forEach(s => { if (s.status === 'fulfilled') tum.push(...s.value); });
-    const hatali = sonuc.filter(s => s.status === 'rejected').length;
+    const eksik = new Set(giris.filter((x, i) => sonuc[i].status === 'rejected').map(([kod]) => kod));
+    let hatali = eksik.size;
+    F.kaynak = 'ESPN';
+    if (eksik.size) {
+        try { const yedek = await fdFikstur(eksik); tum.push(...yedek); F.kaynak = hatali === giris.length ? 'football-data (ESPN erişilemiyor)' : 'ESPN + football-data'; hatali = 0; }
+        catch (e) { console.log('Yedek fikstür alınamadı:', e.message); }
+    }
     F.hata = hatali ? `${hatali} lig alınamadı` : '';
     if (tum.length) { F.maclar = tum; F.son = Date.now(); }
 }
@@ -57,6 +95,6 @@ module.exports = {
     tumMaclar: () => { tazele(); return F.maclar; },
     canliMi: g => g.type === 1 && g.info?.current_game_state !== 'finished',
     hazir: () => tazele(),
-    durum: () => ({ son: F.son, mac: F.maclar.length, hata: F.hata }),
+    durum: () => ({ son: F.son, mac: F.maclar.length, hata: F.hata, kaynak: F.kaynak }),
     LIG,
 };
