@@ -70,6 +70,25 @@ async function fdFikstur(kodlar) {
     }
     return out;
 }
+// İkinci kaynak: kendi "Tüm Maçlar Canlı" servisimiz (Betnano fikstürü, 37 lig)
+const CANLI_SITE = (process.env.TUM_MACLAR_SITE || 'https://tum-maclar-canli.onrender.com/').replace(/\/?$/, '/');
+async function betnanoFikstur(kodlar) {
+    const LIG_KOD = require('./tahmin')._test.LIG_KOD;
+    const bitis = Date.now() + GUN * 864e5;
+    const r = await fetch(`${CANLI_SITE}api/canli/maclar?mod=hepsi&bitis=${bitis}`, { signal: AbortSignal.timeout(70000) });
+    if (!r.ok) throw new Error('Betnano servisi HTTP ' + r.status);
+    const l = await r.json(), out = [];
+    for (const m of Array.isArray(l) ? l : []) {
+        const kod = LIG_KOD[m.ligId]; if (!kod || !kodlar.has(kod)) continue;
+        out.push({
+            g: { id: 'b' + m.id, team1_name: m.ev, team2_name: m.dep, start_ts: Math.floor(m.baslama / 1000), type: m.canli ? 1 : 0,
+                info: { current_game_state: m.canli ? 'set1' : 'notstarted', current_game_time: String(m.dakika || 0), score1: String((m.skor || '0-0').split(/[-:]/)[0] || 0), score2: String((m.skor || '0-0').split(/[-:]/)[1] || 0) } },
+            c: { id: kod, name: LIG[kod][1] },
+        });
+    }
+    if (!out.length) throw new Error('Betnano servisinden maç gelmedi');
+    return out;
+}
 async function yukle() {
     const tum = [];
     const giris = Object.entries(LIG);
@@ -79,8 +98,12 @@ async function yukle() {
     let hatali = eksik.size;
     F.kaynak = 'ESPN';
     if (eksik.size) {
-        try { const yedek = await fdFikstur(eksik); tum.push(...yedek); F.kaynak = hatali === giris.length ? 'football-data (ESPN erişilemiyor)' : 'ESPN + football-data'; hatali = 0; }
-        catch (e) { console.log('Yedek fikstür alınamadı:', e.message); }
+        try { const yedek = await betnanoFikstur(eksik); tum.push(...yedek); F.kaynak = hatali === giris.length ? 'Betnano (ESPN erişilemiyor)' : 'ESPN + Betnano'; hatali = 0; }
+        catch (e) {
+            console.log('Betnano fikstürü alınamadı:', e.message);
+            try { const yedek = await fdFikstur(eksik); tum.push(...yedek); F.kaynak = hatali === giris.length ? 'football-data (ESPN erişilemiyor)' : 'ESPN + football-data'; hatali = 0; }
+            catch (e2) { console.log('Yedek fikstür alınamadı:', e2.message); }
+        }
     }
     F.hata = hatali ? `${hatali} lig alınamadı` : '';
     if (tum.length) { F.maclar = tum; F.son = Date.now(); }

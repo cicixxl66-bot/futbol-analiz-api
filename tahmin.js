@@ -352,4 +352,4 @@ module.exports = function tahminModul(app) {
 };
 module.exports.macModeli = macModeli;
 module.exports.olasiliklar = olasiliklar;
-module.exports._test = { EK_LIG, csvOkuEk, AY, ayarla: o => { Object.assign(AY, o); LAMBDA = Math.LN2 / (AY.yariOmur * 86400e3); }, D, csvOku, ligModeli, islemeEkle, tahminModel, olasiliklar, takimBul, benzerlik, macTahmini, sezonlar, KODLAR, LIG_AD, pois, negbin, ust, evr };
+module.exports._test = { LIG_KOD, EK_LIG, csvOkuEk, AY, ayarla: o => { Object.assign(AY, o); LAMBDA = Math.LN2 / (AY.yariOmur * 86400e3); }, D, csvOku, ligModeli, islemeEkle, tahminModel, olasiliklar, takimBul, benzerlik, macTahmini, sezonlar, KODLAR, LIG_AD, pois, negbin, ust, evr };
