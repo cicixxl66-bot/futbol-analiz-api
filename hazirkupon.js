@@ -8,6 +8,7 @@
 // =====================================================================
 const path = require('path');
 const T = require('./tahmin');
+const AV = require('./avrupa');
 
 const AYAR = {
     minBacak: 0.70,     // bir bacağın en düşük olasılığı
@@ -229,7 +230,7 @@ function resimCiz(kupon) {
     kutu('Tutma olasılığı', `%${Math.round(kupon.olasilik * 100)}`, PAD + 330, '#ffffff');
     kutu('Maç başı', `%${Math.round(Math.pow(kupon.olasilik, 1 / Math.max(1, kupon.macSayisi)) * 100)}`, PAD + 620, '#ffffff');
     x.fillStyle = '#6d6d6d'; x.font = '19px Inter';
-    x.fillText('Olasılıklar bu sezonun maç verisinden hesaplanır; garanti değildir. Adil oran = 1 ÷ olasılık.', PAD, y + 160);
+    x.fillText('Olasılıklar geçmiş maç verisinden hesaplanır; garanti değildir. Adil oran = 1 ÷ olasılık.', PAD, y + 160);
     return cv.toBuffer('image/png');
 }
 
@@ -268,13 +269,15 @@ const KATEGORI = {
     galip: { ad: 'Galipler', aciklama: 'Maç sonucu tahmini en net olan maçlar.' },
     ust25: { ad: '2.5 Üst', aciklama: '2.5 üst olasılığı en yüksek maçlar.' },
     karma: { ad: 'Karma', aciklama: 'Bütün maçlardan en sağlam tek maç kombinleri (gol, yarı, kart, korner).' },
+    sampiyon: { ad: 'Şampiyonlar Ligi', aciklama: 'Şampiyonlar Ligi maçları; yalnızca maç sonucu ve gol bahisleri.' },
+    avrupa: { ad: 'Avrupa ve Konferans', aciklama: 'Avrupa Ligi ve Konferans Ligi maçları; yalnızca maç sonucu ve gol bahisleri.' },
 };
 let KCACHE = { k: '', t: 0, v: null };
 async function kategoriler(bitis) {
-    const anahtar = String(bitis);
+    const anahtar = `${bitis}|${AV._test.D.son}`;
     if (KCACHE.k === anahtar && Date.now() - KCACHE.t < 10 * 60e3) return KCACHE.v;
     const IC = require('./fikstur'), simdi = Date.now(), pdCache = {};
-    const secim = { ilk3: [], orta: [], galip: [], ust25: [], karma: [] };
+    const secim = { ilk3: [], orta: [], galip: [], ust25: [], karma: [], sampiyon: [], avrupa: [] };
     let uygun = 0;
     for (const { g, c } of IC.tumMaclar()) {
         const bas = g.start_ts * 1000;
@@ -308,6 +311,15 @@ async function kategoriler(bitis) {
         const u25 = B.hepsi.find(l => l.ad === 'Maç 2.5 Üst');
         if (u25 && u25.p >= 0.55) ek('ust25', { bacaklar: [{ ad: 'Maç 2.5 Üst', olasilik: u25.p }], olasilik: u25.p, adilOran: 1 / u25.p });
     }
+    // Avrupa kupaları: ayrı model; yalnızca geçmiş testte ölçülen bahis türleri (yarı, kart, korner yok)
+    for (const x of AV.maclar(bitis)) {
+        if (!x.m) continue;                                                    // veri yetersiz takım
+        const mm = { m: x.m, ev: x.ev, dep: x.dep };
+        const k = kombinAra(mm, { filtre: l => l.tur === 'gol' && !['iy', '2y', 'iykg'].includes(l.grup) });
+        if (!k) continue;
+        uygun++;
+        secim[x.kupa === 'uefa.champions' ? 'sampiyon' : 'avrupa'].push({ id: x.id, ev: x.ev, dep: x.dep, lig: x.lig, baslama: x.baslama, ...k });
+    }
     const kupon = (maclar) => { const p = maclar.reduce((t, m) => t * m.olasilik, 1); return { maclar, olasilik: p, adilOran: 1 / p }; };
     const out = {};
     for (const [k, list] of Object.entries(secim)) {
@@ -315,14 +327,14 @@ async function kategoriler(bitis) {
         const sirali = []; const gor = new Set();
         for (const m of list.sort((a, b) => b.olasilik - a.olasilik)) { if (gor.has(m.id)) continue; gor.add(m.id); sirali.push(m); }
         // Her ligden sırayla: önce her ligin en iyisi, sonra ikincisi... (tek bir lig listeyi doldurmasın)
-        const ligBazli = {}; for (const m of sirali) (ligBazli[m.ligKod] = ligBazli[m.ligKod] || []).push(m);
+        const ligBazli = {}; for (const m of sirali) (ligBazli[m.ligKod || m.lig] = ligBazli[m.ligKod || m.lig] || []).push(m);
         const tek = [];
         for (let tur = 0; tek.length < sirali.length; tur++) {
             const bu = Object.values(ligBazli).map(l => l[tur]).filter(Boolean).sort((a, b) => b.olasilik - a.olasilik);
             if (!bu.length) break; tek.push(...bu);
         }
         const grup = (n, adet) => { const r = []; for (let i = 0; i + n <= tek.length && r.length < adet; i += n) r.push(kupon(tek.slice(i, i + n).sort((a, b) => a.baslama - b.baslama))); return r; };
-        out[k] = { ...KATEGORI[k], macSayisi: tek.length, ligSayisi: Object.keys(ligBazli).length, tekli: tek.slice(0, 25).map(m => kupon([m])), ikili: grup(2, 10), uclu: grup(3, 7) };
+        out[k] = { ...KATEGORI[k], macSayisi: tek.length, ligSayisi: Object.keys(ligBazli).length, havuz: tek.slice(0, 150), tekli: tek.slice(0, 25).map(m => kupon([m])), ikili: grup(2, 10), uclu: grup(3, 7) };
     }
     const v = { tarih: new Date().toISOString(), uygunMac: uygun, kategoriler: out };
     KCACHE = { k: anahtar, t: Date.now(), v };
@@ -363,9 +375,10 @@ function resimIcin(kupon, baslik) {
 // ---------- Express ----------
 module.exports = function hazirKuponModul(app) {
     let son = null, sonTg = 0;
+    AV.hazir(); setInterval(() => AV.hazir(), 30 * 60e3).unref();
     app.get('/kupon', (req, res) => res.redirect('/yeni#/kupon/karma'));
     app.get('/api/maclar-ozet', async (req, res) => { try { await require('./fikstur').hazir(); res.json(maclarOzet(+req.query.bitis || 0)); } catch (e) { res.status(500).json({ hata: e.message }); } });
-    app.get('/api/kuponlar', async (req, res) => { try { await require('./fikstur').hazir(); res.json(await kategoriler(+req.query.bitis || 0)); } catch (e) { res.status(500).json({ hata: e.message }); } });
+    app.get('/api/kuponlar', async (req, res) => { try { await Promise.all([require('./fikstur').hazir(), AV.hazir()]); res.json(await kategoriler(+req.query.bitis || 0)); } catch (e) { res.status(500).json({ hata: e.message }); } });
     app.post('/api/kupon-resim', (req, res) => {
         try { const k = req.body?.kupon; if (!k?.maclar?.length) return res.status(400).json({ hata: 'Kupon yok' }); res.type('png').send(resimCiz(resimIcin(k, String(req.body.baslik || 'Hazır Kupon').slice(0, 40)))); }
         catch (e) { res.status(500).json({ hata: e.message }); }
@@ -378,7 +391,7 @@ module.exports = function hazirKuponModul(app) {
             sonTg = Date.now(); await telegramaGonder(resimCiz(r), r); res.json({ ok: true });
         } catch (e) { res.status(500).json({ hata: e.message }); }
     });
-    const al = async (q) => { await require('./fikstur').hazir(); const n = Math.min(6, Math.max(2, +q.mac || 3)); const k = await kuponKur({ macSayisi: n, bitis: +q.bitis || 0 }); son = k; return k; };
+    const al = async (q) => { await require('./fikstur').hazir(); const n = Math.min(15, Math.max(1, Math.floor(+q.mac) || 3)); const k = await kuponKur({ macSayisi: n, bitis: +q.bitis || 0 }); son = k; return k; };
     app.get('/api/hazir-kupon', async (req, res) => { try { res.json(await al(req.query)); } catch (e) { res.status(500).json({ hata: e.message }); } });
     app.get('/api/hazir-kupon.png', async (req, res) => {
         try { const k = await al(req.query); if (!k.macSayisi) return res.status(404).json({ hata: 'Uygun maç yok', adayMac: k.adayMac }); res.type('png').send(resimCiz(k)); }

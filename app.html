@@ -275,10 +275,12 @@ const IK = {
   galip: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M7 4h10v5a5 5 0 01-10 0zM7 6H4a3 3 0 003 4M17 6h3a3 3 0 01-3 4M12 14v4M8 21h8"/></svg>',
   ust25: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7l4 3-1.5 5h-5L8 10z"/></svg>',
 };
-const KAT_SIRA = ['karma', 'ilk3', 'galip', 'ust25', 'orta'];
-const TUR_AD = { tekli: 'Tek maç', ikili: '2 maç', uclu: '3 maç' };
+const KAT_SIRA = ['karma', 'sampiyon', 'avrupa', 'ilk3', 'galip', 'ust25', 'orta'];
+IK.sampiyon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/></svg>';
+IK.avrupa = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>';
+const EN_COK_MAC = 15;
 const ST = { zaman: '72' };
-try { ST.zaman = localStorage.getItem('fa_zaman') || 'bugun'; } catch (e) {}
+try { ST.zaman = localStorage.getItem('fa_zaman') || '72'; } catch (e) {}
 const bitis = z => { if (z === 'bugun') { const d = new Date(); d.setHours(23, 59, 59, 999); return d.getTime(); } return Date.now() + (+z) * 3600e3; };
 const CACHE = {};
 async function al(url, ms = 60e3) {
@@ -355,19 +357,29 @@ function maclarCiz(list) {
 
 /* ---------- Kupon sayfası ---------- */
 async function kuponSayfa(kat, tur) {
-  tur = tur || 'tekli';
+  // kupondaki maç sayısı (eski tekli/ikili/uclu adresleri de çalışır)
+  const adet = Math.min(EN_COK_MAC, Math.max(1, { tekli: 1, ikili: 2, uclu: 3 }[tur] || parseInt(tur, 10) || 1));
   const app = $('#app');
   app.innerHTML = `<div class="kap"><section class="bolum"><div class="iskelet"></div></section></div>`;
   const v = await al('/api/kuponlar?bitis=' + bitis(ST.zaman)).catch(() => null);
   if (!v?.kategoriler?.[kat]) { app.innerHTML = `<div class="kap"><section class="bolum"><div class="bosluk">Kuponlar alınamadı. <a href="#/" style="color:var(--isik)">Ana sayfaya dön</a></div></section></div>`; return; }
   const c = v.kategoriler[kat];
   yolCiz([['Ana sayfa', '#/'], ['Hazır kuponlar', '#/kupon/karma'], [c.ad]]);
-  const list = c[tur] || [];
+  // en olası maçlardan başlayarak, her maç bir kuponda olacak şekilde grupla
+  const havuz = c.havuz || [], list = [];
+  for (let i = 0; i + adet <= havuz.length && list.length < (adet === 1 ? 25 : adet <= 3 ? 10 : 6); i += adet) {
+    const maclar = havuz.slice(i, i + adet).sort((a, b) => a.baslama - b.baslama), p = maclar.reduce((t, m) => t * m.olasilik, 1);
+    list.push({ maclar, olasilik: p, adilOran: 1 / p });
+  }
+  const git = n => `#/kupon/${kat}/${n}`;
   app.innerHTML = `<div class="kap"><section class="bolum">
     <div class="bas"><div><h2>${esc(c.ad)}</h2><p>${esc(c.aciklama)}</p></div>${zamanSeg()}</div>
-    <nav class="katlar" aria-label="Kupon türleri">${KAT_SIRA.map(k => `<a href="#/kupon/${k}/${tur}" class="${k === kat ? 'on' : ''}">${IK[k]}${esc(v.kategoriler[k].ad)}</a>`).join('')}</nav>
-    <nav class="ara turlar" aria-label="Maç sayısı">${Object.entries(TUR_AD).map(([k, a]) => `<a href="#/kupon/${kat}/${k}" class="${k === tur ? 'on' : ''}" ${k === tur ? 'aria-current="page"' : ''}>${a} (${c[k].length})</a>`).join('')}</nav>
-    ${list.length ? `<div class="kgrid">${list.map((kp, i) => kuponKart(kp, i, c.ad)).join('')}</div>` : `<div class="bosluk">Bu türde bu aralıkta yeterli maç yok. 7 gün seçeneğini ya da başka bir türü dene.</div>`}
+    <nav class="katlar" aria-label="Kupon türleri">${KAT_SIRA.map(k => `<a href="#/kupon/${k}/${adet}" class="${k === kat ? 'on' : ''}">${IK[k]}${esc(v.kategoriler[k].ad)}</a>`).join('')}</nav>
+    <nav class="ara turlar" aria-label="Maç sayısı"><span>Kupondaki maç sayısı:</span>
+      <a href="${git(Math.max(1, adet - 1))}" aria-label="Maç azalt">−</a><a class="on" aria-current="page">${adet} maç</a><a href="${git(Math.min(EN_COK_MAC, adet + 1))}" aria-label="Maç artır">+</a>
+      <span class="ay"></span>${[1, 2, 3, 5, 8, 10].map(n => `<a href="${git(n)}" class="${n === adet ? 'on' : ''}">${n}</a>`).join('')}
+      <span>Bu aralıkta ${havuz.length} uygun maç</span></nav>
+    ${list.length ? `<div class="kgrid">${list.map((kp, i) => kuponKart(kp, i, c.ad)).join('')}</div>` : `<div class="bosluk">${adet} maçlık kupon için yeterli maç yok (${havuz.length} maç var). Maç sayısını azalt ya da 7 gün seçeneğini dene.</div>`}
   </section></div>`;
   app.onclick = async e => {
     const b = e.target.closest('button[data-a]'); if (!b) return;
@@ -384,7 +396,7 @@ async function kuponSayfa(kat, tur) {
 }
 function kuponKart(kp, i, ad, baslik) {
   return `<article class="kp"><div class="kh"><b>${esc(baslik || (i + 1) + '. kupon')}</b><strong>${kp.adilOran.toFixed(2)}</strong></div>
-    ${kp.maclar.map(m => `<div class="km"><a class="vs" href="#/mac/${m.id}"><span class="ikili"><span>${arma(m.ev, m.ligKod)}${esc(m.ev)} <small>${m.evSira ? m.evSira + '.' : ''}</small></span><span>${arma(m.dep, m.ligKod)}${esc(m.dep)} <small>${m.depSira ? m.depSira + '.' : ''}</small></span></span><span class="o">${m.adilOran.toFixed(2)}</span></a>
+    ${kp.maclar.map(m => `<div class="km"><a class="vs" ${String(m.id).startsWith('u') ? '' : `href="#/mac/${m.id}"`}><span class="ikili"><span>${arma(m.ev, m.ligKod)}${esc(m.ev)} <small>${m.evSira ? m.evSira + '.' : ''}</small></span><span>${arma(m.dep, m.ligKod)}${esc(m.dep)} <small>${m.depSira ? m.depSira + '.' : ''}</small></span></span><span class="o">${m.adilOran.toFixed(2)}</span></a>
       <div class="bilgi">${esc(m.lig)}, ${gunSaat(m.baslama)}, tutma ${yuz(m.olasilik)}</div>
       ${m.bacaklar.map(x => `<div class="bc">${esc(x.ad)}<i>${yuz(x.olasilik)}</i></div>`).join('')}${m.not ? `<div class="not">${esc(m.not)}</div>` : ''}</div>`).join('')}
     <div class="kf"><span>Adil oran<b style="color:var(--isik)">${kp.adilOran.toFixed(2)}</b></span><span>Tutma<b>${yuz(kp.olasilik)}</b></span>
