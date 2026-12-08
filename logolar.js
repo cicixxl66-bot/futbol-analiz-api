@@ -4,7 +4,7 @@ const LIG_ESPN = {
     T1: 'tur.1', E0: 'eng.1', E1: 'eng.2', SP1: 'esp.1', SP2: 'esp.2', D1: 'ger.1', D2: 'ger.2', I1: 'ita.1', I2: 'ita.2',
     F1: 'fra.1', F2: 'fra.2', N1: 'ned.1', P1: 'por.1', SC0: 'sco.1', SC1: 'sco.2', B1: 'bel.1', G1: 'gre.1',
     UCL: 'uefa.champions', UEL: 'uefa.europa', UECL: 'uefa.europa.conf', N2: 'ned.2', P2: 'por.2', T2: 'tur.2',
-    AUT: 'aut.1', DEN: 'den.1', NOR: 'nor.1', POL: 'pol.1', CYP: 'cyp.1', CZE: 'cze.1', SUI: 'sui.1', SWE: 'swe.1',
+    AUT: 'aut.1', DEN: 'den.1', DNK: 'den.1', SC3: 'sco.4', NOR: 'nor.1', POL: 'pol.1', CYP: 'cyp.1', CZE: 'cze.1', SUI: 'sui.1', SWE: 'swe.1',
 };
 const L = { takim: {}, hepsi: [], son: 0, yukleniyor: null };
 

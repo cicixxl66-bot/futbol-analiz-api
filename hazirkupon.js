@@ -56,7 +56,10 @@ function bacaklar(mm, minP = AYAR.minBacak) {
     const kart = negbin(m.ye + m.yd, m.phiY), korner = negbin(m.ce + m.cd, m.phiC);
     for (const c of [2.5, 3.5, 4.5, 5.5, 6.5]) { out.push({ ad: `Sarı Kart ${c} Üst`, grup: 'kart', tur: 'bag', p: ust(kart, c) }, { ad: `Sarı Kart ${c} Alt`, grup: 'kart', tur: 'bag', p: 1 - ust(kart, c) }); }
     for (const c of [6.5, 7.5, 8.5, 9.5, 10.5, 11.5, 12.5]) { out.push({ ad: `Korner ${c} Üst`, grup: 'korner', tur: 'bag', p: ust(korner, c) }, { ad: `Korner ${c} Alt`, grup: 'korner', tur: 'bag', p: 1 - ust(korner, c) }); }
-    return { P, legs: out.filter(l => l.p >= minP && l.p < 0.985), hepsi: out };
+    // Yalnızca maç sonu verisi olan liglerde (Avusturya, Danimarka, Norveç...) sadece maç sonucu ve çifte şans:
+    // bu liglerde testte değer gösteren tek pazar bu; İY, kart, korner verisi zaten yok
+    const kullan = m.sadeceMS ? out.filter(l => l.grup === 'ms1x2' || l.grup === 'cs') : out;
+    return { P, legs: kullan.filter(l => l.p >= minP && l.p < 0.985), hepsi: kullan };
 }
 function kombinP(P, legs) {
     const g = legs.filter(l => l.tur === 'gol'); let pg = 1;
@@ -309,10 +312,17 @@ async function kategoriler(bitis) {
     const out = {};
     for (const [k, list] of Object.entries(secim)) {
         // aynı maç bir kategoride bir kez
-        const tek = []; const gor = new Set();
-        for (const m of list.sort((a, b) => b.olasilik - a.olasilik)) { if (gor.has(m.id)) continue; gor.add(m.id); tek.push(m); }
+        const sirali = []; const gor = new Set();
+        for (const m of list.sort((a, b) => b.olasilik - a.olasilik)) { if (gor.has(m.id)) continue; gor.add(m.id); sirali.push(m); }
+        // Her ligden sırayla: önce her ligin en iyisi, sonra ikincisi... (tek bir lig listeyi doldurmasın)
+        const ligBazli = {}; for (const m of sirali) (ligBazli[m.ligKod] = ligBazli[m.ligKod] || []).push(m);
+        const tek = [];
+        for (let tur = 0; tek.length < sirali.length; tur++) {
+            const bu = Object.values(ligBazli).map(l => l[tur]).filter(Boolean).sort((a, b) => b.olasilik - a.olasilik);
+            if (!bu.length) break; tek.push(...bu);
+        }
         const grup = (n, adet) => { const r = []; for (let i = 0; i + n <= tek.length && r.length < adet; i += n) r.push(kupon(tek.slice(i, i + n).sort((a, b) => a.baslama - b.baslama))); return r; };
-        out[k] = { ...KATEGORI[k], macSayisi: tek.length, tekli: tek.slice(0, 10).map(m => kupon([m])), ikili: grup(2, 4), uclu: grup(3, 3) };
+        out[k] = { ...KATEGORI[k], macSayisi: tek.length, ligSayisi: Object.keys(ligBazli).length, tekli: tek.slice(0, 25).map(m => kupon([m])), ikili: grup(2, 10), uclu: grup(3, 7) };
     }
     const v = { tarih: new Date().toISOString(), uygunMac: uygun, kategoriler: out };
     KCACHE = { k: anahtar, t: Date.now(), v };

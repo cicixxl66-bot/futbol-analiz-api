@@ -7,6 +7,7 @@ const LIG = {   // football-data.co.uk kodu → ESPN kısaltması, görünen ad
     T1: ['tur.1', 'Süper Lig'], E0: ['eng.1', 'Premier Lig'], E1: ['eng.2', 'Championship'], SP1: ['esp.1', 'La Liga'], SP2: ['esp.2', 'La Liga 2'],
     D1: ['ger.1', 'Bundesliga'], D2: ['ger.2', '2. Bundesliga'], I1: ['ita.1', 'Serie A'], I2: ['ita.2', 'Serie B'], F1: ['fra.1', 'Ligue 1'], F2: ['fra.2', 'Ligue 2'],
     N1: ['ned.1', 'Eredivisie'], P1: ['por.1', 'Liga Portugal'], SC0: ['sco.1', 'İskoç Premiership'], SC1: ['sco.2', 'İskoç Championship'], B1: ['bel.1', 'Belçika Pro Lig'], G1: ['gre.1', 'Yunanistan Süper Lig'],
+    SC3: ['sco.4', 'İskoç League Two'], AUT: ['aut.1', 'Avusturya Bundesliga'], DNK: ['den.1', 'Danimarka Superliga'], NOR: ['nor.1', 'Norveç Eliteserien'],
 };
 const GUN = 7;               // bugünden itibaren kaç gün
 const F = { maclar: [], son: 0, yukleniyor: null, hata: '' };

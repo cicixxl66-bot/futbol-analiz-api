@@ -277,7 +277,7 @@ const IK = {
 };
 const KAT_SIRA = ['karma', 'ilk3', 'galip', 'ust25', 'orta'];
 const TUR_AD = { tekli: 'Tek maç', ikili: '2 maç', uclu: '3 maç' };
-const ST = { zaman: 'bugun' };
+const ST = { zaman: '72' };
 try { ST.zaman = localStorage.getItem('fa_zaman') || 'bugun'; } catch (e) {}
 const bitis = z => { if (z === 'bugun') { const d = new Date(); d.setHours(23, 59, 59, 999); return d.getTime(); } return Date.now() + (+z) * 3600e3; };
 const CACHE = {};
@@ -285,7 +285,7 @@ async function al(url, ms = 60e3) {
   const c = CACHE[url]; if (c && Date.now() - c.t < ms) return c.v;
   const v = await (await fetch(url)).json(); CACHE[url] = { t: Date.now(), v }; return v;
 }
-const zamanSeg = () => `<div class="seg sag" role="group" aria-label="Zaman">${[['bugun', 'Bugün'], ['24', '24 saat'], ['72', '3 gün']].map(([k, a]) => `<button data-z="${k}" class="${ST.zaman === k ? 'on' : ''}">${a}</button>`).join('')}</div>`;
+const zamanSeg = () => `<div class="seg sag" role="group" aria-label="Zaman">${[['bugun', 'Bugün'], ['24', '24 saat'], ['72', '3 gün'], ['168', '7 gün']].map(([k, a]) => `<button data-z="${k}" class="${ST.zaman === k ? 'on' : ''}">${a}</button>`).join('')}</div>`;
 function yolCiz(parcalar) { $('#yol').innerHTML = parcalar.length ? '<span aria-hidden="true">/</span>' + parcalar.map((p, i) => i === parcalar.length - 1 ? `<b>${esc(p[0])}</b>` : `<a href="${p[1]}">${esc(p[0])}</a><span aria-hidden="true">/</span>`).join('') : ''; }
 function toast(t, hata) { const d = document.createElement('div'); d.className = 'toast'; if (hata) d.style.borderLeftColor = 'var(--kart)'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2600); }
 
@@ -319,7 +319,7 @@ async function anaSayfa() {
           <a class="git" href="#/mac/${g.id}">Maçın tüm tahmini</a></div>
         <a class="takim sag" href="#/mac/${g.id}">${arma(g.dep, g.ligKod, '')}<span class="ad">${esc(g.dep)}</span><span class="sira">${g.depSira ? g.depSira + '. sırada' : ''}</span></a>
       </div>`;
-  } else hero.innerHTML = `<h1>Bu aralıkta veri olan ligde maç yok.</h1><p style="color:var(--soluk)">Üstten 24 saat ya da 3 gün seç.</p>`;
+  } else hero.innerHTML = `<h1>Bu aralıkta veri olan ligde maç yok.</h1><p style="color:var(--soluk)">Üstten 3 gün ya da 7 gün seç.</p>`;
   // Kategoriler
   if (kup?.kategoriler) {
     const K = kup.kategoriler;
@@ -341,7 +341,7 @@ async function anaSayfa() {
   maclarCiz((mac || []).filter(m => !m.canli && m.tahmin));
 }
 function maclarCiz(list) {
-  if (!list.length) { $('#maclar').innerHTML = `<div class="bosluk">Bu aralıkta tahmin yapılabilen maç yok. 3 gün seçeneğini dene.</div>`; return; }
+  if (!list.length) { $('#maclar').innerHTML = `<div class="bosluk">Bu aralıkta tahmin yapılabilen maç yok. 7 gün seçeneğini dene.</div>`; return; }
   const gr = {}; for (const m of list) (gr[m.lig] = gr[m.lig] || []).push(m);
   $('#maclar').innerHTML = Object.entries(gr).map(([lig, ms]) => `<div class="ligbas">${esc(lig)}</div>` + ms.map(m => {
     const t = m.tahmin, ms1 = t.ms;
@@ -367,7 +367,7 @@ async function kuponSayfa(kat, tur) {
     <div class="bas"><div><h2>${esc(c.ad)}</h2><p>${esc(c.aciklama)}</p></div>${zamanSeg()}</div>
     <nav class="katlar" aria-label="Kupon türleri">${KAT_SIRA.map(k => `<a href="#/kupon/${k}/${tur}" class="${k === kat ? 'on' : ''}">${IK[k]}${esc(v.kategoriler[k].ad)}</a>`).join('')}</nav>
     <nav class="ara turlar" aria-label="Maç sayısı">${Object.entries(TUR_AD).map(([k, a]) => `<a href="#/kupon/${kat}/${k}" class="${k === tur ? 'on' : ''}" ${k === tur ? 'aria-current="page"' : ''}>${a} (${c[k].length})</a>`).join('')}</nav>
-    ${list.length ? `<div class="kgrid">${list.map((kp, i) => kuponKart(kp, i, c.ad)).join('')}</div>` : `<div class="bosluk">Bu türde bu aralıkta yeterli maç yok. 3 gün seçeneğini ya da başka bir türü dene.</div>`}
+    ${list.length ? `<div class="kgrid">${list.map((kp, i) => kuponKart(kp, i, c.ad)).join('')}</div>` : `<div class="bosluk">Bu türde bu aralıkta yeterli maç yok. 7 gün seçeneğini ya da başka bir türü dene.</div>`}
   </section></div>`;
   app.onclick = async e => {
     const b = e.target.closest('button[data-a]'); if (!b) return;
