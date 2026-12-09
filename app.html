@@ -212,6 +212,47 @@ img.arma{width:28px;height:28px;object-fit:contain;flex:none;filter:drop-shadow(
 .seri .et{font-size:12px;font-weight:700;padding:2px 8px;border-radius:10px;margin-left:8px;vertical-align:2px;background:var(--cizgi);color:var(--kirec)}
 .seri.var .et{background:rgba(58,208,122,.18);color:var(--cim)}.seri.ters .et{background:rgba(229,72,77,.18);color:#ff8a8d}
 .ozet3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.an-giris{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.an-giris .kutu{display:flex;flex-direction:column;gap:10px}
+.an-giris .kutu.surukle{border-color:var(--isik)}
+.an-in,.an-giris textarea,.an-giris select{width:100%;background:rgba(12,20,17,.6);border:1px solid var(--cizgi2);border-radius:10px;color:var(--kirec);padding:9px 11px;font:inherit}
+.an-giris textarea{resize:vertical;min-height:92px}
+.an-dosya{align-self:flex-start;cursor:pointer}
+.an-liste{display:flex;flex-direction:column;gap:4px;max-height:260px;overflow:auto}
+.an-liste button{text-align:left;padding:8px 10px;border-radius:8px;background:rgba(12,20,17,.5);border:1px solid var(--cizgi);color:var(--kirec);cursor:pointer;font:inherit}
+.an-liste button small,.an-b small{display:block;color:var(--soluk);font-size:12px}
+.an-b{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1.2fr) 90px 36px;gap:10px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--cizgi)}
+.an-b .yok{color:var(--kart)}
+.an-b .x{background:none;border:1px solid var(--cizgi2);color:var(--soluk);border-radius:8px;height:34px;cursor:pointer}
+.lnkb{background:none;border:0;color:var(--isik);cursor:pointer;font:inherit;font-size:12px;padding:0 0 0 6px}
+.an-bt{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.an-miktar{display:flex;align-items:center;gap:8px;color:var(--soluk)}.an-miktar .an-in{width:110px}
+.an-bacaklar{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(330px,100%),1fr));gap:12px;margin-top:16px}
+.an-k{background:var(--saha);border:1px solid var(--cizgi);border-left:5px solid var(--soluk);border-radius:var(--r3);padding:14px 16px;display:flex;flex-direction:column;gap:6px}
+.an-k.sv-s{border-left-color:var(--cim)}.an-k.sv-o{border-left-color:var(--isik)}.an-k.sv-r{border-left-color:var(--kart)}
+.an-k .ust1{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.an-k .ust1 strong{font:800 28px/1 var(--disp)}
+.an-k.sv-s .ust1 strong{color:var(--cim)}.an-k.sv-o .ust1 strong{color:var(--isik)}.an-k.sv-r .ust1 strong{color:var(--kart)}
+.an-k .ac b{color:var(--kirec)}
+.an-k .alt1{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px dashed var(--cizgi);padding-top:6px;font-size:13px}
+.an-alt{font:700 20px var(--disp);margin:22px 0 10px}
+.an-oneri{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:12px}
+.an-oneri .kutu{display:flex;flex-direction:column;gap:8px}.an-oneri .kutu .btn{align-self:flex-start}
+.an-oneri .etk{font-size:12px;font-weight:700;color:var(--isik);text-transform:uppercase;letter-spacing:.04em}
+.sohbet{display:flex;flex-direction:column;gap:10px;max-height:520px;overflow:auto;padding:4px}
+.sohbet .msj{max-width:85%;padding:10px 14px;border-radius:14px;background:var(--saha);border:1px solid var(--cizgi);white-space:pre-line;line-height:1.5}
+.sohbet .msj.ben{align-self:flex-end;background:rgba(246,194,27,.12);border-color:rgba(246,194,27,.35)}
+.hizli{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.an-soru{display:flex;gap:8px}.an-soru .an-in{flex:1}
+.an-kayit{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid var(--cizgi)}
+.an-kayit div{min-width:0}.an-kayit small{display:block;color:var(--soluk);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:900px){.an-giris{grid-template-columns:1fr}.an-b{grid-template-columns:1fr 80px 36px}.an-b .s{grid-column:1/-1;order:3}}
+.kats.g1{grid-template-columns:1fr}.kats.g1 .kat{grid-row:auto}
+.katlar a.gr{border-color:var(--isik);color:var(--isik)}
+.gtab td small{display:block;color:var(--soluk);font-size:12px}
+.gtab .lg{color:var(--soluk);font-size:13px}.gtab .lgm{display:none}
+@media (max-width:760px){.gtab .lg,.gtab .tst{display:none}.gtab .lgm{display:block}.kp .kf.so{flex-wrap:wrap}.kp .kf.so .bt{width:100%;justify-content:flex-end}}
+.uyari{margin-top:14px;padding:12px 14px;border-radius:var(--r2);background:rgba(246,194,27,.07);border:1px solid rgba(246,194,27,.25);color:var(--soluk);font-size:13px}
 @media (max-width:760px){.ozet3{grid-template-columns:1fr}.tablo{font-size:14px}.tablo th,.tablo td{padding:7px 6px}}
 @media (max-width:980px){
   .kats{grid-template-columns:1fr 1fr}.kat:first-child{grid-column:span 2;grid-row:auto}
@@ -244,6 +285,8 @@ html.gomulu .ust,html.gomulu .dip,html.gomulu .altmenu{display:none!important}ht
   <div class="bos"></div>
   <a class="lnk canli" href="https://canli-bot.onrender.com/canli" target="_blank" rel="noopener" id="canliLnk">Canlı bot</a>
   <a class="lnk" href="#/kupon/karma">Kuponlar</a>
+  <a class="lnk" href="#/garanti">En garanti</a>
+  <a class="lnk" href="#/analiz">Kupon analizi</a>
   <a class="lnk" href="#/maclar">Maçlar</a>
   <a class="lnk" href="#/takip">Tutma oranları</a>
   <a class="lnk" href="/">Lig analizleri</a>
@@ -279,6 +322,8 @@ const KAT_SIRA = ['karma', 'sampiyon', 'avrupa', 'ilk3', 'galip', 'ust25', 'orta
 IK.sampiyon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/></svg>';
 IK.avrupa = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>';
 const EN_COK_MAC = 15;
+IK.analiz = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5M8.5 11h5M11 8.5v5"/></svg>';
+IK.garanti = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>';
 const ST = { zaman: '72' };
 try { ST.zaman = localStorage.getItem('fa_zaman') || '72'; } catch (e) {}
 const bitis = z => { if (z === 'bugun') { const d = new Date(); d.setHours(23, 59, 59, 999); return d.getTime(); } return Date.now() + (+z) * 3600e3; };
@@ -302,8 +347,11 @@ async function anaSayfa() {
     <div class="kap">
       <section class="bolum" id="canliB" hidden><div class="bas"><h2>Şu an oynananlar</h2><p><a href="https://canli-bot.onrender.com/canli" target="_blank" rel="noopener" style="color:var(--isik);font-weight:600">Canlı bota git</a></p></div><div class="serit" id="serit"></div></section>
       <section class="bolum"><div class="bas"><div><h2>Hazır kuponlar</h2><p>Bu sezonun verisinden kurulan kuponlar; bir türe girip tek, 2 ya da 3 maçlık kuponları gör.</p></div>${zamanSeg()}</div><div class="kats" id="kats">${'<div class="iskelet"></div>'.repeat(5)}</div></section>
+      <section class="bolum"><div class="bas"><div><h2>En garanti maçlar</h2><p>Bütün liglerin en güçlü favorileri; bot kendini her hafta geçmiş maçlarda test ediyor.</p></div></div><div class="kats g1" id="garantiA"><div class="iskelet"></div></div>
+        <div class="kats g1" style="margin-top:14px"><a class="kat" href="#/analiz"><span class="ik">${IK.analiz}</span><h3>Kuponunu analiz ettir</h3><p>Yaptığın kuponun ekran görüntüsünü yükle: bot her maçın tutma olasılığını, kuponun toplam şansını ve zayıf halkasını söylesin, birlikte konuşalım.</p></a></div></section>
       <section class="bolum"><div class="bas"><div><h2>Maçlar</h2><p>Bir maça tıkla: gol, ilk yarı, ikinci yarı, kart ve korner tahmini.</p></div></div><div id="maclar"><div class="iskelet"></div></div></section>
     </div>`;
+  garantiOzet(bitis(ST.zaman));
   const b = bitis(ST.zaman);
   const [kup, mac] = await Promise.all([al('/api/kuponlar?bitis=' + b).catch(() => null), al('/api/maclar-ozet?bitis=' + b, 30e3).catch(() => [])]);
   if (location.hash.replace('#', '') !== '/' && location.hash !== '') return;
@@ -374,7 +422,7 @@ async function kuponSayfa(kat, tur) {
   const git = n => `#/kupon/${kat}/${n}`;
   app.innerHTML = `<div class="kap"><section class="bolum">
     <div class="bas"><div><h2>${esc(c.ad)}</h2><p>${esc(c.aciklama)}</p></div>${zamanSeg()}</div>
-    <nav class="katlar" aria-label="Kupon türleri">${KAT_SIRA.map(k => `<a href="#/kupon/${k}/${adet}" class="${k === kat ? 'on' : ''}">${IK[k]}${esc(v.kategoriler[k].ad)}</a>`).join('')}</nav>
+    <nav class="katlar" aria-label="Kupon türleri">${KAT_SIRA.map(k => `<a href="#/kupon/${k}/${adet}" class="${k === kat ? 'on' : ''}">${IK[k]}${esc(v.kategoriler[k].ad)}</a>`).join('')}<a href="#/garanti" class="gr">${IK.garanti}En garanti</a><a href="#/analiz" class="gr">${IK.analiz}Kuponumu analiz et</a></nav>
     <nav class="ara turlar" aria-label="Maç sayısı"><span>Kupondaki maç sayısı:</span>
       <a href="${git(Math.max(1, adet - 1))}" aria-label="Maç azalt">−</a><a class="on" aria-current="page">${adet} maç</a><a href="${git(Math.min(EN_COK_MAC, adet + 1))}" aria-label="Maç artır">+</a>
       <span class="ay"></span>${[1, 2, 3, 5, 8, 10].map(n => `<a href="${git(n)}" class="${n === adet ? 'on' : ''}">${n}</a>`).join('')}
@@ -396,11 +444,341 @@ async function kuponSayfa(kat, tur) {
 }
 function kuponKart(kp, i, ad, baslik) {
   return `<article class="kp"><div class="kh"><b>${esc(baslik || (i + 1) + '. kupon')}</b><strong>${kp.adilOran.toFixed(2)}</strong></div>
-    ${kp.maclar.map(m => `<div class="km"><a class="vs" ${String(m.id).startsWith('u') ? '' : `href="#/mac/${m.id}"`}><span class="ikili"><span>${arma(m.ev, m.ligKod)}${esc(m.ev)} <small>${m.evSira ? m.evSira + '.' : ''}</small></span><span>${arma(m.dep, m.ligKod)}${esc(m.dep)} <small>${m.depSira ? m.depSira + '.' : ''}</small></span></span><span class="o">${m.adilOran.toFixed(2)}</span></a>
+    ${kp.maclar.map(m => `<div class="km"><a class="vs" ${/^[ug]/.test(String(m.id)) ? '' : `href="#/mac/${m.id}"`}><span class="ikili"><span>${m.evLogo ? logoImg(m.evLogo) : arma(m.ev, m.ligKod)}${esc(m.ev)} <small>${m.evSira ? m.evSira + '.' : ''}</small></span><span>${m.depLogo ? logoImg(m.depLogo) : arma(m.dep, m.ligKod)}${esc(m.dep)} <small>${m.depSira ? m.depSira + '.' : ''}</small></span></span><span class="o">${m.adilOran.toFixed(2)}</span></a>
       <div class="bilgi">${esc(m.lig)}, ${gunSaat(m.baslama)}, tutma ${yuz(m.olasilik)}</div>
       ${m.bacaklar.map(x => `<div class="bc">${esc(x.ad)}<i>${yuz(x.olasilik)}</i></div>`).join('')}${m.not ? `<div class="not">${esc(m.not)}</div>` : ''}</div>`).join('')}
-    <div class="kf"><span>Adil oran<b style="color:var(--isik)">${kp.adilOran.toFixed(2)}</b></span><span>Tutma<b>${yuz(kp.olasilik)}</b></span>
+    <div class="kf${kp.siteOran ? ' so' : ''}"><span>Adil oran<b style="color:var(--isik)">${kp.adilOran.toFixed(2)}</b></span>${kp.siteOran ? `<span>Site oranı<b>${kp.siteOran.toFixed(2)}</b></span>` : ''}<span>Tutma<b>${yuz(kp.olasilik)}</b></span>
       <div class="bt"><button class="btn" data-a="png" data-i="${i}">Resmi indir</button><button class="btn sari" data-a="tg" data-i="${i}">Telegram’a gönder</button></div></div></article>`;
+}
+
+/* ---------- En garanti maçlar ---------- */
+const logoImg = u => `<img class="arma" src="${esc(u)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">`;
+const espnLogo = id => `https://a.espncdn.com/i/teamlogos/soccer/500/${id}.png`;
+const G_TUR = { ms: 'Favori kazanır', cs: 'Favori kaybetmez (çifte şans)', gol: 'Favori gol atar' }, G_MIN = { ms: 0.5, cs: 0.7, gol: 0.75 };
+// API'deki favoriyi kupon kartı biçimine çevirir
+function garantiMac(L, m, tur) {
+  const p = m[tur], evF = m.taraf === 'ev', t = L.test?.[tur];
+  const ad = tur === 'ms' ? `${m.favori} kazanır (MS ${evF ? 1 : 2})` : tur === 'cs' ? `${m.favori} kaybetmez (ÇŞ ${evF ? '1X' : 'X2'})` : `${m.favori} gol atar`;
+  const so = m.oran?.[tur] || null, deger = so && so * p > 1;
+  const not = [so ? `${m.oran.kaynak} oranı ${tur === 'cs' ? '≈' : ''}${so.toFixed(2)}${deger ? ' (adil orandan yüksek)' : ''}` : '', m.favSira ? `${m.favori} ligde ${m.favSira}., rakibi ${m.rakSira || '-'}.` : '',
+    `beklenen gol ${evF ? m.golFav + '-' + m.golRak : m.golRak + '-' + m.golFav}`, t ? `bu ligde test: ${t.tuttu}/${t.n} tuttu` : ''].filter(Boolean).join(' · ');
+  return { id: m.id, siteOran: so, deger, ev: m.ev, dep: m.dep, lig: L.lig, baslama: m.baslama, evSira: evF ? m.favSira : m.rakSira, depSira: evF ? m.rakSira : m.favSira,
+    evLogo: espnLogo(m.evId), depLogo: espnLogo(m.depId), bacaklar: [{ ad, olasilik: p }], olasilik: p, adilOran: 1 / p, not };
+}
+// Her ligden en güçlü k favori, en olasıdan başlayarak
+function garantiHavuz(v, tur, k, deger) {
+  const h = [];
+  for (const L of v.ligler || []) L.maclar.map(m => garantiMac(L, m, tur)).filter(m => m.olasilik >= G_MIN[tur] && (!deger || m.deger)).sort((a, b) => b.olasilik - a.olasilik).slice(0, k).forEach(m => h.push(m));
+  return h.sort((a, b) => b.olasilik - a.olasilik);
+}
+async function garantiOzet(b) {
+  const v = await al('/api/garanti?bitis=' + b, 60e3).catch(() => null), el = $('#garantiA'); if (!el) return;
+  if (!v || v.hazirlaniyor || !v.test) { el.innerHTML = `<a class="kat" href="#/garanti"><span class="ik">${IK.garanti}</span><h3>En garanti maçlar</h3><p>${v?.hazirlaniyor ? 'Bot ligleri indirip kendini test ediyor, birazdan hazır.' : 'Şu an alınamadı.'}</p></a>`; return; }
+  const h = garantiHavuz(v, 'ms', 1).slice(0, 4), T = v.test.ms;
+  el.innerHTML = `<a class="kat" href="#/garanti"><span class="say">${v.aktifLig}</span><span class="ik">${IK.garanti}</span><h3>Her ligin en güçlü favorisi</h3>
+    <p>${v.ligSayisi} lig taranıyor. Testte her ligin en güçlü favorisi %${T.gercek} kazandı (bot %${T.tahmin} demişti, ${T.n} maç).</p>
+    ${h.length ? `<div class="liste">${h.map(m => `<div class="on1">${logoImg(m.evLogo)}${logoImg(m.depLogo)}<div class="ml"><b>${esc(m.ev)} - ${esc(m.dep)}</b><span>${esc(m.bacaklar[0].ad)} · ${esc(m.lig)}</span></div><strong>${yuz(m.olasilik)}</strong></div>`).join('')}</div>` : `<p style="margin-top:auto">Bu aralıkta favori maç yok; 3 gün ya da 7 gün seç.</p>`}</a>`;
+}
+async function garantiSayfa(tur, adet, k, d) {
+  tur = G_TUR[tur] ? tur : 'ms';
+  const deger = d === 'd';
+  adet = Math.min(EN_COK_MAC, Math.max(1, parseInt(adet, 10) || 3));
+  k = Math.min(3, Math.max(1, parseInt(k, 10) || 1));
+  yolCiz([['Ana sayfa', '#/'], ['En garanti maçlar']]);
+  const app = $('#app');
+  app.innerHTML = `<div class="kap"><section class="bolum"><div class="iskelet"></div></section></div>`;
+  const v = await al('/api/garanti?bitis=' + bitis(ST.zaman), 60e3).catch(() => null);
+  if (!v || v.hazirlaniyor || !v.test) {
+    app.innerHTML = `<div class="kap"><section class="bolum"><div class="bas"><h2>En garanti maçlar</h2></div><div class="bosluk">${v?.hazirlaniyor ? `Bot ${v.lig || ''} ligin maçlarını indirip kendini geçmiş maçlarda test ediyor; 1-2 dakika sürebilir.` : 'Veri alınamadı' + (v?.hata ? ': ' + esc(v.hata) : '') + '.'} <a href="#/garanti" onclick="location.reload()" style="color:var(--isik)">Yenile</a></div></section></div>`;
+    return;
+  }
+  const git = (t = tur, n = adet, kk = k, dd = deger) => `#/garanti/${t}/${n}/${kk}${dd ? '/d' : ''}`;
+  const havuz = garantiHavuz(v, tur, k, deger), list = [];
+  for (let i = 0; i + adet <= havuz.length && list.length < (adet === 1 ? 25 : adet <= 3 ? 10 : 6); i += adet) {
+    const maclar = havuz.slice(i, i + adet).sort((a, b) => a.baslama - b.baslama), p = maclar.reduce((t, m) => t * m.olasilik, 1);
+    const so = maclar.every(m => m.siteOran) ? maclar.reduce((t, m) => t * m.siteOran, 1) : null;
+    list.push({ maclar, olasilik: p, adilOran: 1 / p, siteOran: so });
+  }
+  const T = v.test[tur], PT = v.piyasaTest, oranli = (v.ligler || []).reduce((s, L) => s + L.maclar.filter(m => m.piyasa).length, 0), toplam = (v.ligler || []).reduce((s, L) => s + L.maclar.length, 0), kup = T.kupon.find(x => x.mac === adet);
+  const tablo = (v.ligler || []).map(L => ({ L, m: L.maclar.slice().sort((a, b) => b[tur] - a[tur])[0] })).filter(x => x.m).sort((a, b) => b.m[tur] - a.m[tur]);
+  const orHucre = (m) => { const o = m.oran?.[tur]; if (!o) return '-'; return `${tur === 'cs' ? '≈' : ''}${o.toFixed(2)}${o * m[tur] > 1 ? ' <b style="color:var(--cim)">✓</b>' : ''}<small>adil ${(1 / m[tur]).toFixed(2)}</small>`; };
+  app.innerHTML = `<div class="kap"><section class="bolum">
+    <div class="bas"><div><h2>En garanti maçlar</h2><p>ESPN'de verisi olan ${v.ligSayisi} ligin her birinde en güçlü favori. Bot her lig için gol ve isabetli şuttan güç modeli kurar, son ${v.test.haftaSayisi} haftanın her birini yalnızca önceki maçlarla tahmin edip sonuçla karşılaştırır ve olasılıkları bu teste göre düzeltir. Bahis oranı bulunan maçlarda (${oranli}/${toplam}) piyasa oranı da hesaba katılır.</p></div>${zamanSeg()}</div>
+    <nav class="ara turlar" aria-label="Bahis türü"><span>Bahis:</span>${Object.entries(G_TUR).map(([t, a]) => `<a href="${git(t)}" class="${t === tur ? 'on' : ''}">${a}</a>`).join('')}
+      <span class="ay"></span><span>Lig başına en fazla:</span>${[1, 2, 3].map(n => `<a href="${git(tur, adet, n)}" class="${n === k ? 'on' : ''}">${n}</a>`).join('')}
+      ${tur !== 'gol' ? `<span class="ay"></span><a href="${git(tur, adet, k, !deger)}" class="${deger ? 'on' : ''}" title="Sitedeki oranı, botun adil oranından yüksek olan maçlar">Yalnızca değerli oranlar</a>` : ''}</nav>
+    <nav class="ara turlar" aria-label="Maç sayısı"><span>Kupondaki maç sayısı:</span>
+      <a href="${git(tur, Math.max(1, adet - 1))}" aria-label="Maç azalt">−</a><a class="on" aria-current="page">${adet} maç</a><a href="${git(tur, Math.min(EN_COK_MAC, adet + 1))}" aria-label="Maç artır">+</a>
+      <span class="ay"></span>${[1, 2, 3, 5, 8, 10].map(n => `<a href="${git(tur, n)}" class="${n === adet ? 'on' : ''}">${n}</a>`).join('')}
+      <span>Bu aralıkta ${v.aktifLig} ligde ${havuz.length} uygun maç</span></nav>
+    <div class="ozet3" style="margin-bottom:18px">
+      <div class="kutu"><h3>Testte tek maç</h3><div class="buyuk">%${T.gercek}</div><div class="ac">${T.n} favori, bot ortalama %${T.tahmin} demişti. Son 90 gün: %${T.son90.gercek ?? '-'} (${T.son90.n} maç).</div></div>
+      <div class="kutu"><h3>Testte ${kup ? adet + ' maçlık kupon' : 'haftalık kuponlar'}</h3><div class="buyuk">${kup ? '%' + kup.gercek : T.kupon.map(x => x.mac + ':%' + Math.round(x.gercek)).join(' ')}</div><div class="ac">${kup ? `Her hafta en güçlü ${adet} favoriden kurulan kupon ${kup.n} haftanın %${kup.gercek}'inde tuttu (bot %${kup.tahmin} demişti).` : 'Her hafta en güçlü 2, 3, 5 ve 8 favoriden kurulan kuponların tutma oranı.'}</div></div>
+      <div class="kutu"><h3>Olasılık dilimleri</h3><div class="ac">${T.kovalar.map(x => `Bot ${x.aralik} dedi: <b>%${x.gercek}</b> tuttu (${x.n})`).join('<br>')}${PT && PT[tur] ? `<br><br>Piyasa oranı eklenince (${esc(PT.kaynak)}): favori isabeti %${PT[tur][0]} → <b>%${PT[tur][1]}</b>` : ''}${v.test.piyasa?.karisim ? `<br>Botun kendi oran kaydıyla: %${v.test.piyasa.model.gercek} → <b>%${v.test.piyasa.karisim.gercek}</b> (${v.test.piyasa.karisim.n})` : ''}</div></div>
+    </div>
+    ${list.length ? `<div class="kgrid">${list.map((kp, i) => kuponKart(kp, i, 'En garanti')).join('')}</div>` : `<div class="bosluk">${adet} maçlık kupon için yeterli maç yok (${havuz.length} maç var). Maç sayısını azalt, lig başına sayıyı artır${deger ? ', değerli oran süzgecini kapat' : ''} ya da 7 gün seçeneğini dene.</div>`}
+    <div class="uyari">Hiçbir maç garanti değildir. Yüzdeler botun geçmiş testte ölçtüğü tutma oranına göre düzeltilmiştir; kupondaki maç sayısı arttıkça tutma olasılığı hızla düşer. Adil oran = 1 ÷ olasılık: sitedeki oran bundan düşükse bahis uzun vadede zarar ettirir. ✓ işareti sitedeki oranın adil orandan yüksek olduğunu gösterir. Çifte şans oranı maç sonucu oranlarından yaklaşık hesaplanır (≈).</div>
+  </section>
+  <section class="bolum"><div class="bas"><div><h2>Liglere göre favoriler</h2><p>Bu aralıkta maçı olan her ligin en güçlü favorisi. Son sütun, botun o ligde testte seçtiği favorilerin kaçının tuttuğunu gösterir.</p></div></div>
+    ${tablo.length ? `<div class="kutu"><table class="tablo gtab"><thead><tr><th class="lg">Lig</th><th>Maç</th><th>Favori</th><th class="s">Olasılık</th><th class="s">Site oranı</th><th class="s tst">Ligde test</th></tr></thead><tbody>${tablo.map(({ L, m }) => { const t = L.test?.[tur];
+      return `<tr><td class="lg">${esc(L.lig)}</td><td>${esc(m.ev)} - ${esc(m.dep)}<small>${gunSaat(m.baslama)}</small><small class="lgm">${esc(L.lig)}</small></td><td>${esc(m.favori)}${m.favSira ? `<small>${m.favSira}. sırada, rakibi ${m.rakSira || '-'}.</small>` : ''}</td><td class="s"><b>${yuz(m[tur])}</b></td><td class="s">${orHucre(m)}</td><td class="s tst">${t ? `${t.tuttu}/${t.n}` : '-'}</td></tr>`; }).join('')}</tbody></table></div>` : `<div class="bosluk">Bu aralıkta maç yok.</div>`}
+  </section></div>`;
+  app.onclick = async e => {
+    const b = e.target.closest('button[data-a]'); if (!b) return;
+    const kp = list[+b.dataset.i], body = JSON.stringify({ kupon: kp, baslik: 'En Garanti Maçlar' });
+    if (b.dataset.a === 'png') {
+      const r = await fetch('/api/kupon-resim', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body });
+      if (!r.ok) return toast('Resim oluşturulamadı', true);
+      const a = document.createElement('a'); a.href = URL.createObjectURL(await r.blob()); a.download = 'kupon-en-garanti.png'; a.click();
+    } else {
+      b.disabled = true; const r = await fetch('/api/kupon-telegram', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body }); b.disabled = false;
+      const j = await r.json().catch(() => ({})); r.ok ? toast('Telegram’a gönderildi') : toast(j.hata || 'Gönderilemedi', true);
+    }
+  };
+}
+
+/* ---------- Kupon analizi ---------- */
+const AN = { bacaklar: [], miktar: 100, sonuc: null, sohbet: [], yz: null, maclar: null, maclarT: 0 };
+try { const k = JSON.parse(localStorage.getItem('fa_analiz') || '{}'); AN.bacaklar = Array.isArray(k.bacaklar) ? k.bacaklar : []; AN.miktar = +k.miktar || 100; } catch (e) {}
+const anKaydet = () => { try { localStorage.setItem('fa_analiz', JSON.stringify({ bacaklar: AN.bacaklar, miktar: AN.miktar })); } catch (e) {} };
+const kuponlarim = () => { try { return JSON.parse(localStorage.getItem('fa_kuponlarim') || '[]'); } catch (e) { return []; } };
+const kuponlarimYaz = l => { try { localStorage.setItem('fa_kuponlarim', JSON.stringify(l.slice(0, 40))); } catch (e) {} };
+const anNorm = s => String(s || '').toLocaleLowerCase('tr').replace(/ı/g, 'i').normalize('NFKD').replace(/[̀-ͯ]/g, '');
+const yuzD = p => p == null ? '-' : '%' + (p < 0.1 ? (p * 100).toFixed(1) : Math.round(p * 100));
+const denemede = p => p >= 0.5 ? `10 kupondan ${Math.round(p * 10)} tanesi` : `${Math.round(1 / p)} kuponda bir`;
+async function anPost(url, body) { const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.hata || 'HTTP ' + r.status); return j; }
+async function anMaclar() { if (AN.maclar && Date.now() - AN.maclarT < 3 * 60e3) return AN.maclar; AN.maclar = await (await fetch('/api/analiz/maclar')).json(); AN.maclarT = Date.now(); return AN.maclar; }
+
+async function analizSayfa() {
+  yolCiz([['Ana sayfa', '#/'], ['Kupon analizi']]);
+  const app = $('#app');
+  app.innerHTML = `<div class="kap">
+  <section class="bolum"><div class="bas"><div><h2>Kupon analizi</h2><p>Yaptığın kuponu yükle: bot her maçın tutma olasılığını hesaplar, kuponun toplam şansını söyler, zayıf halkayı gösterir ve nasıl güçlendirileceğini önerir. Sonra aşağıda birlikte konuşuruz.</p></div></div>
+    <div class="an-giris">
+      <div class="kutu" id="anResimK"><h3>Ekran görüntüsü</h3><p class="ac">Bahis sitesindeki kuponunun ekran görüntüsünü seç ya da buraya sürükle. Resim telefonunda/bilgisayarında okunur.</p><label class="btn sari an-dosya">Resim seç<input type="file" accept="image/*" id="anResim" hidden></label><div class="ac" id="anResimD"></div></div>
+      <div class="kutu"><h3>Metin yapıştır</h3><textarea id="anMetin" rows="4" placeholder="Galatasaray - Fenerbahçe&#10;Maç Sonucu 1   1,85&#10;Arsenal - Chelsea&#10;2,5 Üst   1,70"></textarea><button class="btn" id="anMetinB">Metni oku</button></div>
+      <div class="kutu"><h3>Elle ekle</h3><input class="an-in" id="anAra" placeholder="Takım ara (ör. Galatasaray)" autocomplete="off"><div id="anAraS" class="an-liste"></div><div id="anPazar"></div></div>
+    </div></section>
+  <section class="bolum"><div class="bas"><div><h2>Kuponun</h2><p id="anBacakA"></p></div><label class="an-miktar">Miktar <input class="an-in" id="anMiktar" type="number" min="1" value="${AN.miktar}"> TL</label></div>
+    <div class="kutu" style="padding:0" id="anBacak"></div>
+    <div class="an-bt"><button class="btn sari" id="anAnalizB">Analiz et</button><button class="btn" id="anKaydetB">Kuponlarıma kaydet</button><button class="btn" id="anTemizleB">Temizle</button></div></section>
+  <div id="anSonuc"></div>
+  <section class="bolum" id="anSohbetB" hidden><div class="bas"><div><h2>İstişare</h2><p id="anSohbetA"></p></div></div>
+    <div class="sohbet" id="anSohbet"></div>
+    <div class="hizli">${['Bu kupon tutar mı?', 'En riskli maç hangisi?', 'Kuponu daha güvenli yap', 'Oranı biraz yükselt', 'Değerli bahis var mı?'].map(q => `<button class="btn" data-soru="${q}">${q}</button>`).join('')}</div>
+    <form id="anSoruF" class="an-soru"><input class="an-in" id="anSoru" placeholder="Sor: Galatasaray maçını çıkarayım mı?" autocomplete="off"><button class="btn sari">Sor</button></form></section>
+  <section class="bolum"><div class="bas"><div><h2>Kuponlarım</h2><p>Kaydettiğin kuponlar bu tarayıcıda saklanır; maçlar bitince açıp sonucunu görebilirsin.</p></div></div><div class="kutu" style="padding:0" id="anKayitli"></div></section>
+  </div>`;
+  bacakCiz(); kayitliCiz();
+  if (AN.sonuc) { sonucCiz(); sohbetCiz(); }
+  if (AN.yz == null) al('/api/analiz/durum', 600e3).then(d => { AN.yz = !!d.yapayZeka; sohbetAciklama(); }).catch(() => { AN.yz = false; });
+  else sohbetAciklama();
+  // Resim
+  const resimOku = async file => {
+    const d = $('#anResimD'); if (!file) return;
+    try {
+      if (AN.yz) { d.textContent = 'Yapay zekâ kuponu okuyor…'; const r = await fetch('/api/analiz/resim', { method: 'POST', headers: { 'Content-Type': file.type || 'image/png' }, body: file }); const j = await r.json(); if (!r.ok) throw new Error(j.hata); return okunanEkle(j, d); }
+      d.textContent = 'Okuma aracı yükleniyor (ilk seferde biraz sürer)…';
+      if (!window.Tesseract) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js'; s.onload = ok; s.onerror = () => no(new Error('Okuma aracı indirilemedi')); document.head.appendChild(s); });
+      const { data } = await Tesseract.recognize(file, 'tur', { logger: m => { if (m.status === 'recognizing text') d.textContent = 'Resim okunuyor… %' + Math.round(m.progress * 100); } });
+      d.textContent = 'Maçlar eşleştiriliyor…';
+      const j = await anPost('/api/analiz/metin', { metin: data.text }); j.metin = data.text; okunanEkle(j, d);
+    } catch (e) { d.textContent = 'Okunamadı: ' + e.message + '. Metni yapıştırmayı ya da elle eklemeyi dene.'; }
+  };
+  $('#anResim').onchange = e => resimOku(e.target.files[0]);
+  const rk = $('#anResimK');
+  rk.ondragover = e => { e.preventDefault(); rk.classList.add('surukle'); }; rk.ondragleave = () => rk.classList.remove('surukle');
+  rk.ondrop = e => { e.preventDefault(); rk.classList.remove('surukle'); resimOku(e.dataTransfer.files[0]); };
+  document.onpaste = e => { if (location.hash !== '#/analiz') return; const f = [...(e.clipboardData?.files || [])].find(f => f.type.startsWith('image/')); if (f) { e.preventDefault(); resimOku(f); } };
+  // Metin
+  $('#anMetinB').onclick = async () => { const d = $('#anResimD'); try { const j = await anPost('/api/analiz/metin', { metin: $('#anMetin').value }); okunanEkle(j, d, true); } catch (e) { toast('Okunamadı: ' + e.message, true); } };
+  // Elle ekle
+  $('#anAra').oninput = async e => {
+    const q = anNorm(e.target.value).split(/[^a-z0-9]+/).filter(t => t.length >= 2), s = $('#anAraS');
+    if (!q.length) { s.innerHTML = ''; return; }
+    const l = (await anMaclar().catch(() => [])).filter(x => { const w = (x.ara + ' ' + anNorm(x.ev + ' ' + x.dep)).split(/[^a-z0-9]+/); return q.every(t => w.some(y => y.startsWith(t))); }).slice(0, 8);
+    s.innerHTML = l.length ? l.map(x => `<button data-mac="${esc(x.id)}"><b>${esc(x.ev)} - ${esc(x.dep)}</b><small>${esc(x.lig)} · ${gunSaat(x.t)}</small></button>`).join('') : '<div class="ac">Önümüzdeki 8 günde böyle bir maç bulunamadı.</div>';
+  };
+  $('#anAraS').onclick = e => { const b = e.target.closest('button[data-mac]'); if (b) pazarAc(b.dataset.mac); };
+  $('#anMiktar').onchange = e => { AN.miktar = Math.max(1, +e.target.value || 100); anKaydet(); };
+  $('#anBacak').onclick = e => {
+    const sil = e.target.closest('[data-sil]'), deg = e.target.closest('[data-deg]');
+    if (sil) { AN.bacaklar.splice(+sil.dataset.sil, 1); anKaydet(); bacakCiz(); }
+    if (deg) { const b = AN.bacaklar[+deg.dataset.deg]; if (b.macId) pazarAc(b.macId, +deg.dataset.deg); else { $('#anAra').value = b.ham || ''; $('#anAra').focus(); $('#anAra').dispatchEvent(new Event('input')); } }
+  };
+  $('#anBacak').onchange = e => { const o = e.target.closest('[data-oran]'); if (o) { AN.bacaklar[+o.dataset.oran].oran = +String(o.value).replace(',', '.') || null; anKaydet(); } };
+  $('#anAnalizB').onclick = analizEt;
+  $('#anTemizleB').onclick = () => { AN.bacaklar = []; AN.sonuc = null; AN.sohbet = []; anKaydet(); bacakCiz(); $('#anSonuc').innerHTML = ''; $('#anSohbetB').hidden = true; };
+  $('#anKaydetB').onclick = () => {
+    if (!AN.bacaklar.length) return toast('Kupon boş', true);
+    const l = kuponlarim(); l.unshift({ t: Date.now(), bacaklar: AN.bacaklar, miktar: AN.miktar, p: AN.sonuc?.ozet.olasilik ?? null, oran: AN.sonuc?.ozet.oran ?? null }); kuponlarimYaz(l); kayitliCiz(); toast('Kuponlarına kaydedildi');
+  };
+  $('#anKayitli').onclick = e => {
+    const ac = e.target.closest('[data-ac]'), sil = e.target.closest('[data-ksil]'), l = kuponlarim();
+    if (ac) { const k = l[+ac.dataset.ac]; AN.bacaklar = k.bacaklar; AN.miktar = k.miktar || 100; $('#anMiktar').value = AN.miktar; anKaydet(); bacakCiz(); analizEt(); window.scrollTo({ top: $('#anBacak').getBoundingClientRect().top + scrollY - 120, behavior: 'smooth' }); }
+    if (sil) { l.splice(+sil.dataset.ksil, 1); kuponlarimYaz(l); kayitliCiz(); }
+  };
+  $('#anSonuc').onclick = async e => {
+    const u = e.target.closest('[data-uygula]'), a = e.target.closest('[data-alt]'), d = e.target.closest('button[data-a]');
+    if (u) { AN.bacaklar = AN.sonuc.oneri[+u.dataset.uygula].bacaklar.map(b => ({ ...b })); anKaydet(); bacakCiz(); analizEt(); }
+    if (a) { const [i, j] = a.dataset.alt.split(':').map(Number), alt = AN.sonuc.bacaklar[i].alternatif[j]; Object.assign(AN.bacaklar[i], { secim: alt.secim, secimAd: alt.secimAd, oran: alt.oran.deger }); anKaydet(); bacakCiz(); analizEt(); }
+    if (d) {
+      const H = AN.sonuc.bacaklar.filter(b => b.p != null); if (!H.length) return;
+      const p = AN.sonuc.ozet.olasilik, kupon = { maclar: H.map(b => ({ ev: b.ev, dep: b.dep, lig: b.lig, baslama: b.t, bacaklar: [{ ad: b.secimAd, olasilik: b.p }], olasilik: b.p, adilOran: 1 / b.p, not: b.oran ? `Kupondaki oran ${b.oran.toFixed(2)} · ${b.seviye}` : b.seviye })), olasilik: p, adilOran: 1 / p };
+      const body = JSON.stringify({ kupon, baslik: 'Kupon Analizi' });
+      if (d.dataset.a === 'png') { const r = await fetch('/api/kupon-resim', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body }); if (!r.ok) return toast('Resim oluşturulamadı', true); const x = document.createElement('a'); x.href = URL.createObjectURL(await r.blob()); x.download = 'kupon-analizi.png'; x.click(); }
+      else { d.disabled = true; const r = await fetch('/api/kupon-telegram', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body }); d.disabled = false; const j = await r.json().catch(() => ({})); r.ok ? toast('Telegram’a gönderildi') : toast(j.hata || 'Gönderilemedi', true); }
+    }
+  };
+  $('#anSohbetB').onclick = e => { const b = e.target.closest('[data-soru]'); if (b) sor(b.dataset.soru); };
+  $('#anSoruF').onsubmit = e => { e.preventDefault(); const q = $('#anSoru').value.trim(); if (q) { $('#anSoru').value = ''; sor(q); } };
+}
+function okunanEkle(j, d, metinden) {
+  const l = j.bacaklar || []; let n = 0;
+  for (const b of l) { if (AN.bacaklar.some(x => x.macId === b.macId && x.secim === b.secim)) continue; AN.bacaklar.push({ macId: b.macId, ev: b.ev, dep: b.dep, lig: b.lig, t: b.t, secim: b.secim, secimAd: b.secimAd, oran: b.oran, ham: b.ham }); n++; }
+  if (j.miktar) { AN.miktar = j.miktar; const m = $('#anMiktar'); if (m) m.value = j.miktar; }
+  anKaydet(); bacakCiz();
+  const secimsiz = l.filter(b => !b.secim).length;
+  d.innerHTML = `${n ? `<b>${n} maç bulundu.</b>` : 'Tanıdık maç bulunamadı.'}${secimsiz ? ` ${secimsiz} maçın bahsi okunamadı, listede "seç" ile belirle.` : ''}${j.eksikOlabilir || !n ? ' Bulunamayan maçları "Elle ekle" ile ekleyebilirsin.' : ''} Oranları kontrol et.${j.metin ? `<details style="margin-top:6px"><summary>Okunan metin</summary><pre style="white-space:pre-wrap;font-size:12px">${esc(j.metin)}</pre></details>` : ''}`;
+  if (metinden && n) toast(n + ' maç eklendi');
+  if (n && !secimsiz) analizEt();
+}
+async function pazarAc(id, hedef) {
+  const el = $('#anPazar'); el.innerHTML = '<div class="ac">Pazarlar hesaplanıyor…</div>';
+  try {
+    const v = await (await fetch('/api/analiz/pazarlar?id=' + encodeURIComponent(id))).json();
+    if (v.yok || v.hata) { el.innerHTML = `<div class="ac">${esc(v.yok || v.hata)}</div>`; return; }
+    const m = v.mac, eski = hedef != null ? AN.bacaklar[hedef] : null;
+    el.innerHTML = `<div class="ac"><b>${esc(m.ev)} - ${esc(m.dep)}</b> · ${gunSaat(m.t)}<br>Kaynak: ${esc(v.kaynak)}</div>
+      <select id="anPazarS">${v.gruplar.map(g => `<optgroup label="${esc(g.ad)}">${g.pazarlar.map(p => `<option value="${esc(p.kod)}" data-ad="${esc(p.ad)}" ${eski && eski.secim === p.kod ? 'selected' : ''}>${esc(p.ad)} · ${yuz(p.p)}</option>`).join('')}</optgroup>`).join('')}</select>
+      <input class="an-in" id="anPazarO" placeholder="Sitedeki oran (ör. 1,85)" inputmode="decimal" value="${eski?.oran || ''}"><button class="btn sari" id="anPazarB">${eski ? 'Değiştir' : 'Kupona ekle'}</button>`;
+    $('#anPazarB').onclick = () => {
+      const s = $('#anPazarS'), o = s.selectedOptions[0], b = { macId: m.id, ev: m.ev, dep: m.dep, lig: m.lig, t: m.t, secim: s.value, secimAd: o.dataset.ad, oran: +String($('#anPazarO').value).replace(',', '.') || null };
+      if (eski) AN.bacaklar[hedef] = b; else AN.bacaklar.push(b);
+      anKaydet(); bacakCiz(); el.innerHTML = ''; $('#anAraS').innerHTML = ''; $('#anAra').value = '';
+      if (AN.sonuc) analizEt();
+    };
+  } catch (e) { el.innerHTML = '<div class="ac">Pazarlar alınamadı.</div>'; }
+}
+function bacakCiz() {
+  const el = $('#anBacak'); if (!el) return;
+  $('#anBacakA').textContent = AN.bacaklar.length ? `${AN.bacaklar.length} maç${AN.bacaklar.every(b => b.oran) ? ' · toplam oran ' + AN.bacaklar.reduce((t, b) => t * b.oran, 1).toFixed(2) : ''}` : '';
+  el.innerHTML = AN.bacaklar.length ? AN.bacaklar.map((b, i) => `<div class="an-b">
+    <div class="m">${b.macId ? `<b>${esc(b.ev)} - ${esc(b.dep)}</b><small>${esc(b.lig || '')}${b.t ? ' · ' + gunSaat(b.t) : ''}</small>` : `<b class="yok">Maç bulunamadı</b><small>${esc(b.ham || '')}</small>`}</div>
+    <div class="s">${b.secim ? esc(b.secimAd || b.secim) : '<span class="yok">bahis okunamadı</span>'}<button class="lnkb" data-deg="${i}">${b.secim ? 'değiştir' : 'seç'}</button></div>
+    <input class="an-in" data-oran="${i}" value="${b.oran || ''}" placeholder="oran" inputmode="decimal" aria-label="Oran"><button class="x" data-sil="${i}" aria-label="Sil">×</button></div>`).join('')
+    : '<div class="bosluk" style="border:0">Kupon boş. Yukarıdan resim yükle, metin yapıştır ya da elle maç ekle.</div>';
+}
+async function analizEt() {
+  if (!AN.bacaklar.length) return toast('Kupon boş', true);
+  const el = $('#anSonuc'); el.innerHTML = '<section class="bolum"><div class="iskelet"></div></section>';
+  try { AN.sonuc = await anPost('/api/analiz', { bacaklar: AN.bacaklar, miktar: AN.miktar }); }
+  catch (e) { el.innerHTML = `<section class="bolum"><div class="bosluk">Analiz yapılamadı: ${esc(e.message)}</div></section>`; return; }
+  AN.sohbet = [{ ben: false, yazi: ozetCevap() }];
+  sonucCiz(); sohbetCiz();
+}
+function bacakKart(b, i) {
+  const bas = `<div class="ust1"><div><b>${esc(b.ev)} - ${esc(b.dep)}</b><div class="ac">${esc(b.lig || '')}${b.t ? ' · ' + gunSaat(b.t) : ''}</div></div>`;
+  if (b.durum === 'bitti') return `<div class="an-k ${b.tuttu ? 'sv-s' : b.tuttu === false ? 'sv-r' : ''}">${bas}<strong>${b.tuttu ? '✓' : b.tuttu === false ? '✗' : '?'}</strong></div><div>${esc(b.secimAd || '')}</div><div class="ac">Maç bitti: ${esc(b.skor)}${b.tuttu == null ? ' (bu bahsin sonucu skordan anlaşılamıyor)' : ''}</div></div>`;
+  if (b.p == null) return `<div class="an-k">${bas}<strong>-</strong></div><div>${esc(b.secimAd || 'bahis seçilmedi')}</div><div class="ac">${{ 'model yok': 'Bot bu maç için yeterli veriye sahip değil ve bahis oranı da bulunamadı.', 'bulunamadı': 'Maç listede yok (başlamış ya da 8 günden uzak olabilir).', 'oynanıyor': 'Maç oynanıyor; sonuç birazdan.', 'bahis seçilmedi': 'Bahis türünü seç.', 'bahis hesaplanamadı': 'Bu bahis türü bu maç için hesaplanamıyor.' + (b.not ? ' Elimizdeki veri: ' + esc(b.not) + '.' : ''), 'maç seçilmedi': 'Maçı seç.' }[b.durum] || esc(b.durum)}</div></div>`;
+  const deger = b.deger == null ? '' : b.deger > 0.02 ? `<span style="color:var(--cim)">değerli (+%${Math.round(b.deger * 100)})</span>` : b.deger < -0.02 ? `<span style="color:var(--kart)">oran düşük (%${Math.round(b.deger * 100)})</span>` : 'oran adil';
+  const bi = b.bilgi || {}, lt = bi.ligTest?.ms;
+  const satir = [bi.gol ? `Beklenen gol ${bi.gol[0]} - ${bi.gol[1]}` : '', bi.sira?.ev ? `sıra ${bi.sira.ev}. - ${bi.sira.dep}.` : '', bi.kart != null && /Kart/.test(b.secim) ? `beklenen kart ${bi.kart}` : '', bi.korner != null && /Korner/.test(b.secim) ? `beklenen korner ${bi.korner}` : '', lt ? `bu ligde favoriler testte ${lt.tuttu}/${lt.n} kazandı` : ''].filter(Boolean).join(' · ');
+  return `<div class="an-k ${{ 'sağlam': 'sv-s', orta: 'sv-o', riskli: 'sv-r' }[b.seviye] || ''}">${bas}<strong>${yuz(b.p)}</strong></div>
+    <div><b>${esc(b.secimAd)}</b> · ${esc(b.seviye)}${b.durum === 'başladı' ? ' · maç başladı' : ''}</div>
+    <div class="ac">Adil oran <b>${b.adil.toFixed(2)}</b>${b.oran ? ` · kupondaki oran <b>${b.oran.toFixed(2)}</b> · ${deger}` : ''}</div>
+    ${satir ? `<div class="ac">${esc(satir)}</div>` : ''}<div class="ac" style="font-size:11px">Kaynak: ${esc(b.kaynak || '')}</div>
+    ${(b.alternatif || []).map((a, j) => `<div class="alt1"><span>Daha güvenli: <b>${esc(a.secimAd)}</b> ${yuz(a.p)} · oran ~${a.oran.deger.toFixed(2)}</span><button class="lnkb" data-alt="${i}:${j}">Bununla değiştir</button></div>`).join('')}</div>`;
+}
+function sonucCiz() {
+  const a = AN.sonuc, o = a.ozet, el = $('#anSonuc'); if (!el) return;
+  const TUR = { 'çıkar': 'Çıkar', 'değiştir': 'Değiştir', 'güvenli': 'Daha güvenli kupon', 'ekle': 'Oranı yükselt' };
+  el.innerHTML = `<section class="bolum"><div class="bas"><div><h2>Analiz</h2><p>${o.biten ? `${o.biten} maç bitti: ${o.bitenTutan} tuttu${o.kayip ? ', kupon yattı.' : '.'} ` : ''}Olasılıklar maçların birbirinden bağımsız olduğu varsayılarak çarpılır; aynı maçtaki bahisler birlikte hesaplanır.</p></div></div>
+    <div class="ozet3">
+      <div class="kutu"><h3>Tutma olasılığı</h3><div class="buyuk">${yuzD(o.olasilik)}</div><div class="ac">${o.olasilik ? `Yaklaşık ${denemede(o.olasilik)} tutar.` : ''}${o.eksik ? ` ${o.eksik} bahis hesaplanamadı; bu yüzde onları içermiyor.` : ''}</div></div>
+      <div class="kutu"><h3>Oran</h3><div class="buyuk">${o.oran ? o.oran.toFixed(2) : '-'}</div><div class="ac">Botun adil oranı ${o.adilOran ? o.adilOran.toFixed(2) : '-'}. ${o.oran && o.adilOran && !o.eksik ? (o.oran > o.adilOran ? 'Kupondaki oran adil orandan yüksek: uzun vadede lehine.' : 'Kupondaki oran adil orandan düşük: uzun vadede aleyhine.') : ''}</div></div>
+      <div class="kutu"><h3>${o.miktar} TL için</h3><div class="buyuk">${o.kazanc ? Math.round(o.kazanc).toLocaleString('tr-TR') + ' TL' : '-'}</div><div class="ac">${o.kazanc ? 'Tutarsa ödenecek tutar.' : 'Oranları girersen kazancı da hesaplarım.'}${o.beklenen != null ? ` Bu kupon çok kez oynansa ortalama dönüş ${Math.round(o.beklenen * o.miktar).toLocaleString('tr-TR')} TL olurdu.` : ''}</div></div>
+    </div>
+    <div class="an-bacaklar">${a.bacaklar.map((b, i) => bacakKart(b, i)).join('')}</div>
+    ${a.oneri.length ? `<h3 class="an-alt">Öneriler</h3><div class="an-oneri">${a.oneri.map((x, i) => `<div class="kutu"><span class="etk">${TUR[x.tur] || esc(x.tur)}</span><div>${esc(x.metin)}</div><div class="ac">Tutma ${yuzD(o.olasilik)} → <b>${yuzD(x.olasilik)}</b>${x.oran && o.oran ? ` · oran ${o.oran.toFixed(2)} → <b>${x.oran.toFixed(2)}</b>` : ''}${x.oranKaynak ? ` (${esc(x.oranKaynak)})` : ''}</div><button class="btn" data-uygula="${i}">Uygula</button></div>`).join('')}</div>` : ''}
+    <div class="an-bt"><button class="btn" data-a="png">Analizi resim olarak indir</button><button class="btn sari" data-a="tg">Telegram’a gönder</button></div>
+    <div class="uyari">Hiçbir kupon garanti değildir. Olasılıklar botun geçmiş maçlarla test edilmiş modelinden ve bahis oranlarından gelir. Önerilerdeki "~" oranlar tahminîdir; sitedeki gerçek oranı kontrol et.</div></section>`;
+}
+// ---------- İstişare ----------
+function sohbetAciklama() { const a = $('#anSohbetA'); if (a) a.textContent = AN.yz ? 'Kuponun hakkında istediğini sor; yapay zekâ yalnızca botun hesapladığı sayılarla cevap verir.' : 'Hazır sorulardan birini seç ya da yaz: bir takımın adını, "riskli", "güvenli", "oran", "değer" gibi kelimeleri anlarım.'; }
+function sohbetCiz() {
+  const b = $('#anSohbetB'); if (!b) return; b.hidden = !AN.sonuc;
+  const el = $('#anSohbet'); el.innerHTML = AN.sohbet.map(m => `<div class="msj ${m.ben ? 'ben' : ''}">${esc(m.yazi)}</div>`).join(''); el.scrollTop = el.scrollHeight;
+}
+async function sor(q) {
+  if (!AN.sonuc) return toast('Önce kuponu analiz et', true);
+  AN.sohbet.push({ ben: true, yazi: q }); sohbetCiz();
+  let y = null;
+  if (AN.yz) {
+    AN.sohbet.push({ ben: false, yazi: '…' }); sohbetCiz();
+    try { const a = AN.sonuc; y = (await anPost('/api/analiz/sohbet', { analiz: { ozet: a.ozet, bacaklar: a.bacaklar.map(({ alternatif, ...b }) => ({ ...b, alternatif })), oneri: a.oneri.map(({ bacaklar, ...x }) => x) }, soru: q, gecmis: AN.sohbet.slice(0, -2) })).yazi; } catch (e) { y = null; }
+    AN.sohbet.pop();
+  }
+  AN.sohbet.push({ ben: false, yazi: y || yerelCevap(q) }); sohbetCiz();
+}
+const bAd = b => `${b.ev} - ${b.dep} (${b.secimAd || b.secim})`;
+function ozetCevap() {
+  const a = AN.sonuc, o = a.ozet, H = a.bacaklar.filter(b => b.p != null && b.durum !== 'bitti');
+  if (o.kayip) return `Bu kupon yattı: ${a.bacaklar.filter(b => b.tuttu === false).map(bAd).join(', ')} tutmadı.`;
+  if (o.olasilik == null) return 'Kupondaki bahislerin hiçbirini hesaplayamadım. Maçları ve bahisleri kontrol eder misin?';
+  const zayif = H.slice().sort((x, y) => x.p - y.p)[0];
+  let t = `Bu kupon yaklaşık ${yuzD(o.olasilik)} olasılıkla tutar, yani ${denemede(o.olasilik)}.`;
+  if (o.oran && !o.eksik) t += ` Toplam oran ${o.oran.toFixed(2)}, botun adil oranı ${o.adilOran.toFixed(2)}: ${o.oran > o.adilOran ? 'oran olasılığa göre iyi.' : 'oran olasılığın karşılığını vermiyor.'}`;
+  if (zayif && H.length > 1) t += `\nEn zayıf halka: ${bAd(zayif)}, ${yuz(zayif.p)}.`;
+  if (o.eksik) t += `\n${o.eksik} bahsi hesaplayamadım; yüzde onları içermiyor.`;
+  const g = a.oneri.find(x => x.tur === 'güvenli' || x.tur === 'değiştir' || x.tur === 'çıkar');
+  if (g) t += `\nÖnerim: ${g.metin} → tutma ${yuzD(g.olasilik)}${g.oran ? `, oran ${g.oran.toFixed(2)}` : ''}.`;
+  return t;
+}
+function macYorum(b) {
+  if (b.durum === 'bitti') return `${bAd(b)}: maç ${b.skor} bitti, bahis ${b.tuttu ? 'tuttu ✓' : b.tuttu === false ? 'tutmadı ✗' : 'skordan anlaşılamıyor'}.`;
+  if (b.p == null) return `${bAd(b)} için hesap yapamadım (${b.durum}).`;
+  const o = AN.sonuc.ozet, bi = b.bilgi || {};
+  let t = `${bAd(b)}: bot ${yuz(b.p)} diyor (${b.seviye}). Adil oran ${b.adil.toFixed(2)}`;
+  t += b.oran ? `, kupondaki oran ${b.oran.toFixed(2)}: ${b.deger > 0.02 ? 'oran değerli.' : b.deger < -0.02 ? 'oran olasılığın karşılığını vermiyor.' : 'oran adil.'}` : '.';
+  if (bi.gol) t += `\nBeklenen skor gücü ${bi.gol[0]} - ${bi.gol[1]} gol.`;
+  if (bi.sira?.ev) t += ` Ligde ${bi.sira.ev}. ile ${bi.sira.dep}. karşılaşıyor.`;
+  if (bi.ligTest?.ms) t += ` Bu ligde botun favorileri testte ${bi.ligTest.ms.tuttu}/${bi.ligTest.ms.n} kazandı.`;
+  if (o.olasilik && AN.sonuc.bacaklar.length > 1) t += `\nBu maçı çıkarırsan kuponun tutma olasılığı ${yuzD(o.olasilik)} → ${yuzD(o.olasilik / b.p)} olur${o.oran && b.oran ? `, oran ${o.oran.toFixed(2)} → ${(o.oran / b.oran).toFixed(2)}` : ''}.`;
+  if (b.alternatif?.length) t += `\nDaha güvenli seçenek: ${b.alternatif.map(a => `${a.secimAd} (${yuz(a.p)}, oran ~${a.oran.deger.toFixed(2)})`).join(' ya da ')}.`;
+  return t;
+}
+function yerelCevap(q) {
+  const a = AN.sonuc, s = anNorm(q), H = a.bacaklar.filter(b => b.p != null && b.durum !== 'bitti');
+  const b1 = a.bacaklar.find(b => [b.ev, b.dep].some(t => anNorm(t).split(/[^a-z0-9]+/).some(w => w.length >= 4 && s.includes(w))));
+  if (b1) return macYorum(b1);
+  if (/(risk|zayif|hangi|cikar|tehlike|kotu|yatar)/.test(s)) {
+    const z = H.slice().sort((x, y) => x.p - y.p).slice(0, 2); if (!z.length) return 'Hesaplanabilen bahis yok.';
+    return `En riskli bahisler:\n${z.map(b => `• ${bAd(b)}: ${yuz(b.p)}${b.oran ? `, oran ${b.oran.toFixed(2)}` : ''}`).join('\n')}` + (a.oneri.filter(x => x.tur === 'çıkar').length ? `\n${a.oneri.filter(x => x.tur === 'çıkar').map(x => `${x.metin} tutma ${yuzD(x.olasilik)} olur${x.oran ? `, oran ${x.oran.toFixed(2)}` : ''}.`).join('\n')}` : '');
+  }
+  if (/(guven|saglam|garanti|kesin|az risk|emin)/.test(s)) {
+    const g = a.oneri.filter(x => x.tur === 'güvenli' || x.tur === 'değiştir');
+    if (!g.length) return H.every(b => b.p >= 0.75) ? 'Bütün bahisler zaten %75 ve üstünde; daha güvenli yapmanın yolu maç sayısını azaltmak.' : 'Riskli bahisler için aynı fikri koruyan daha güvenli bir seçenek bulamadım; en zayıf maçı çıkarmayı düşünebilirsin.';
+    return g.map(x => `• ${x.metin}: tutma ${yuzD(x.olasilik)}${x.oran ? `, oran ~${x.oran.toFixed(2)}` : ''}`).join('\n') + '\nÖneriler bölümünde "Uygula" ile tek tıkla değiştirebilirsin. Hiçbir maç kesin değil.';
+  }
+  if (/(oran|yuksel|artir|ekle|kazanc|buyut)/.test(s)) {
+    const e = a.oneri.filter(x => x.tur === 'ekle'); if (!e.length) return 'Şu an eklemeye uygun güçlü favori bulamadım.';
+    return `Oranı en az riskle yükseltmek için en güçlü favorilerden biri eklenebilir:\n${e.map(x => `• ${x.metin}: tutma ${yuzD(x.olasilik)}${x.oran ? `, oran ${x.oran.toFixed(2)}` : ''}`).join('\n')}\nHer eklenen maç tutma olasılığını düşürür.`;
+  }
+  if (/(deger|value|kar|mantik|oynanir|karli)/.test(s)) {
+    const d = H.filter(b => b.deger > 0.02), k = H.filter(b => b.deger != null && b.deger < -0.02);
+    let t = d.length ? `Oranı olasılığına göre iyi olanlar: ${d.map(b => `${bAd(b)} (+%${Math.round(b.deger * 100)})`).join(', ')}.` : 'Kupondaki oranların hiçbiri botun adil oranından belirgin yüksek değil.';
+    if (k.length) t += `\nOranı düşük kalanlar: ${k.map(b => `${bAd(b)} (%${Math.round(b.deger * 100)})`).join(', ')}.`;
+    const o = a.ozet; if (o.beklenen != null) t += `\nKuponun tamamı: ${o.beklenen >= 1 ? 'uzun vadede kâr' : 'uzun vadede zarar'} beklenir (100 TL başına ortalama ${Math.round(o.beklenen * 100)} TL dönüş).`;
+    return t;
+  }
+  if (/(tutar|olasilik|ihtimal|sans|yuzde|kac|nasil)/.test(s)) return ozetCevap();
+  return 'Şunları sorabilirsin: "Bu kupon tutar mı?", "En riskli maç hangisi?", "Kuponu daha güvenli yap", "Oranı yükselt", "Değerli bahis var mı?" ya da kupondaki bir takımın adı (ör. "Galatasaray maçı nasıl?").';
+}
+function kayitliCiz() {
+  const el = $('#anKayitli'); if (!el) return; const l = kuponlarim();
+  el.innerHTML = l.length ? l.map((k, i) => `<div class="an-kayit"><div><b>${new Date(k.t).toLocaleString('tr-TR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} · ${k.bacaklar.length} maç${k.oran ? ' · oran ' + k.oran.toFixed(2) : ''}${k.p != null ? ' · tutma ' + yuzD(k.p) : ''}</b><small>${esc(k.bacaklar.map(b => `${b.ev} - ${b.dep}: ${b.secimAd || b.secim || '?'}`).join(' · '))}</small></div><div style="display:flex;gap:6px"><button class="btn" data-ac="${i}">Aç</button><button class="x btn" data-ksil="${i}" aria-label="Sil">×</button></div></div>`).join('')
+    : '<div class="bosluk" style="border:0">Henüz kayıtlı kupon yok.</div>';
 }
 
 /* ---------- Maç sayfası ---------- */
@@ -509,13 +887,15 @@ function rota() {
   const anaMi = !p.length;
   $('#geriBtn').hidden = anaMi;
   $('#evBtn').classList.toggle('on', anaMi);
-  const r = anaMi ? 'ana' : p[0] === 'kupon' ? 'kupon' : p[0] === 'maclar' || p[0] === 'mac' ? 'maclar' : '';
+  const r = anaMi ? 'ana' : p[0] === 'kupon' || p[0] === 'garanti' || p[0] === 'analiz' ? 'kupon' : p[0] === 'maclar' || p[0] === 'mac' ? 'maclar' : '';
   document.querySelectorAll('#altmenu a').forEach(a => a.classList.toggle('on', a.dataset.r === r));
   gecmis++;
   if (p[0] === 'kupon') return kuponSayfa(p[1] || 'karma', p[2]);
   if (p[0] === 'mac' && p[1]) return macSayfa(p[1]);
   if (p[0] === 'maclar') return maclarSayfa();
   if (p[0] === 'takip') return takipSayfa();
+  if (p[0] === 'garanti') return garantiSayfa(p[1], p[2], p[3], p[4]);
+  if (p[0] === 'analiz') return analizSayfa();
   return anaSayfa();
 }
 $('#geriBtn').onclick = () => { if (gecmis > 1 && history.length > 1) history.back(); else location.hash = '#/'; };

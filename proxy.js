@@ -1515,6 +1515,10 @@ try { require('./apitest')(app); } catch (e) { console.log('❌ API testi yükle
 // Hazır kupon (bu sezon verisi, oransız) + resim + Telegram → /api/hazir-kupon.png
 try { require('./logolar')(app); } catch (e) { console.log('❌ Logo modülü yüklenemedi:', e.message); }
 try { require('./hazirkupon')(app); } catch (e) { console.log('❌ Hazır kupon modülü yüklenemedi:', e.message); }
+// En garanti maçlar: ESPN'deki bütün liglerin favorileri, kendini her hafta test eder → /yeni#/garanti
+try { require('./garanti')(app); } catch (e) { console.log('❌ En garanti modülü yüklenemedi:', e.message); }
+// Kupon analizi: kullanıcının kendi kuponu (resim/metin/elle) → /yeni#/analiz
+try { require('./kuponanaliz')(app); } catch (e) { console.log('❌ Kupon analizi modülü yüklenemedi:', e.message); }
 try { require('./takip')(app); } catch (e) { console.log('❌ Takip modülü yüklenemedi:', e.message); }
 
 app.listen(PORT, () => {

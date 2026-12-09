@@ -55,8 +55,8 @@ function bacaklar(mm, minP = AYAR.minBacak) {
     gol('İY KG Yok', 'iykg', (h1, a1) => !(h1 > 0 && a1 > 0));
     gol('Çifte Şans 1X', 'cs', (...x) => EV(...x) >= DP(...x)); gol('Çifte Şans X2', 'cs', (...x) => EV(...x) <= DP(...x)); gol('Çifte Şans 12', 'cs', (...x) => EV(...x) !== DP(...x));
     const kart = negbin(m.ye + m.yd, m.phiY), korner = negbin(m.ce + m.cd, m.phiC);
-    for (const c of [2.5, 3.5, 4.5, 5.5, 6.5]) { out.push({ ad: `Sarı Kart ${c} Üst`, grup: 'kart', tur: 'bag', p: ust(kart, c) }, { ad: `Sarı Kart ${c} Alt`, grup: 'kart', tur: 'bag', p: 1 - ust(kart, c) }); }
-    for (const c of [6.5, 7.5, 8.5, 9.5, 10.5, 11.5, 12.5]) { out.push({ ad: `Korner ${c} Üst`, grup: 'korner', tur: 'bag', p: ust(korner, c) }, { ad: `Korner ${c} Alt`, grup: 'korner', tur: 'bag', p: 1 - ust(korner, c) }); }
+    for (const c of [2.5, 3.5, 4.5, 5.5]) { out.push({ ad: `Sarı Kart ${c} Üst`, grup: 'kart', tur: 'bag', p: ust(kart, c) }, { ad: `Sarı Kart ${c} Alt`, grup: 'kart', tur: 'bag', p: 1 - ust(kart, c) }); }
+    for (const c of [8.5, 9.5, 10.5, 11.5, 12.5]) { out.push({ ad: `Korner ${c} Üst`, grup: 'korner', tur: 'bag', p: ust(korner, c) }, { ad: `Korner ${c} Alt`, grup: 'korner', tur: 'bag', p: 1 - ust(korner, c) }); }
     // Yalnızca maç sonu verisi olan liglerde (Avusturya, Danimarka, Norveç...) sadece maç sonucu ve çifte şans:
     // bu liglerde testte değer gösteren tek pazar bu; İY, kart, korner verisi zaten yok
     const kullan = m.sadeceMS ? out.filter(l => l.grup === 'ms1x2' || l.grup === 'cs') : out;
