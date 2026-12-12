@@ -554,6 +554,12 @@ body{background:radial-gradient(ellipse at 50% -12%,rgba(21,92,75,.38),transpare
         .hd-2 i { display:block; height:7px; border-radius:999px; min-width:2px; } .hd-2 i.h { background:var(--accent); } .hd-2 i.a { background:var(--green); } .hd-2 em { font-style:normal; font-size:.68rem; color:var(--muted); }
         .hd-fact { font-size:.8rem; padding:5px 0; border-bottom:1px dashed var(--border); } .hd-fact:last-child { border:none; }
         .hd-empty { color:var(--muted); font-size:.8rem; padding:10px; text-align:center; } .hd-empty.big { grid-column:1 / -1; background:var(--card); border:1px dashed var(--border); border-radius:12px; padding:30px; }
+        .bt-list{display:flex;flex-direction:column;gap:8px}.bt-m{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--border);border-radius:12px;padding:10px 12px}
+        .bt-h{display:flex;justify-content:space-between;gap:8px;font-size:.72rem;color:var(--muted)}.bt-lg{font-weight:700;color:var(--accent)}.bt-teams{font-weight:700;margin:4px 0 8px}.bt-teams i{opacity:.5;font-style:normal}.bt-score{background:var(--pit);padding:1px 8px;border-radius:8px;margin-left:6px}
+        .bt-chips{display:flex;flex-wrap:wrap;gap:6px}.bt-chip{display:inline-flex;align-items:center;gap:6px;background:var(--pit);border:1px solid var(--border);border-radius:10px;padding:5px 8px;font-size:.78rem}
+        .bt-chip small{color:var(--muted)}.bt-chip em{font-style:normal;font-weight:800}.bt-chip.main{border-width:2px;padding:7px 10px;font-size:.86rem}
+        .bt-chip.hi{border-color:#2f9e63}.bt-chip.hi em{color:var(--green)}.bt-chip.mid{border-color:#b89a2f}.bt-chip.mid em{color:var(--yellow)}.bt-chip.lo{border-color:#a8453f}.bt-chip.lo em{color:var(--red)}
+        .bt-plus,.bt-plus.odd-btn{width:28px!important;height:28px!important;min-height:0!important;flex:none;line-height:1;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--accent);background:transparent;color:var(--accent);font-weight:800;cursor:pointer;padding:0!important;min-width:0}.bt-plus.selected{background:var(--accent)!important;color:#11180f!important}
         .hd-note { font-size:.72rem; color:var(--muted); line-height:1.4; margin-bottom:6px; }
         .hd-trust { margin-bottom:12px; } .hd-trust-row { display:flex; align-items:center; gap:12px; } .hd-trust-row small { display:block; color:var(--muted); font-size:.7rem; line-height:1.35; }
         .hd-donut { position:relative; width:84px; height:84px; flex:none; border-radius:50%; background:conic-gradient(var(--green) calc(var(--v) * 1%), var(--pit) 0); display:grid; place-items:center; }
@@ -902,6 +908,7 @@ body:not([data-tab="home"]):not([data-tab="matches"]):not([data-tab="predictions
         <button class="main-tab" data-tab="forma" onclick="switchMainTab('forma')"><i>📈</i><span>Takım Formu</span></button>
         <button class="main-tab" data-tab="context" onclick="switchMainTab('context')"><i>🔍</i><span>Maç Bağlamı</span></button>
         <button class="main-tab" data-tab="world" onclick="switchMainTab('world')"><i>🌍</i><span>Dünya Ligleri</span></button>
+        <button class="main-tab" data-tab="bottahmin" onclick="switchMainTab('bottahmin')"><i>🤖</i><span>Bot Tahmin</span></button>
         <button class="main-tab" data-tab="analysis" onclick="switchMainTab('analysis')"><i>✧</i><span>AI Analiz</span></button>
         <button class="main-tab" data-tab="performance" onclick="switchMainTab('performance')"><i>📊</i><span>Performans</span></button>
     </div></div>
@@ -979,6 +986,7 @@ body:not([data-tab="home"]):not([data-tab="matches"]):not([data-tab="predictions
 <div id="formaMain" class="hd-page" style="display:none;"></div>
 <div id="contextMain" class="hd-page" style="display:none;"></div>
 <div id="worldMain" class="hd-page" style="display:none;"></div>
+<div id="botMain" class="hd-page" style="display:none;"></div>
 <div id="gameMain" class="hd-page" style="display:none;"></div>
 <div id="pickMain" class="hd-page" style="display:none;"></div>
 <div id="settingsMain" class="hd-page" style="display:none;"></div>
@@ -1847,6 +1855,85 @@ function bsShowBet(code, key) {
 }
 function bsClearFilter() { bsLeagueOnly = null; bsTypes = new Set(BS_DEFAULT_TYPES); bsView = 'league'; renderBetPicker(); }
 
+// ========== BOT TAHMİN ==========
+const BT_MAP = { ms1: ['MS1', 'MS 1'], msX: ['MSX', 'MS X'], ms2: ['MS2', 'MS 2'], dc1X: ['DC1X', '1X'], dc12: ['DC12', '12'], dcX2: ['DCX2', 'X2'], kg: ['KG', 'KG Var'], kgy: ['KG_YOK', 'KG Yok'], o15: ['OVER15', '1.5 Üst'], u15: ['UNDER15', '1.5 Alt'], o25: ['OVER25', '2.5 Üst'], u25: ['UNDER25', '2.5 Alt'], o35: ['OVER35', '3.5 Üst'], u35: ['UNDER35', '3.5 Alt'] };
+let btView = 'up', btData = null, btHist = null, btRep = null, btLeague = '', btDay = 'all', btMin = 0, btSort = 'time', btQ = '', btStatus = null;
+const btPickName = (r, t) => t === 'ms1' ? r.h : t === 'ms2' ? r.a : t === 'msX' ? 'Beraberlik' : (BT_MAP[t] || [0, t])[1];
+const btCls = p => p >= 80 ? 'hi' : p >= 65 ? 'mid' : 'lo';
+async function renderBotTahmin() {
+    const el = document.getElementById('botMain'); if (!el) return;
+    if (!el.dataset.ready) {
+        el.dataset.ready = '1';
+        el.innerHTML = `<section class="tab-hero saved-hero"><div class="tab-hero-icon">🤖</div><div><span class="tab-hero-kicker">BOT KAYDI</span><h2>Bot <em>Tahmin</em></h2><p>Botun çektiği tüm liglerden (ana ligler + dünya ligleri) yaptığı tahminler kayıt altında. Yanındaki yüzde tutma olasılığı. “+” ile kupona ekle; biten maçlar otomatik sonuçlanır, haftalık raporda botun gerçek isabeti görünür.</p></div></section>
+        <div class="hd-panel" id="btTabs"></div><div id="btBody"></div><div class="hd-note" id="btFoot" style="margin-top:8px"></div>`;
+    }
+    btTabs(); await btLoad();
+}
+function btTabs() {
+    const t = document.getElementById('btTabs'); if (!t) return;
+    t.innerHTML = [['up', '📋 Yaklaşan tahminler'], ['past', '✅ Geçmiş'], ['rep', '📊 Haftalık rapor']].map(([k, l]) => `<button class="filter-btn ${btView === k ? 'active' : ''}" onclick="btSetView('${k}')">${l}</button>`).join(' ');
+}
+function btSetView(v) { btView = v; btTabs(); btLoad(); }
+async function btLoad() {
+    const body = document.getElementById('btBody'); if (!body) return;
+    body.innerHTML = '<div class="hd-note">Yükleniyor…</div>';
+    try {
+        if (btView === 'up') { const r = await apiFetch(`${API_URL}/bot/predictions`); btData = await r.json(); btRenderUp(); if (btData.running || !btData.updatedAt) setTimeout(() => { if (btView === 'up' && document.getElementById('botMain').style.display !== 'none') btLoad(); }, 6000); }
+        else if (btView === 'past') { const r = await apiFetch(`${API_URL}/bot/history?days=30`); btHist = await r.json(); btRenderPast(); }
+        else { const r = await apiFetch(`${API_URL}/bot/report`); btRep = await r.json(); btRenderRep(); }
+        const s = await (await apiFetch(`${API_URL}/bot/status`)).json(); btStatus = s;
+        document.getElementById('btFoot').innerHTML = `Kayıtlı maç: <b>${s.total}</b> · Son tarama: ${s.lastSnap ? new Date(s.lastSnap).toLocaleString('tr-TR') : '—'}${s.running ? ' · 🔄 taranıyor' : ''} · <a href="${API_URL}/bot/export" style="color:var(--accent)">⬇ Yedek indir</a>${s.persistent ? '' : ' · ⚠️ Kalıcı disk yok: sunucu yeniden başlarsa kayıtlar silinir (yedek al).'}`;
+    } catch (e) { body.innerHTML = `<div class="error">⚠️ ${escH(e && e.message ? e.message : 'Bağlantı hatası')}</div>`; }
+}
+function btRow(r, showRes) {
+    const t0 = r.pk[0], when = wDate(r.t), hitOf = t => r.hit ? (r.hit[t] ? '✅' : '❌') : '';
+    const chip = (x, i) => {
+        const [t, p] = x, m = BT_MAP[t]; if (!m) return '';
+        const mn = `${r.h} - ${r.a}`.replace(/['"]/g, ''), odd = calculateBookmakerOdd(p), id = parseInt(r.id) || 0;
+        const btn = showRes ? '' : `<button class="odd-btn bt-plus" data-matchid="${id}" data-mname="${escH(mn)}" data-bettype="${m[0]}" data-label="${escH(m[1])}" data-prob="${p}" data-pick="${escH(btPickName(r, t))}" data-league="${escH(r.ln)}" data-odd="${odd}">+</button>`;
+        return `<span class="bt-chip ${btCls(p)} ${i === 0 ? 'main' : ''}"><b>${showRes ? hitOf(t) + ' ' : ''}${escH(btPickName(r, t))}</b><small>${escH(m[1])}</small><em>%${p}</em>${btn}</span>`;
+    };
+    return `<div class="bt-m"><div class="bt-h"><span class="bt-lg">${escH(r.ln)}</span><span class="bt-t">${when}</span></div><div class="bt-teams">${escH(r.h)} <i>-</i> ${escH(r.a)}${r.res ? ` <b class="bt-score">${r.res.h}-${r.res.a}</b>` : ''}${r.st === 'void' ? ' <small>(oynanmadı)</small>' : ''}</div><div class="bt-chips">${r.pk.map(chip).join('')}</div></div>`;
+}
+function btRenderUp() {
+    const body = document.getElementById('btBody'), all = (btData && btData.predictions) || [];
+    const lgs = [...new Set(all.map(r => r.ln))].sort((a, b) => a.localeCompare(b, 'tr'));
+    const now = Date.now(), d0 = new Date(); d0.setHours(0, 0, 0, 0);
+    const dayOk = r => { const t = new Date(r.t).getTime(); if (btDay === 'all') return true; const k = Math.floor((t - d0.getTime()) / 864e5); return btDay === 'today' ? k === 0 : btDay === 'tom' ? k === 1 : (k >= 0 && k < 3); };
+    let rows = all.filter(r => (!btLeague || r.ln === btLeague) && dayOk(r) && r.pk[0][1] >= btMin && (!btQ || (r.h + ' ' + r.a + ' ' + r.ln).toLowerCase().includes(btQ)));
+    rows.sort(btSort === 'prob' ? (a, b) => b.pk[0][1] - a.pk[0][1] : (a, b) => new Date(a.t) - new Date(b.t));
+    const chips = (arr, cur, fn) => arr.map(([k, l]) => `<button class="filter-btn ${cur === k ? 'active' : ''}" onclick="${fn}('${k}')">${l}</button>`).join(' ');
+    const ctl = `<div class="hd-panel" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+        <select onchange="btLeague=this.value;btRenderUp()" style="background:var(--pit);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:6px;max-width:100%"><option value="">Tüm ligler (${lgs.length})</option>${lgs.map(l => `<option ${l === btLeague ? 'selected' : ''} value="${escH(l)}">${escH(l)}</option>`).join('')}</select>
+        <input id="btQ" placeholder="Takım ara…" value="${escH(btQ)}" oninput="btQ=this.value.toLowerCase();clearTimeout(window.__btq);window.__btq=setTimeout(btRenderUp,250)" style="background:var(--pit);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:6px;width:130px">
+        ${chips([['all', 'Tümü'], ['today', 'Bugün'], ['tom', 'Yarın'], ['3', '3 gün']], btDay, 'btSetDay')}
+        <span class="hd-note" style="margin:0 4px">Min:</span>${chips([[0, 'Hepsi'], [65, '%65+'], [75, '%75+'], [85, '%85+']], btMin, 'btSetMin')}
+        <span class="hd-note" style="margin:0 4px">Sırala:</span>${chips([['time', 'Saat'], ['prob', 'Olasılık']], btSort, 'btSetSort')}</div>`;
+    body.innerHTML = ctl + `<div class="hd-note" style="margin:6px 2px">${rows.length} maç · yeşil = yüksek, sarı = orta, kırmızı = düşük olasılık. Büyük kutu botun ana tahmini.</div>` + (rows.length ? `<div class="bt-list">${rows.map(r => btRow(r, false)).join('')}</div>` : `<div class="hd-panel">${btData.running || !btData.updatedAt ? '🔄 Bot şu an tahminleri hazırlıyor, birazdan görünecek…' : 'Bu filtreyle yaklaşan tahmin yok.'}</div>`);
+    if (typeof restoreSelectedButtons === 'function') restoreSelectedButtons();
+    const q = document.getElementById('btQ'); if (q && document.activeElement === document.body && btQ) { /* odak korunur */ }
+}
+function btSetDay(v) { btDay = v; btRenderUp(); } function btSetMin(v) { btMin = +v; btRenderUp(); } function btSetSort(v) { btSort = v; btRenderUp(); }
+function btRenderPast() {
+    const body = document.getElementById('btBody'), rows = (btHist && btHist.predictions) || [];
+    const done = rows.filter(r => r.st === 'done'), ok = done.filter(r => r.hit[r.pk[0][0]]).length;
+    body.innerHTML = `<div class="hd-panel"><div class="hd-ptitle">Son 30 gün</div><div class="sc-stats"><div class="sc-stat"><small>Sonuçlanan</small><b>${done.length}</b></div><div class="sc-stat"><small>Ana tahmin isabeti</small><b>${done.length ? '%' + (ok / done.length * 100).toFixed(1) : '–'}</b></div></div></div>` + (rows.length ? `<div class="bt-list">${rows.slice(0, 300).map(r => btRow(r, true)).join('')}</div>` : '<div class="hd-panel">Henüz sonuçlanan maç yok. Maçlar bittikten sonra burada ✅/❌ görünür.</div>');
+}
+function btRenderRep() {
+    const body = document.getElementById('btBody'), R = btRep || {}, T = R.total || { n: 0 };
+    if (!T.n) { body.innerHTML = `<div class="hd-panel">Rapor için henüz sonuçlanmış maç yok (açık tahmin: ${R.open || 0}). İlk maçlar bitince haftalık analiz burada oluşur.</div>`; return; }
+    const pc = (h, n) => n ? '%' + (h / n * 100).toFixed(1) : '–';
+    const bandRows = ['90+', '80-89', '70-79', '60-69', '50-59'].filter(b => T.bands[b]).map(b => { const x = T.bands[b], real = x.hit / x.n * 100, pred = x.pr / x.n, d = real - pred; return `<tr><td>%${b}</td><td>${x.n}</td><td>%${pred.toFixed(1)}</td><td><b>%${real.toFixed(1)}</b></td><td style="color:${d >= -3 ? 'var(--green)' : 'var(--red)'}">${d >= 0 ? '+' : ''}${d.toFixed(1)}</td></tr>`; }).join('');
+    const typeRows = Object.entries(T.types).sort((a, b) => b[1].n - a[1].n).map(([t, x]) => `<tr><td>${escH((BT_MAP[t] || [0, t])[1])}</td><td>${x.n}</td><td>%${(x.pr / x.n).toFixed(1)}</td><td><b>${pc(x.hit, x.n)}</b></td></tr>`).join('');
+    const lgRows = Object.entries(T.lgs).filter(([, x]) => x.n >= 3).sort((a, b) => b[1].hit / b[1].n - a[1].hit / a[1].n).slice(0, 25).map(([l, x]) => `<tr><td>${escH(l)}</td><td>${x.n}</td><td><b>${pc(x.hit, x.n)}</b></td></tr>`).join('');
+    const wkRows = (R.weeks || []).map(w => `<tr><td>${new Date(w.start).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' })}</td><td>${w.n}</td><td>%${w.avgPred}</td><td><b>%${w.rate}</b></td><td>${w.rate - w.avgPred >= 0 ? '+' : ''}${(w.rate - w.avgPred).toFixed(1)}</td></tr>`).join('');
+    body.innerHTML = `<div class="hd-panel"><div class="hd-ptitle">Genel (botun ana tahmini)</div><div class="sc-stats"><div class="sc-stat"><small>Maç</small><b>${T.n}</b></div><div class="sc-stat"><small>Gerçek isabet</small><b>%${T.rate}</b></div><div class="sc-stat"><small>Botun vaadi</small><b>%${T.avgPred}</b></div><div class="sc-stat"><small>Tüm tahminler (3/maç)</small><b>%${T.allRate}</b></div></div><div class="hd-note" style="margin-top:6px">Gerçek isabet, vaat edilen olasılığa yakınsa model iyi kalibre; çok altındaysa o aralıkta fazla iddialı demektir.</div></div>
+    <div class="hd-panel"><div class="hd-ptitle">Hafta hafta</div><table class="fm-tbl"><tr><th>Hafta</th><th>Maç</th><th>Vaat</th><th>Gerçek</th><th>Fark</th></tr>${wkRows}</table></div>
+    <div class="hd-panel"><div class="hd-ptitle">Olasılık aralığına göre</div><table class="fm-tbl"><tr><th>Aralık</th><th>Maç</th><th>Vaat</th><th>Gerçek</th><th>Fark</th></tr>${bandRows}</table></div>
+    <div class="hd-panel"><div class="hd-ptitle">Bahis türüne göre</div><table class="fm-tbl"><tr><th>Bahis</th><th>Tahmin</th><th>Vaat</th><th>Tuttu</th></tr>${typeRows}</table></div>
+    <div class="hd-panel"><div class="hd-ptitle">Liglere göre (≥3 maç)</div><table class="fm-tbl"><tr><th>Lig</th><th>Maç</th><th>İsabet</th></tr>${lgRows}</table></div>`;
+}
+
 // ========== ANA SEKME ==========
 function switchMainTab(tab) {
     const selectedTab = tab;
@@ -1859,7 +1946,7 @@ function switchMainTab(tab) {
     document.getElementById('predictionsMain').style.display = 'none';
     document.getElementById('standingsMain').classList.remove('active');
     document.getElementById('savedMain').classList.remove('active');
-    ['perfMain', 'seasonMain', 'comboMain', 'formaMain', 'contextMain', 'worldMain', 'gameMain', 'pickMain', 'settingsMain', 'takipMain', 'bildirimMain'].forEach(id => { const e = document.getElementById(id); if (e) e.style.display = 'none'; });
+    ['perfMain', 'seasonMain', 'comboMain', 'formaMain', 'contextMain', 'worldMain', 'botMain', 'gameMain', 'pickMain', 'settingsMain', 'takipMain', 'bildirimMain'].forEach(id => { const e = document.getElementById(id); if (e) e.style.display = 'none'; });
     if (view === 'home') {
         document.getElementById('homeMain').style.display = 'block';
         renderSmartOverview();
@@ -1867,6 +1954,7 @@ function switchMainTab(tab) {
     } else if (view === 'performance') { document.getElementById('perfMain').style.display = 'block'; renderPerformance(); }
     else if (view === 'pick') { document.getElementById('pickMain').style.display = 'block'; renderPick(); }
     else if (view === 'game') { document.getElementById('gameMain').style.display = 'block'; renderGame(); }
+    else if (view === 'bottahmin') { document.getElementById('botMain').style.display = 'block'; renderBotTahmin(); }
     else if (view === 'world') { document.getElementById('worldMain').style.display = 'block'; renderWorld(); }
     else if (view === 'context') { document.getElementById('contextMain').style.display = 'block'; renderContext(); }
     else if (view === 'forma') { document.getElementById('formaMain').style.display = 'block'; renderForma(); }

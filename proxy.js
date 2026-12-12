@@ -32,7 +32,8 @@ if (!API_KEY) console.log('ℹ️  API_KEY yok: ana ligler ESPN üzerinden (anah
 
 const app = express();
 app.use(cors());
-app.use(express.json({ limit: '100kb' }));
+const _json100 = express.json({ limit: '100kb' });
+app.use((req, res, next) => req.path === '/api/bot/import' ? next() : _json100(req, res, next));
 
 // ---------- Önbellek: herkese açık sitede football-data limitini (dk'da 10 istek) korur ----------
 const cache = new Map();
@@ -1203,12 +1204,12 @@ async function worldScanOne(slug) {
     const d = await espnMatches(slug), ms = d.matches || [], now = Date.now();
     const fin = ms.filter(seasonDone); if (fin.length < 10) return null;
     const lastFin = new Date(fin[fin.length - 1].utcDate).getTime();
-    const soon = ms.filter(m => (m.status === 'TIMED' || m.status === 'SCHEDULED') && new Date(m.utcDate).getTime() > now - 3 * 3600e3 && new Date(m.utcDate).getTime() < now + 4 * DAY);
+    const soon = ms.filter(m => (m.status === 'TIMED' || m.status === 'SCHEDULED') && new Date(m.utcDate).getTime() > now - 3 * 3600e3 && new Date(m.utcDate).getTime() < now + 7 * DAY);
     if (now - lastFin > 40 * DAY && !soon.length) return null;           // sezon bitmiş
     const rows = worldTable(fin), cnt = new Map(rows.map(r => [r.t, r.n]));
     const an = analyzeMatches([...fin, ...soon], {}, { find: () => [], prior: null });
     const up = an.filter(m => m.prediction && (cnt.get(m.homeTeam.shortName) || 0) >= 5 && (cnt.get(m.awayTeam.shortName) || 0) >= 5).map(m => { const p = m.prediction;
-        return { id: m.id, t: m.utcDate, h: m.homeTeam.shortName, a: m.awayTeam.shortName, ms1: p.ms1, msX: p.msX, ms2: p.ms2, dc1X: p.doubleChance1X, dcX2: p.doubleChanceX2, o15: p.over15, o25: p.over25 }; });
+        return { id: m.id, t: m.utcDate, h: m.homeTeam.shortName, a: m.awayTeam.shortName, ms1: p.ms1, msX: p.msX, ms2: p.ms2, dc1X: p.doubleChance1X, dcX2: p.doubleChanceX2, dc12: p.doubleChance12, o15: p.over15, o25: p.over25, o35: p.over35, kg: p.kgVar }; });
     return { name: (d.competition && d.competition.name) || slug, played: fin.length, size: rows.length, rows, up };
 }
 async function worldScan(force) {
@@ -1308,6 +1309,136 @@ async function altRefresh() {
     ALT.leagues = out; ALT.updatedAt = Date.now(); out.forEach(l => ALT_SET.add(l.code));
     try { fs.writeFileSync(ALT_FILE, JSON.stringify(ALT)); } catch (e) {}
 }
+// ===================== BOT TAHMİN: tahmin kaydı + sonuçlandırma + haftalık rapor =====================
+// Bot her turda (lazy + saatlik) ana liglerin ve dünya liglerinin yaklaşan maçlarını kaydeder, maç bitince sonucu işler.
+// Not: Render ücretsiz diskinde dosya yeniden başlatmada silinir -> DATA_DIR (kalıcı disk) veya /api/bot/export ile yedek alın.
+const BOT_FILE = path.join(process.env.DATA_DIR || __dirname, 'bot-tahminler.json');
+const BOT_KEY = process.env.BOT_KEY || '';
+const BOT_KEEP_DAYS = parseInt(process.env.BOT_KEEP_DAYS) || 180;
+const BOT_FREEZE_MS = 15 * 60e3, BOT_AHEAD_MS = 7 * DAY;
+const BOT = new Map(), BSTATE = { running: false, lastSnap: 0, lastSettle: 0, lastErr: '', added: 0, updated: 0, settled: 0 };
+try { const d = JSON.parse(fs.readFileSync(BOT_FILE, 'utf8')); (d.records || []).forEach(r => r && r.k && BOT.set(r.k, r)); } catch (e) {}
+let botSaveT = null;
+function botSave() {
+    if (botSaveT) return;
+    botSaveT = setTimeout(() => { botSaveT = null; try { const tmp = BOT_FILE + '.tmp'; fs.writeFileSync(tmp, JSON.stringify({ v: 1, savedAt: Date.now(), records: [...BOT.values()] })); fs.renameSync(tmp, BOT_FILE); } catch (e) { BSTATE.lastErr = 'kayıt: ' + e.message; } }, 500);
+}
+const BOT_TYPES = { ms1: ['MS 1', 'r'], msX: ['MS X', 'r'], ms2: ['MS 2', 'r'], dc1X: ['Çifte Şans 1X', 'r'], dc12: ['Çifte Şans 12', 'r'], dcX2: ['Çifte Şans X2', 'r'],
+    o15: ['1.5 Üst', 'g'], u15: ['1.5 Alt', 'g'], o25: ['2.5 Üst', 'g'], u25: ['2.5 Alt', 'g'], o35: ['3.5 Üst', 'g'], u35: ['3.5 Alt', 'g'], kg: ['KG Var', 'k'], kgy: ['KG Yok', 'k'] };
+function betHit(type, h, a) {
+    switch (type) {
+        case 'ms1': return h > a; case 'msX': return h === a; case 'ms2': return a > h;
+        case 'dc1X': return h >= a; case 'dc12': return h !== a; case 'dcX2': return a >= h;
+        case 'o15': return h + a >= 2; case 'u15': return h + a < 2; case 'o25': return h + a >= 3; case 'u25': return h + a < 3;
+        case 'o35': return h + a >= 4; case 'u35': return h + a < 4; case 'kg': return h > 0 && a > 0; case 'kgy': return !(h > 0 && a > 0);
+    }
+    return null;
+}
+function botPicks(p) {
+    const best = {};
+    Object.keys(BOT_TYPES).forEach(k => { const v = p[k]; if (typeof v !== 'number' || v <= 0) return; const g = BOT_TYPES[k][1]; if (!best[g] || v > best[g][1]) best[g] = [k, Math.round(v)]; });
+    return Object.values(best).sort((x, y) => y[1] - x[1]);
+}
+function botProbsFromPrediction(p) {
+    return { ms1: p.ms1, msX: p.msX, ms2: p.ms2, dc1X: p.doubleChance1X, dc12: p.doubleChance12, dcX2: p.doubleChanceX2, o15: p.over15, u15: p.under15, o25: p.over25, u25: p.under25, o35: p.over35, u35: p.under35, kg: p.kgVar, kgy: p.kgYok };
+}
+function botUpsert(lg, ln, id, h, a, t, probs) {
+    const kick = new Date(t).getTime(), now = Date.now();
+    if (!kick || kick - now < BOT_FREEZE_MS || kick - now > BOT_AHEAD_MS) return;
+    Object.keys(probs).forEach(k => { if (typeof probs[k] !== 'number' || isNaN(probs[k])) delete probs[k]; else probs[k] = Math.round(probs[k]); });
+    const pk = botPicks(probs); if (!pk.length) return;
+    const k = lg + ':' + id, old = BOT.get(k);
+    if (old && old.st !== 'open') return;
+    if (old) { old.p = probs; old.pk = pk; old.t = new Date(t).toISOString(); old.upd = now; old.h = h; old.a = a; BSTATE.updated++; }
+    else { BOT.set(k, { k, lg, ln, id: String(id), h, a, t: new Date(t).toISOString(), p: probs, pk, at: now, upd: now, st: 'open' }); BSTATE.added++; }
+}
+async function botSnapshot() {
+    // dünya ligleri: tarama eskiyse yenile (arka planda; bu turda eldeki veriyle devam)
+    try { if (!WORLD.updatedAt || Date.now() - WORLD.updatedAt > 3 * 3600e3) worldScan(false); } catch (e) {}
+    for (const code of LEAGUE_CODES) {
+        try {
+            const an = await analyzedLeague(code);
+            const ln = (an.competition && an.competition.name) || (IDEAL_LEAGUES[code] && IDEAL_LEAGUES[code][0]) || code;
+            (an.matches || []).forEach(m => { if (m.prediction && (m.status === 'TIMED' || m.status === 'SCHEDULED')) botUpsert(code, ln, m.id, m.homeTeam.shortName, m.awayTeam.shortName, m.utcDate, botProbsFromPrediction(m.prediction)); });
+        } catch (e) { BSTATE.lastErr = code + ': ' + e.message; }
+    }
+    Object.keys(WORLD.leagues || {}).forEach(slug => {
+        const L = WORLD.leagues[slug];
+        (L.up || []).forEach(u => botUpsert(slug, L.name || slug, u.id, u.h, u.a, u.t, { ms1: u.ms1, msX: u.msX, ms2: u.ms2, dc1X: u.dc1X, dc12: u.dc12 != null ? u.dc12 : (u.ms1 != null ? u.ms1 + u.ms2 : undefined), dcX2: u.dcX2, o15: u.o15, u15: u.o15 != null ? 100 - u.o15 : undefined, o25: u.o25, u25: u.o25 != null ? 100 - u.o25 : undefined, o35: u.o35, u35: u.o35 != null ? 100 - u.o35 : undefined, kg: u.kg, kgy: u.kg != null ? 100 - u.kg : undefined }));
+    });
+    BSTATE.lastSnap = Date.now();
+}
+async function botSettle() {
+    const now = Date.now(), due = [...BOT.values()].filter(r => r.st === 'open' && new Date(r.t).getTime() < now - 2 * 3600e3);
+    const byLg = new Map(); due.forEach(r => { if (!byLg.has(r.lg)) byLg.set(r.lg, []); byLg.get(r.lg).push(r); });
+    for (const [lg, rs] of byLg) {
+        let ms = null;
+        try { const d = LEAGUE_CODES.includes(lg) ? await leagueMatches(lg) : (isEspn(lg) || lg.includes('.') ? await espnMatches(lg) : null); ms = d && d.matches; } catch (e) { BSTATE.lastErr = lg + ': ' + e.message; }
+        for (const r of rs) {
+            const m = ms && ms.find(x => String(x.id) === r.id), ageD = (now - new Date(r.t).getTime()) / DAY;
+            const ft = m && m.score && m.score.fullTime;
+            if (m && m.status === 'FINISHED' && ft && ft.home != null && ft.away != null) {
+                r.res = { h: ft.home, a: ft.away }; r.hit = {};
+                Object.keys(r.p).forEach(k => { r.hit[k] = betHit(k, ft.home, ft.away); }); r.st = 'done'; r.done = now; BSTATE.settled++;
+            } else if (m && ['POSTPONED', 'CANCELLED', 'SUSPENDED'].includes(m.status) && ageD > 1) { r.st = 'void'; r.done = now; }
+            else if (ageD > 5) { r.st = 'void'; r.done = now; }
+        }
+    }
+    const cut = now - BOT_KEEP_DAYS * DAY; for (const [k, r] of BOT) if (new Date(r.t).getTime() < cut) BOT.delete(k);
+    BSTATE.lastSettle = Date.now();
+}
+async function botRun(force) {
+    if (BSTATE.running) return false;
+    if (!force && BSTATE.lastSnap && Date.now() - BSTATE.lastSnap < 30 * 60e3) return false;
+    BSTATE.running = true; BSTATE.added = 0; BSTATE.updated = 0; BSTATE.settled = 0;
+    try { await botSnapshot(); await botSettle(); } catch (e) { BSTATE.lastErr = e.message; }
+    BSTATE.running = false; botSave(); return true;
+}
+// Haftalar: Pazartesi 00:00 (İstanbul, UTC+3) – Pazar
+const botWeekStart = ms => { const t = ms + 3 * 3600e3, d = new Date(t); const dow = (d.getUTCDay() + 6) % 7; return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - dow) - 3 * 3600e3; };
+function botAgg(rs) {
+    const n = rs.length; if (!n) return { n: 0 };
+    let hit = 0, pr = 0, all = 0, allHit = 0; const bands = {}, types = {}, lgs = {};
+    const band = p => p >= 90 ? '90+' : p >= 80 ? '80-89' : p >= 70 ? '70-79' : p >= 60 ? '60-69' : '50-59';
+    rs.forEach(r => {
+        const [pt, pp] = r.pk[0], ok = !!(r.hit && r.hit[pt]);
+        hit += ok; pr += pp;
+        const b = bands[band(pp)] = bands[band(pp)] || { n: 0, hit: 0, pr: 0 }; b.n++; b.hit += ok; b.pr += pp;
+        const l = lgs[r.ln] = lgs[r.ln] || { n: 0, hit: 0 }; l.n++; l.hit += ok;
+        r.pk.forEach(([t, p]) => { const o = !!(r.hit && r.hit[t]); all++; allHit += o; const y = types[t] = types[t] || { n: 0, hit: 0, pr: 0 }; y.n++; y.hit += o; y.pr += p; });
+    });
+    return { n, hit, rate: +(hit / n * 100).toFixed(1), avgPred: +(pr / n).toFixed(1), allN: all, allRate: all ? +(allHit / all * 100).toFixed(1) : 0, bands, types, lgs };
+}
+function botReport() {
+    const done = [...BOT.values()].filter(r => r.st === 'done' && r.hit && r.pk && r.pk.length);
+    const wk = new Map(); done.forEach(r => { const s = botWeekStart(new Date(r.t).getTime()); if (!wk.has(s)) wk.set(s, []); wk.get(s).push(r); });
+    const weeks = [...wk.entries()].sort((a, b) => b[0] - a[0]).slice(0, 12).map(([s, rs]) => ({ start: new Date(s).toISOString(), end: new Date(s + 7 * DAY - 1).toISOString(), ...botAgg(rs) }));
+    return { total: botAgg(done), weeks, open: [...BOT.values()].filter(r => r.st === 'open').length };
+}
+const botPub = r => ({ k: r.k, lg: r.lg, ln: r.ln, id: r.id, h: r.h, a: r.a, t: r.t, p: r.p, pk: r.pk, st: r.st, res: r.res, hit: r.hit, at: r.at, upd: r.upd });
+app.get('/api/bot/predictions', (req, res) => {
+    botRun(false).catch(() => {});
+    const now = Date.now(), list = [...BOT.values()].filter(r => r.st === 'open' && new Date(r.t).getTime() > now - 3 * 3600e3).sort((a, b) => new Date(a.t) - new Date(b.t)).map(botPub);
+    res.json({ updatedAt: BSTATE.lastSnap, running: BSTATE.running, count: list.length, predictions: list });
+});
+app.get('/api/bot/history', (req, res) => {
+    const days = Math.min(+req.query.days || 14, BOT_KEEP_DAYS), cut = Date.now() - days * DAY;
+    const list = [...BOT.values()].filter(r => r.st !== 'open' && new Date(r.t).getTime() > cut).sort((a, b) => new Date(b.t) - new Date(a.t)).map(botPub);
+    res.json({ count: list.length, predictions: list });
+});
+app.get('/api/bot/report', (req, res) => res.json(botReport()));
+app.get('/api/bot/status', (req, res) => res.json({ ...BSTATE, total: BOT.size, persistent: !!process.env.DATA_DIR, file: path.basename(BOT_FILE) }));
+app.post('/api/bot/run', (req, res) => { botRun(true).catch(() => {}); res.json({ started: !BSTATE.running }); });
+app.get('/api/bot/export', (req, res) => { res.setHeader('Content-Disposition', 'attachment; filename="bot-tahminler.json"'); res.json({ v: 1, savedAt: Date.now(), records: [...BOT.values()] }); });
+app.post('/api/bot/import', express.json({ limit: '20mb' }), (req, res) => {
+    if (!BOT_KEY || req.get('x-bot-key') !== BOT_KEY) return res.status(403).json({ error: 'BOT_KEY gerekli' });
+    const rs = (req.body && req.body.records) || []; let n = 0;
+    rs.forEach(r => { if (r && typeof r.k === 'string' && r.k.length < 100 && r.t && Array.isArray(r.pk) && !BOT.has(r.k)) { BOT.set(r.k, r); n++; } });
+    botSave(); res.json({ imported: n });
+});
+setInterval(() => botRun(true).catch(() => {}), 60 * 60e3).unref();
+setTimeout(() => botRun(false).catch(() => {}), 20e3).unref();
+
 app.get('/api/altleagues', async (req, res) => {
     try {
         if (!ALT.leagues.length || Date.now() - ALT.updatedAt > 12 * 3600e3) {
