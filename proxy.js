@@ -1439,6 +1439,50 @@ app.post('/api/bot/import', express.json({ limit: '20mb' }), (req, res) => {
 setInterval(() => botRun(true).catch(() => {}), 60 * 60e3).unref();
 setTimeout(() => botRun(false).catch(() => {}), 20e3).unref();
 
+// ===================== GOL TESTİ: sezon içi walk-forward, "iki golcü takım karşılaşınca" modeli nasıl şaşıyor =====================
+// Sadece bu sezonun maçları. Her gün, o günden ÖNCE bitmiş maçlarla tahmin edilir; sonra gerçek skorla karşılaştırılır.
+// Kullanım: /api/gol-testi            -> ana ligler toplamı (HTML tablo)
+//           /api/gol-testi?lig=tur.1  -> tek lig (kod veya dünya slug'ı)   &json=1 -> ham JSON
+async function golTest(codes) {
+    const seg = {}, add = (k, o) => { const s = seg[k] || (seg[k] = { n: 0, g: 0, o15p: 0, o15: 0, o25p: 0, o25: 0, kgp: 0, kg: 0, u2: 0 }); s.n++; s.g += o.tot; s.o15p += o.p.over15; s.o15 += o.tot >= 2; s.o25p += o.p.over25; s.o25 += o.tot >= 3; s.kgp += o.p.kgVar; s.kg += o.h > 0 && o.a > 0; s.u2 += o.tot <= 1; };
+    for (const code of codes) {
+        let ms; try { const d = LEAGUE_CODES.includes(code) ? await leagueMatches(code) : await espnMatches(code); ms = (d.matches || []).filter(seasonDone).sort((a, b) => new Date(a.utcDate) - new Date(b.utcDate)); } catch (e) { continue; }
+        if (ms.length < 40) continue;
+        const days = new Map(); ms.forEach(m => { const k = m.utcDate.slice(0, 10); if (!days.has(k)) days.set(k, []); days.get(k).push(m); });
+        let before = [];
+        for (const [day, todays] of days) {
+            if (before.length >= 40) {
+                const league = buildTeamStats(before, day + 'T00:00:00Z', null), ts = league.teams, atts = Object.values(ts).filter(x => (x.hN + x.aN) >= 5).map(x => x.att || 1).sort((a, b) => a - b);
+                if (atts.length >= 8) {
+                    const lo = atts[Math.floor(atts.length / 3)], hi = atts[Math.floor(atts.length * 2 / 3)], defs = Object.values(ts).filter(x => (x.hN + x.aN) >= 5).map(x => x.def || 1).sort((a, b) => a - b), dhi = defs[Math.floor(defs.length * 2 / 3)], dlo = defs[Math.floor(defs.length / 3)];
+                    const cls = x => (x.att || 1) >= hi ? 'Y' : (x.att || 1) <= lo ? 'D' : 'O';       // hücum: Yüksek / Orta / Düşük
+                    for (const m of todays) {
+                        const H = ts[m.homeTeam.shortName], A = ts[m.awayTeam.shortName]; if (!H || !A || (H.hN + H.aN) < 5 || (A.hN + A.aN) < 5) continue;
+                        let p; try { p = predictMatch(m.homeTeam.shortName, m.awayTeam.shortName, league, H, A, {}, []); } catch (e) { continue; }
+                        const h = m.score.fullTime.home, a = m.score.fullTime.away, o = { p, h, a, tot: h + a };
+                        const ch = cls(H), ca = cls(A), key = [ch, ca].sort().join('');
+                        add('Tümü', o);
+                        add('Hücum: ' + ({ YY: 'iki golcü takım', OY: 'golcü + orta', DY: 'golcü + zayıf hücum', OO: 'iki orta', DO: 'orta + zayıf', DD: 'iki zayıf hücum' }[key] || key), o);
+                        const sav = x => (x.def || 1) >= dhi ? 'K' : (x.def || 1) <= dlo ? 'S' : 'O';     // savunma: Kötü(çok yiyor) / Sağlam
+                        if (key === 'YY') add(sav(H) === 'K' && sav(A) === 'K' ? 'İki golcü + ikisi de kötü savunma' : 'İki golcü ama en az biri sağlam savunmalı', o);
+                    }
+                }
+            }
+            before = before.concat(todays);
+        }
+    }
+    return Object.entries(seg).map(([k, s]) => ({ seg: k, n: s.n, ortGol: +(s.g / s.n).toFixed(2), o15: [+(s.o15p / s.n).toFixed(1), +(s.o15 / s.n * 100).toFixed(1)], o25: [+(s.o25p / s.n).toFixed(1), +(s.o25 / s.n * 100).toFixed(1)], kg: [+(s.kgp / s.n).toFixed(1), +(s.kg / s.n * 100).toFixed(1)], az: +(s.u2 / s.n * 100).toFixed(1) }));
+}
+app.get('/api/gol-testi', async (req, res) => {
+    try {
+        const codes = req.query.lig ? [String(req.query.lig).replace(/[^\w.\-]/g, '')] : LEAGUE_CODES.filter(c => !c.startsWith('uefa'));
+        const rows = await golTest(codes);
+        if (req.query.json) return res.json({ ligler: codes, rows });
+        const f = x => `${x[0]}% → <b>${x[1]}%</b>`;
+        res.send(`<meta charset="utf-8"><body style="font-family:sans-serif;background:#111;color:#eee;padding:16px"><h3>Gol testi (sezon içi walk-forward) · ${codes.join(', ')}</h3><p>Her hücre: <i>modelin tahmini → gerçekleşen</i>. Gerçekleşen tahminin çok altındaysa model o grupta fazla iddialı.</p><table border=1 cellpadding=6 style="border-collapse:collapse"><tr><th>Grup</th><th>Maç</th><th>Ort. gol</th><th>1.5 Üst</th><th>2.5 Üst</th><th>KG Var</th><th>≤1 gol</th></tr>${rows.map(r => `<tr><td>${r.seg}</td><td>${r.n}</td><td>${r.ortGol}</td><td>${f(r.o15)}</td><td>${f(r.o25)}</td><td>${f(r.kg)}</td><td>${r.az}%</td></tr>`).join('')}</table>`);
+    } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
 app.get('/api/altleagues', async (req, res) => {
     try {
         if (!ALT.leagues.length || Date.now() - ALT.updatedAt > 12 * 3600e3) {
