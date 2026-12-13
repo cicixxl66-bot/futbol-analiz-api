@@ -89,6 +89,13 @@ function espnStatus(t) {
     return 'TIMED';
 }
 const espnTeam = c => ({ id: +c.team.id, name: c.team.displayName, shortName: c.team.shortDisplayName || c.team.displayName, tla: c.team.abbreviation, crest: c.team.logo || '' });
+// ESPN maç listesinde competitor.linescores varsa ilk yarı golü oradan alınır (yoksa null: İY/2Y kalıpları o maç için hesaplanmaz)
+function espnHT(H, A, hs, as) {
+    const v = x => x && Array.isArray(x.linescores) && x.linescores.length >= 2 && x.linescores[0] && x.linescores[0].value != null ? +x.linescores[0].value : null;
+    const h = v(H), a = v(A);
+    if (hs == null || as == null || h == null || a == null || h > hs || a > as || isNaN(h) || isNaN(a)) return { home: null, away: null };
+    return { home: h, away: a };
+}
 function espnEvent(e) {
     const c = e.competitions && e.competitions[0];
     const H = c && c.competitors.find(x => x.homeAway === 'home'), A = c && c.competitors.find(x => x.homeAway === 'away');
@@ -97,7 +104,7 @@ function espnEvent(e) {
     const has = status === 'FINISHED' || isLiveStatus(status);
     const hs = has && H.score != null && H.score !== '' ? +H.score : null, as = has && A.score != null && A.score !== '' ? +A.score : null;
     return { id: +e.id, utcDate: new Date(e.date).toISOString(), status, matchday: 0, homeTeam: espnTeam(H), awayTeam: espnTeam(A),
-        score: { winner: hs == null ? null : hs > as ? 'HOME_TEAM' : hs < as ? 'AWAY_TEAM' : 'DRAW', fullTime: { home: hs, away: as }, halfTime: { home: null, away: null } } };
+        score: { winner: hs == null ? null : hs > as ? 'HOME_TEAM' : hs < as ? 'AWAY_TEAM' : 'DRAW', fullTime: { home: hs, away: as }, halfTime: espnHT(H, A, hs, as) } };
 }
 async function espnMatches(code) {
     const head = await espnGet(`/site/v2/sports/soccer/${code}/scoreboard`);
@@ -1480,6 +1487,35 @@ app.get('/api/gol-testi', async (req, res) => {
         if (req.query.json) return res.json({ ligler: codes, rows });
         const f = x => `${x[0]}% → <b>${x[1]}%</b>`;
         res.send(`<meta charset="utf-8"><body style="font-family:sans-serif;background:#111;color:#eee;padding:16px"><h3>Gol testi (sezon içi walk-forward) · ${codes.join(', ')}</h3><p>Her hücre: <i>modelin tahmini → gerçekleşen</i>. Gerçekleşen tahminin çok altındaysa model o grupta fazla iddialı.</p><table border=1 cellpadding=6 style="border-collapse:collapse"><tr><th>Grup</th><th>Maç</th><th>Ort. gol</th><th>1.5 Üst</th><th>2.5 Üst</th><th>KG Var</th><th>≤1 gol</th></tr>${rows.map(r => `<tr><td>${r.seg}</td><td>${r.n}</td><td>${r.ortGol}</td><td>${f(r.o15)}</td><td>${f(r.o25)}</td><td>${f(r.kg)}</td><td>${r.az}%</td></tr>`).join('')}</table>`);
+    } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+// ===================== TAKIM KALIPLARI: "her maç 2 gol attı", "İY'de hep gol attı", "2Y'de hep gol attı" =====================
+// Bir takımın son N bitmiş maçında (iç saha/deplasman fark etmeksizin) gol kalıpları. İY verisi yoksa o alanlar null döner.
+function teamPatterns(finished, team, n) {
+    const mine = finished.filter(m => m.homeTeam.shortName === team || m.awayTeam.shortName === team).slice(-n);
+    const rows = mine.map(m => {
+        const home = m.homeTeam.shortName === team, ft = m.score.fullTime, ht = m.score.halfTime || {};
+        const gf = home ? ft.home : ft.away, ga = home ? ft.away : ft.home, hf = home ? ht.home : ht.away, hg = home ? ht.away : ht.home;
+        const has = hf != null && hg != null;
+        return { gf, ga, h1: has ? hf : null, h2: has ? gf - hf : null, c1: has ? hg : null, c2: has ? ga - hg : null };
+    });
+    const cnt = (f, set) => { const r = rows.filter(set || (() => true)); return r.length ? { k: r.filter(f).length, n: r.length } : null; };
+    const hasHT = x => x.h1 != null;
+    return { team, n: rows.length,
+        attiGol: cnt(x => x.gf >= 1), atti2: cnt(x => x.gf >= 2), atti3: cnt(x => x.gf >= 3), yemedi: cnt(x => x.ga === 0), golYedi: cnt(x => x.ga >= 1),
+        iyGol: cnt(x => x.h1 >= 1, hasHT), ikinciYariGol: cnt(x => x.h2 >= 1, hasHT), ikiYariDaGol: cnt(x => x.h1 >= 1 && x.h2 >= 1, hasHT), iyYedi: cnt(x => x.c1 >= 1, hasHT), ikinciYariYedi: cnt(x => x.c2 >= 1, hasHT),
+        son: rows.map(x => x.gf + '-' + x.ga + (x.h1 != null ? ' (İY ' + x.h1 + ')' : '')) };
+}
+app.get('/api/takim-kalip', async (req, res) => {
+    try {
+        const code = String(req.query.lig || 'tur.1').replace(/[^\w.\-]/g, ''), n = Math.min(Math.max(+req.query.n || 6, 3), 15);
+        const d = LEAGUE_CODES.includes(code) ? await leagueMatches(code) : await espnMatches(code);
+        const fin = (d.matches || []).filter(seasonDone).sort((a, b) => new Date(a.utcDate) - new Date(b.utcDate));
+        const names = [...new Set(fin.flatMap(m => [m.homeTeam.shortName, m.awayTeam.shortName]))];
+        const want = req.query.takim ? names.filter(t => t.toLowerCase().includes(String(req.query.takim).toLowerCase())) : names;
+        const out = want.map(t => teamPatterns(fin, t, n)).filter(x => x.n >= Math.min(n, 3));
+        res.json({ lig: code, n, takimlar: out.length, iyVerisiVar: fin.some(m => m.score.halfTime && m.score.halfTime.home != null), kalip: out });
     } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
