@@ -47,10 +47,16 @@ altUst('Üçlük', 'uc', 'top', 'Toplam üçlük', [-6, -4, -2, 0, 2, 4, 6]);
 // ---------- Veri ----------
 // Maç: {id, lig, t, ev, dep, bitti, v: {s:[ev,dep], iy, c1, reb, ast, uc}}
 const sezonYili = () => { const d = new Date(); return d.getUTCMonth() >= 6 ? d.getUTCFullYear() : d.getUTCFullYear() - 1; };
-async function al(url, json = true) {
+async function al(url, json = true, deneme = 3) {
+    try {
     const r = await fetch(url, { signal: AbortSignal.timeout(30000), headers: { 'User-Agent': 'Mozilla/5.0' } });
     if (!r.ok) throw new Error('HTTP ' + r.status);
-    return json ? r.json() : r.text();
+    return await (json ? r.json() : r.text());
+    } catch (e) {
+        if (deneme <= 1) throw e;
+        await new Promise(o => setTimeout(o, 1500));
+        return al(url, json, deneme - 1);
+    }
 }
 async function espnCek(kod, L) {
     const y = sezonYili(), aylar = [], son = new Date(Date.now() + 8 * 864e5);
@@ -187,7 +193,7 @@ async function yukle() {
     r.forEach((x, i) => { if (x.status === 'fulfilled') D.ham[giris[i][0]] = x.value; else hatalar.push(`${giris[i][1].ad}: ${x.reason?.message || x.reason}`); });
     D.hata = hatalar.join('; ');
     const tum = Object.values(D.ham).flat();
-    if (tum.length) { testEt(tum); D.son = Date.now(); console.log(`🏀 Basketbol testi: ${D.bitmis.length} maç, ${D.gelecek.length} gelecek maç${D.hata ? ' · ' + D.hata : ''}`); }
+    if (tum.length) { testEt(tum); D.son = Date.now() - (hatalar.length ? 105 * 60e3 : 0); console.log(`🏀 Basketbol testi: ${D.bitmis.length} maç, ${D.gelecek.length} gelecek maç${D.hata ? ' · ' + D.hata : ''}`); }
 }
 function tazele() {
     if (!D.yukleniyor && Date.now() - D.son > 2 * 3600e3) D.yukleniyor = yukle().catch(e => { D.hata = e.message; console.log('Basketbol verisi alınamadı:', e.message); }).finally(() => { D.yukleniyor = null; });
