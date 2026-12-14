@@ -6,6 +6,8 @@
 //  olasılıklar o bahis türünün geçmiş isabetine göre düzeltilir.
 // =====================================================================
 const path = require('path');
+const fs = require('fs');
+const zlib = require('zlib');
 
 const LIGLER = {
     nba: { ad: 'NBA', espn: 'nba', basAy: 10 },
@@ -50,11 +52,11 @@ const sezonYili = () => { const d = new Date(); return d.getUTCMonth() >= 6 ? d.
 async function al(url, json = true, deneme = 3) {
     try {
     const r = await fetch(url, { signal: AbortSignal.timeout(30000), headers: { 'User-Agent': 'Mozilla/5.0' } });
-    if (!r.ok) throw new Error('HTTP ' + r.status);
+    if (!r.ok) throw Object.assign(new Error('HTTP ' + r.status), { status: r.status });
     return await (json ? r.json() : r.text());
     } catch (e) {
         if (deneme <= 1) throw e;
-        await new Promise(o => setTimeout(o, 1500));
+        await new Promise(o => setTimeout(o, e.status === 429 ? 8000 * (4 - deneme) : 1500));
         return al(url, json, deneme - 1);
     }
 }
@@ -100,8 +102,13 @@ async function euroCek(kod, L) {
         const m = { id: `${kod}-${alan(p, 'gamecode')}`, lig: kod, t: avrupaUtc(alan(p, 'date'), alan(p, 'startime')), ev: alan(p, 'hometeam'), dep: alan(p, 'awayteam'), bitti: false, v: {} };
         if (m.t && m.ev && m.dep) out.set(m.id, m);
     }
-    const turlar = [...new Set(prog.filter(p => alan(p, 'played') === 'true').map(p => +alan(p, 'gameday')))];
+    for (const eski of D.ham[kod] || []) {                 // bilinen sonuçlar tekrar istenmez (servis sık isteği 429 ile reddediyor)
+        const m = out.get(eski.id);
+        if (m && eski.bitti) { m.bitti = true; m.v = eski.v; }
+    }
+    const turlar = [...new Set(prog.filter(p => alan(p, 'played') === 'true' && !out.get(`${kod}-${alan(p, 'gamecode')}`)?.bitti).map(p => +alan(p, 'gameday')))];
     for (const tur of turlar) {
+        await new Promise(o => setTimeout(o, 700));
         for (const g of xml(await al(`${api}/results?seasonCode=${sezon}&gameNumber=${tur}`, false), 'game')) {
             const m = out.get(`${kod}-${alan(g, 'gamecode')}`), h = +alan(g, 'homescore'), a = +alan(g, 'awayscore');
             if (m && alan(g, 'played') === 'true' && h + a > 0) { m.bitti = true; m.v = { s: [h, a] }; }
@@ -187,8 +194,16 @@ function testEt(maclar) {
     bitmis.forEach(x => delete x.ham); bitmis.reverse();
     Object.assign(D, { bitmis, kal, lig, gelecek: maclar.filter(m => !m.bitti).sort((a, b) => a.t - b.t) });
 }
+const TOHUM = path.join(__dirname, 'basketbol-tohum.json.gz');     // Avrupa maçlarının yedeği
+function tohumOku() { try { for (const [k, v] of Object.entries(JSON.parse(zlib.gunzipSync(fs.readFileSync(TOHUM))))) if (!D.ham[k]) D.ham[k] = v; } catch (e) {} }
 async function yukle() {
-    const giris = Object.entries(LIGLER), r = await Promise.allSettled(giris.map(([k, L]) => L.euro ? euroCek(k, L) : espnCek(k, L)));
+    tohumOku();
+    const giris = Object.entries(LIGLER);
+    let sira = Promise.resolve();                          // Avrupa ligleri aynı sunucudan: sırayla iste
+    const r = await Promise.allSettled(giris.map(([k, L]) => {
+        if (!L.euro) return espnCek(k, L);
+        const is = sira.then(() => euroCek(k, L)); sira = is.catch(() => {}); return is;
+    }));
     const hatalar = [];
     r.forEach((x, i) => { if (x.status === 'fulfilled') D.ham[giris[i][0]] = x.value; else hatalar.push(`${giris[i][1].ad}: ${x.reason?.message || x.reason}`); });
     D.hata = hatalar.join('; ');
