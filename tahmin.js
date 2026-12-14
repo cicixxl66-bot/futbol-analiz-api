@@ -50,7 +50,7 @@ function csvOku(metin, kod) {
     const satir = metin.replace(/^﻿/, '').split(/\r?\n/).filter(Boolean);
     if (satir.length < 2) return [];
     const b = satir[0].split(','), ix = k => b.indexOf(k);
-    const I = { d: ix('Date'), h: ix('HomeTeam'), a: ix('AwayTeam'), fh: ix('FTHG'), fa: ix('FTAG'), hh: ix('HTHG'), ha: ix('HTAG'), yh: ix('HY'), ya: ix('AY'), ch: ix('HC'), ca: ix('AC'), rh: ix('HR'), ra: ix('AR'), sh: ix('HST'), sa: ix('AST') };
+    const I = { d: ix('Date'), h: ix('HomeTeam'), a: ix('AwayTeam'), fh: ix('FTHG'), fa: ix('FTAG'), hh: ix('HTHG'), ha: ix('HTAG'), yh: ix('HY'), ya: ix('AY'), ch: ix('HC'), ca: ix('AC'), rh: ix('HR'), ra: ix('AR'), sh: ix('HST'), sa: ix('AST'), th: ix('HS'), ta: ix('AS'), kh: ix('HF'), ka: ix('AF') };
     if (I.d < 0 || I.h < 0 || I.fh < 0) return [];
     const out = [];
     for (let i = 1; i < satir.length; i++) {
@@ -58,7 +58,7 @@ function csvOku(metin, kod) {
         const [g, a, y] = (c[I.d] || '').split('/'); if (!y) continue;
         const yil = y.length === 2 ? 2000 + +y : +y;
         const fh = n('fh'), fa = n('fa'); if (fh == null || fa == null || isNaN(fh)) continue;
-        out.push({ kod, t: Date.UTC(yil, +a - 1, +g, 12), h: c[I.h].trim(), a: c[I.a].trim(), fh, fa, hh: n('hh'), ha: n('ha'), yh: n('yh'), ya: n('ya'), ch: n('ch'), ca: n('ca'), sh: n('sh'), sa: n('sa') });
+        out.push({ kod, t: Date.UTC(yil, +a - 1, +g, 12), h: c[I.h].trim(), a: c[I.a].trim(), fh, fa, hh: n('hh'), ha: n('ha'), yh: n('yh'), ya: n('ya'), ch: n('ch'), ca: n('ca'), sh: n('sh'), sa: n('sa'), th: n('th'), ta: n('ta'), kh: n('kh'), ka: n('ka') });
     }
     return out;
 }
