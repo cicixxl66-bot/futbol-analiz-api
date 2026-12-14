@@ -1732,6 +1732,7 @@ try { require('./garanti')(app); } catch (e) { console.log('❌ En garanti modü
 try { require('./kuponanaliz')(app); } catch (e) { console.log('❌ Kupon analizi modülü yüklenemedi:', e.message); }
 try { require('./takip')(app); } catch (e) { console.log('❌ Takip modülü yüklenemedi:', e.message); }
 try { require('./basketbol')(app); } catch (e) { console.log('❌ Basketbol modülü yüklenemedi:', e.message); }
+try { require('./voleybol')(app); } catch (e) { console.log('❌ Voleybol modülü yüklenemedi:', e.message); }
 try { require('./pazar')(app); } catch (e) { console.log('❌ Pazar modülü yüklenemedi:', e.message); }
 
 app.listen(PORT, () => {
