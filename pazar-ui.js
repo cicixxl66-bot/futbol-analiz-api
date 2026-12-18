@@ -44,7 +44,7 @@
     };
 
     // Betnano kuponu: her maçta 4 bahisten (ev gol atar, deplasman gol atar, MS 1/2 ve 1,5 Üst) en garantisi, Betnano oranıyla
-    const B4 = { cikar: new Set(), v: null };
+    const B4 = { cikar: new Set(), v: null, hedef: null, gun: '' };
     const b4Hesap = () => {
         const v = B4.v; if (!v) return;
         const l = v.maclar.filter(m => m.secim && m.secim.oran && !B4.cikar.has(m.id));
@@ -54,21 +54,46 @@
     };
     window.b4Sec = (id, acik) => { acik ? B4.cikar.delete(id) : B4.cikar.add(id); b4Hesap(); };
     window.b4Hepsi = acik => { B4.cikar.clear(); if (!acik) B4.v.maclar.forEach(m => B4.cikar.add(m.id)); btLoad(); };
+    const gunAd = t => new Date(t).toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long' });
+    const gunKey = t => new Date(t).toLocaleDateString('tr-TR');
+    const oranYaz = o => o.toLocaleString('tr-TR', { maximumFractionDigits: 2 });
+    // Hedef orana göre kupon: en garanti maçtan başlayıp toplam oran hedefe ulaşınca durur
+    function b4Kupon() {
+        const el = document.getElementById('b4Kupon'); if (!el || !B4.v) return;
+        if (!B4.hedef) { el.innerHTML = ''; return; }
+        const havuz = B4.v.maclar.filter(m => m.secim && m.secim.oran && (!B4.gun || gunKey(m.t) === B4.gun)).sort((a, b) => b.secim.p - a.secim.p);
+        const k = []; let o = 1, p = 1;
+        for (const m of havuz) { if (o >= B4.hedef) break; k.push(m); o *= m.secim.oran; p *= m.secim.p / 100; }
+        el.innerHTML = `<div class="hd-panel" style="border:2px solid #4ade80"><div class="hd-ptitle">🎯 ${oranYaz(B4.hedef)} oranlık kupon${B4.gun ? ' · ' + escH(B4.gun) : ''}</div>
+${o < B4.hedef ? `<div class="hd-note">⚠️ Seçilen günde yeterli maç yok, en fazla ${oranYaz(o)} oran çıkıyor.</div>` : ''}
+<table class="fm-tbl"><tr><th>#</th><th>Maç</th><th>Bahis</th><th>Bot %</th><th>Oran</th></tr>${k.map((m, i) => `<tr><td>${i + 1}</td><td>${escH(m.ev)} - ${escH(m.dep)}<br><small style="opacity:.6">${tarih(m.t)} · ${escH(m.lig)}</small></td><td>${escH(m.secim.ad)}</td><td>%${m.secim.p}</td><td><b>${m.secim.oran.toFixed(2)}</b></td></tr>`).join('')}</table>
+<div style="margin-top:6px"><b>${k.length} maç · toplam oran ${oranYaz(o)}</b> <span class="hd-note">(bot: hepsinin tutma ihtimali %${(p * 100).toLocaleString('tr-TR', { maximumSignificantDigits: 3 })})</span></div></div>`;
+    }
+    window.b4Hedef = v => { const n = parseFloat(String(v).replace(',', '.')); B4.hedef = n > 1 ? n : null; b4Kupon(); };
+    window.b4Gun = v => { B4.gun = v; b4Kupon(); };
     async function b4Yukle(body) {
         const v = await (await apiFetch(`${API_URL}/betnano-kupon`)).json();
         if (v.hata) throw new Error(v.hata);
         B4.v = v;
+        const sirali = [...v.maclar].sort((a, b) => ((b.secim && b.secim.oran ? 1 : 0) - (a.secim && a.secim.oran ? 1 : 0)) || ((b.secim ? b.secim.p : 0) - (a.secim ? a.secim.p : 0)));
+        const gunler = [...new Map(v.maclar.map(m => [gunKey(m.t), gunAd(m.t)])).entries()];
         const satir = m => {
             const s = m.secim, ok = s && s.oran;
             return `<tr style="${ok ? '' : 'opacity:.45'}"><td>${ok ? `<input type="checkbox" ${B4.cikar.has(m.id) ? '' : 'checked'} onchange="b4Sec('${escH(m.id)}',this.checked)">` : ''}</td>
-<td style="white-space:nowrap">${tarih(m.t)}</td><td>${escH(m.ev)} - ${escH(m.dep)}<br><small style="opacity:.6">${escH(m.lig)}</small></td>
-<td>${s ? escH(s.ad) : '-'}${s ? `<br><small style="opacity:.6">bot %${s.p}</small>` : ''}</td><td><b>${ok ? s.oran.toFixed(2) : m.betnano ? 'Uygun oran yok' : "Betnano'da yok"}</b></td></tr>`;
+<td>${s ? `<b>%${s.p}</b>` : '-'}</td><td>${escH(m.ev)} - ${escH(m.dep)}<br><small style="opacity:.6">${tarih(m.t)} · ${escH(m.lig)}</small></td>
+<td>${s ? escH(s.ad) : '-'}</td><td><b>${ok ? s.oran.toFixed(2) : m.betnano ? 'Uygun oran yok' : "Betnano'da yok"}</b></td></tr>`;
         };
-        body.innerHTML = `<div class="hd-panel"><div id="b4Top"></div>
-<div class="hd-note" style="margin-top:6px">Bu haftanın maçları (${new Date(v.bitis - 1).toLocaleDateString('tr-TR')} tarihine kadar). Her maçta 4 bahis bakılır: ev gol atar, deplasman gol atar, MS 1 ve 1,5 Üst, MS 2 ve 1,5 Üst. Betnano oranı ${v.minOran.toFixed(2)} ve üstü olanlardan botun en garanti gördüğü seçilir. Kutucuğu kaldırınca maç toplamdan çıkar. Kupon oynanmaz.</div>
+        body.innerHTML = `<div class="hd-panel"><div class="hd-ptitle">Hedef oran seç</div>
+<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">${[15, 30, 100, 1000].map(h => `<button class="filter-btn ${B4.hedef === h ? 'active' : ''}" onclick="b4Hedef(${h});this.parentNode.querySelectorAll('button').forEach(b=>b.classList.remove('active'));this.classList.add('active')">${h} oran</button>`).join('')}
+<label class="hd-note">ya da yaz: <input class="pz-s" style="width:80px" inputmode="decimal" placeholder="ör. 50" onchange="b4Hedef(this.value)"></label>
+<label class="hd-note">Gün <select class="pz-s" onchange="b4Gun(this.value)"><option value="">Tüm günler</option>${gunler.map(([k, a]) => `<option value="${escH(k)}" ${B4.gun === k ? 'selected' : ''}>${escH(a)}</option>`).join('')}</select></label></div>
+<div class="hd-note" style="margin-top:6px">Bot en garanti maçtan başlar, toplam oran hedefe ulaşınca durur.</div></div>
+<div id="b4Kupon"></div>
+<div class="hd-panel"><div id="b4Top"></div>
+<div class="hd-note" style="margin-top:6px">Bu haftanın maçları (${new Date(v.bitis - 1).toLocaleDateString('tr-TR')} tarihine kadar), botun tutma yüzdesine göre sıralı. Her maçta 4 bahis bakılır: ev gol atar, deplasman gol atar, MS 1 ve 1,5 Üst, MS 2 ve 1,5 Üst. Betnano oranı ${v.minOran.toFixed(2)} ve üstü olanlardan en garantisi seçilir. Kutucuğu kaldırınca maç alttaki toplamdan çıkar. Kupon oynanmaz.</div>
 <div style="display:flex;gap:8px;margin-top:6px"><button class="filter-btn" onclick="b4Hepsi(true)">Hepsini seç</button><button class="filter-btn" onclick="b4Hepsi(false)">Hepsini kaldır</button></div></div>
-<div class="hd-panel" style="overflow-x:auto"><table class="fm-tbl"><tr><th></th><th>Tarih</th><th>Maç</th><th>Botun seçimi</th><th>Betnano oranı</th></tr>${v.maclar.map(satir).join('')}</table></div>`;
-        b4Hesap();
+<div class="hd-panel" style="overflow-x:auto"><table class="fm-tbl"><tr><th></th><th>Bot %</th><th>Maç</th><th>Botun seçimi</th><th>Betnano oranı</th></tr>${sirali.map(satir).join('')}</table></div>`;
+        b4Hesap(); b4Kupon();
     }
 
     window.btLoad = async function () {
