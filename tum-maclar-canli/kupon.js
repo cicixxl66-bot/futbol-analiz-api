@@ -344,8 +344,46 @@ async function kuponlar(bitis) {
 }
 
 // ---------- Express ----------
+// ---------- Betnano sekmesi için BB oranları (ana site sorar) ----------
+// kod: ev05/dep05 = takım 0,5 Üst, ev15/dep15 = takım 1,5 Üst, o15/o25 = maç 1,5/2,5 Üst; "_" ile birleşik = Bet Builder
+const BB_PARCA = { ev05: ['Team1OverUnder', 0.5], dep05: ['Team2OverUnder', 0.5], ev15: ['Team1OverUnder', 1.5], dep15: ['Team2OverUnder', 1.5], o15: ['OverUnder', 1.5], o25: ['OverUnder', 2.5] };
+const BBC = new Map();   // `${gid}|${kod}` → { t, v }
+function ustSecim(pazarlar, tip, cizgi) {
+    const m = pazarlar.find(x => x.type === tip && +x.base === cizgi); if (!m) return null;
+    const e = Object.values(m.event || {}).find(x => /over|üst/i.test(x.type || x.type_1 || x.name || '')); if (!e || !(e.price > 1)) return null;
+    const sec = { MarketId: m.id, SelectionId: e.id, SelectionTypeId: e.type_id, SelectionName: e.type ?? e.type_1 };
+    if (e.home_value != null) sec.HomeValue = e.home_value;
+    if (e.away_value != null) sec.AwayValue = e.away_value;
+    return { sec, oran: e.price };
+}
+async function bbOranlari(istek) {
+    const out = {};
+    for (const { id, k } of istek.slice(0, 120)) {
+        const gid = +id, kodlar = (k || []).filter(x => x.split('_').every(p => BB_PARCA[p])).slice(0, 8);
+        const lazim = kodlar.filter(x => { const c = BBC.get(gid + '|' + x); return !(c && Date.now() - c.t < 10 * 60e3); });
+        if (lazim.length) {
+            let pz = []; try { pz = await bbPazarlar(gid); } catch (e) { continue; }
+            for (const kod of lazim) {
+                const par = kod.split('_').map(p => ustSecim(pz, ...BB_PARCA[p]));
+                let v = null;
+                if (par.every(Boolean)) {
+                    if (par.length === 1) v = par[0].oran;
+                    else { try { const r = await bbOran(par.map(x => x.sec)); v = r && r.toplam > 1 ? +r.toplam : null; } catch (e) {} }
+                }
+                BBC.set(gid + '|' + kod, { t: Date.now(), v });
+            }
+        }
+        out[gid] = {}; for (const x of kodlar) { const c = BBC.get(gid + '|' + x); if (c && c.v) out[gid][x] = c.v; }
+    }
+    return out;
+}
+
 module.exports = function kuponModul(app) {
     IC = require('./canli').ic;
+    app.post('/api/bb-oran', async (req, res) => {
+        try { if (!IC) throw new Error('Betnano bağlantısı yok'); res.json(await bbOranlari(Array.isArray(req.body?.istek) ? req.body.istek : [])); }
+        catch (e) { res.status(500).json({ hata: e.message }); }
+    });
     app.get('/kupon-bb', (req, res) => res.sendFile(path.join(__dirname, 'kupon.html')));
     app.get('/api/kupon', async (req, res) => {
         const bitis = +req.query.bitis || 0;

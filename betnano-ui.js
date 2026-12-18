@@ -4,7 +4,7 @@
     const ANA = new Set(['Türkiye|1', 'Türkiye|2', 'İngiltere|1', 'İngiltere|2', 'İspanya|1', 'İspanya|2', 'İtalya|1', 'İtalya|2', 'Almanya|1', 'Almanya|2',
         'Fransa|1', 'Hollanda|1', 'Portekiz|1', 'Belçika|1', 'Yunanistan|1', 'İskoçya|1']);
     const MOD = { guvenli: ['🛡️ Güvenli', 1.5], dengeli: ['⚖️ Dengeli', 2], cesur: ['🔥 Cesur', 3] };
-    const VARS = { hedef: 15, ligOran: 2, minMac: 3, maxMac: 4, gun: '', mod: 'dengeli', piyasa: true, ligler: null, ozel: {}, yatir: 100, cikan: [] };
+    const VARS = { hedef: 15, ligOran: 2, minMac: 3, maxMac: 4, gun: '', mod: 'dengeli', piyasa: true, ligler: null, ozel: {}, yatir: 100, cikan: [], bb: true, bbOnce: true, bbEsik: 75, minTek: 1.15 };
     let A = { ...VARS };
     try { A = { ...VARS, ...JSON.parse(localStorage.getItem('bnAyar') || '{}') }; } catch (e) {}
     const kaydet = () => { try { localStorage.setItem('bnAyar', JSON.stringify(A)); } catch (e) {} };
@@ -45,8 +45,9 @@
     // ---------- Hesap ----------
     // Bir ligin bloğu: en az A.minMac, en fazla A.maxMac maç, her maçtan en çok 1 bahis; toplam oran >= hedef, birlikte tutma olasılığı en yüksek
     function blok(maclar, hedef) {
-        const lT = Math.log(hedef), sec = maclar.map(m => m.bahis.filter(b => A.piyasa || b.kaynak === 'bot'))
-            .map((l, i) => ({ m: maclar[i], l: l.sort((a, b) => b.p - a.p).slice(0, 4) })).filter(x => x.l.length);
+        const uygun = b => b.oran < (+A.minTek || 1) - 1e-9 ? false : b.kaynak === 'bb' ? (A.bb && b.p * 100 >= (+A.bbEsik || 75)) : (A.piyasa || b.kaynak === 'bot');
+        const lT = Math.log(hedef), sec = maclar.map(m => { const l = m.bahis.filter(uygun); return A.bb && A.bbOnce && l.some(b => b.kaynak === 'bb') ? l.filter(b => b.kaynak === 'bb') : l; })
+            .map((l, i) => ({ m: maclar[i], l: l.sort((a, b) => b.p - a.p).slice(0, 6) })).filter(x => x.l.length);
         let en = null;
         const ara = (i, lo, lp, secim) => {
             if (en && lp <= en.lp) return;                       // olasılık yalnızca düşer
@@ -89,12 +90,14 @@
     }
     const seciliMi = m => A.ligler ? A.ligler.includes(ligKey(m)) : ANA.has(ligKey(m));
 
+    const bahisAd = b => b.ad.startsWith('BB: ') ? `<span style="background:#f5b400;color:#111;border-radius:4px;padding:0 5px;font-weight:800;font-size:11px">BB</span> ${escH(b.ad.slice(4))}` : escH(b.ad);
+    const gunIso = t => new Date(t + 3 * 3600e3).toISOString().slice(0, 10);
     // ---------- Çizim ----------
     function slip(k) {
         const geri = k.cikarilan ? `<button class="filter-btn" style="width:100%;margin-top:6px" onclick="bnGeri()">↺ Çıkarılanları geri al (${k.cikarilan})</button>` : '';
         if (!k.kupon.length) return `<div class="bn-slip"><div class="bn-sh"><span>🎟 Kupon</span></div><div class="bn-si">${k.cikarilan ? 'Kupondaki bütün maçları çıkardın.' : 'Seçili liglerde uygun maç yok. Lig oranını düşür ya da başka lig/gün seç.'}</div><div class="bn-sf">${geri}</div></div>`;
         const satir = k.kupon.map(x => `<div class="bn-sg">${escH(x.ad)} · blok ${o2(x.b.oran)}</div>` + x.b.secim.map(({ m, b }) =>
-            `<div class="bn-si" style="grid-template-columns:1fr auto auto"><span><b>${escH(m.ev)} - ${escH(m.dep)}</b><br><span class="bn-sm">${escH(b.ad)}</span></span><span class="o">${o2(b.oran)}</span><button title="Kupondan çıkar" onclick="bnCikar(${+m.id})" style="background:none;border:1px solid #3a4049;color:#f87171;border-radius:6px;cursor:pointer;font-weight:800;align-self:center;padding:2px 8px">✕</button><small style="grid-column:1/4">${saat(m.t)} · bot ${yuzde(b.p)}${b.kaynak === 'piyasa' ? ' (piyasa)' : ''}${b.deger > 0.03 ? ' · <span class="bn-dg">💰 değerli</span>' : ''}</small></div>`).join('')).join('');
+            `<div class="bn-si" style="grid-template-columns:1fr auto auto"><span><b>${escH(m.ev)} - ${escH(m.dep)}</b><br><span class="bn-sm">${bahisAd(b)}</span></span><span class="o">${o2(b.oran)}</span><button title="Kupondan çıkar" onclick="bnCikar(${+m.id})" style="background:none;border:1px solid #3a4049;color:#f87171;border-radius:6px;cursor:pointer;font-weight:800;align-self:center;padding:2px 8px">✕</button><small style="grid-column:1/4">${saat(m.t)} · bot ${yuzde(b.p)}${b.kaynak === 'piyasa' ? ' (piyasa)' : ''}${b.deger > 0.03 ? ' · <span class="bn-dg">💰 değerli</span>' : ''}</small></div>`).join('')).join('');
         const n = k.kupon.reduce((t, x) => t + x.b.secim.length, 0), y = +A.yatir || 0;
         return `<div class="bn-slip"><div class="bn-sh"><span>🎟 Kupon · ${n} maç</span><span>${A.gun ? escH(A.gun) : 'Tüm hafta'}</span></div>${satir}
 <div class="bn-sf">${k.eksik ? `<div style="color:#f87171">⚠️ Hedef ${o2(+A.hedef)} oran tutmadı, en fazla bu kadar çıkıyor.</div>` : ''}
@@ -109,7 +112,7 @@
         const el = kok(); if (!el) return;
         const ust = `<div class="hd-panel"><div class="bn-row" style="justify-content:space-between"><div><div class="hd-ptitle" style="margin:0">🎰 Betnano kupon botu</div>
 <div class="hd-note">Tara'ya bas: seçili liglerin oranları Betnano'dan o an çekilir. Her lig kendi bloğunu kurar (ör. 1,06 × 1,09 × 1,12 = 2 oran), bloklar birleşip hedef orana ulaşır. Bot oynamaz, kuponu sen oynarsın.</div></div>
-<button class="bn-tara" ${yukleniyor ? 'disabled' : ''} onclick="bnTara()">${yukleniyor ? '⏳ Taranıyor…' : '🔍 Tara'}</button></div>
+<button class="bn-tara" ${yukleniyor ? 'disabled' : ''} onclick="bnTara()">${yukleniyor ? '⏳ Taranıyor (BB oranları 1-2 dk)…' : '🔍 Tara'}</button></div>
 ${V ? `<div class="hd-note" style="margin-top:6px">Son tarama: ${new Date(V.guncel).toLocaleTimeString('tr-TR')} · ${V.macSayisi} maç, ${V.botlu} tanesinde botun kendi tahmini var</div>` : ''}${hata ? `<div class="error">⚠️ ${escH(hata)}</div>` : ''}</div>`;
         if (!V) { el.innerHTML = `<div class="bn-w">${ust}</div>`; return; }
         const gunler = [...new Map(V.maclar.map(m => [gunKey(m.t), gunAd(m.t)])).entries()];
@@ -123,7 +126,12 @@ ${V ? `<div class="hd-note" style="margin-top:6px">Son tarama: ${new Date(V.gunc
 <div class="bn-row" style="margin-top:8px"><b>Lig başına oran</b>${Object.entries(MOD).map(([m, [ad, o]]) => `<button class="filter-btn ${A.mod === m ? 'active' : ''}" onclick="bnMod('${m}')">${ad} (${String(o).replace('.', ',')})</button>`).join('')}
 <input class="bn-in" type="number" step="0.1" min="1.05" value="${A.ligOran}" onchange="bnAyar('ligOran',this.value)">
 <label class="hd-note">Ligden en az <input class="bn-in" style="width:50px" type="number" min="1" max="6" value="${A.minMac}" onchange="bnAyar('minMac',this.value)"> en fazla <input class="bn-in" style="width:50px" type="number" min="1" max="6" value="${A.maxMac}" onchange="bnAyar('maxMac',this.value)"> maç</label>
-<label class="hd-note"><input type="checkbox" ${A.piyasa ? 'checked' : ''} onchange="bnAyar('piyasa',this.checked)"> Botun verisi olmayan maçlarda Betnano'nun kendi oranından tahmin kullan</label></div></div>`;
+<label class="hd-note"><input type="checkbox" ${A.piyasa ? 'checked' : ''} onchange="bnAyar('piyasa',this.checked)"> Botun verisi olmayan maçlarda Betnano'nun kendi oranından tahmin kullan</label></div>
+<div class="bn-row" style="margin-top:8px"><label class="hd-note"><input type="checkbox" ${A.bb ? 'checked' : ''} onchange="bnAyar('bb',this.checked)"> <b>Bet Builder (BB) kombinleri</b> kullan (ör. takım gol atar + 1,5 Üst, takım 1,5 Üst + 2,5 Üst)</label>
+<label class="hd-note"><input type="checkbox" ${A.bbOnce ? 'checked' : ''} onchange="bnAyar('bbOnce',this.checked)"> BB öncelikli (BB'si olan maç kupona BB ile girer)</label>
+<label class="hd-note">Maç başı en düşük oran <input class="bn-in" style="width:60px" type="number" min="1" max="1.5" step="0.01" value="${A.minTek}" onchange="bnAyar('minTek',this.value)"></label>
+<label class="hd-note">BB: bot en az % <input class="bn-in" style="width:56px" type="number" min="70" max="95" step="1" value="${A.bbEsik}" onchange="bnAyar('bbEsik',this.value)"> diyorsa</label>
+<span class="hd-note">${V.bb ? `${V.bb} BB oranı alındı.` : 'BB oranı yok, Tara\'ya bas.'}${V.bbHata ? ' ⚠️ ' + escH(V.bbHata) : ''} BB oranları taradığın lig ve gün için alınır.</span></div></div>`;
         const ligPanel = `<div class="hd-panel"><div class="bn-row" style="justify-content:space-between"><div class="hd-ptitle" style="margin:0">Ligler</div>
 <div class="bn-row"><button class="filter-btn" onclick="bnLigHepsi('ana')">Ana ligler</button><button class="filter-btn" onclick="bnLigHepsi('hepsi')">Hepsi</button><button class="filter-btn" onclick="bnLigHepsi('hic')">Hiçbiri</button></div></div>
 <div class="hd-note">Kutucuk: lig kupona girsin mi. Sağdaki kutu: o lige özel blok oranı (boşsa genel lig oranı).</div>
@@ -131,7 +139,7 @@ ${V ? `<div class="hd-note" style="margin-top:6px">Son tarama: ${new Date(V.gunc
             return `<div class="bn-lc"><label><input type="checkbox" ${ac ? 'checked' : ''} onchange="bnLig('${escH(l.k)}',this.checked)"> ${escH(l.ad)} <span class="hd-note">(${l.n})</span></label><input class="bn-in" type="number" step="0.1" min="1.05" placeholder="${String(A.ligOran).replace('.', ',')}" value="${A.ozel[l.k] || ''}" onchange="bnOzel('${escH(l.k)}',this.value)"></div>`; }).join('')}</div></div>`;
         const kuponda = new Set(k.kupon.map(x => x.k));
         const bloklar = `<div class="hd-panel"><div class="hd-ptitle">Lig blokları</div><div class="hd-note">Yeşil olanlar kuponda. Her blokta botun en garanti gördüğü kombinasyon seçildi.</div>${k.bloklar.sort((a, b) => (b.b ? b.b.p : -1) - (a.b ? a.b.p : -1)).map(x => `<div class="bn-blk ${kuponda.has(x.k) ? 'var' : ''}"><h4><span>${kuponda.has(x.k) ? '✅ ' : ''}${escH(x.ad)}</span><span>${x.b ? `${o2(x.b.oran)} oran · ${yuzde(x.b.p)}` : `<span class="hd-note">${o2(x.hedef)} oran tutmuyor (${x.maclar.length} maç)</span>`}</span></h4>
-${x.b ? `<table class="bn-t">${x.b.secim.map(({ m, b }) => `<tr style="${(A.cikan || []).includes(m.id) ? 'text-decoration:line-through;opacity:.5' : ''}"><td>${saat(m.t)}</td><td>${escH(m.ev)} - ${escH(m.dep)}</td><td>${escH(b.ad)}</td><td>${yuzde(b.p)}</td><td><b>${o2(b.oran)}</b></td></tr>`).join('')}</table>` : ''}</div>`).join('') || '<div class="hd-note">Seçili gün ve liglerde maç yok.</div>'}</div>`;
+${x.b ? `<table class="bn-t">${x.b.secim.map(({ m, b }) => `<tr style="${(A.cikan || []).includes(m.id) ? 'text-decoration:line-through;opacity:.5' : ''}"><td>${saat(m.t)}</td><td>${escH(m.ev)} - ${escH(m.dep)}</td><td>${bahisAd(b)}</td><td>${yuzde(b.p)}</td><td><b>${o2(b.oran)}</b></td></tr>`).join('')}</table>` : ''}</div>`).join('') || '<div class="hd-note">Seçili gün ve liglerde maç yok.</div>'}</div>`;
         el.innerHTML = `<div class="bn-w">${ust}${ayar}<div class="bn-grid"><div>${ligPanel}${bloklar}</div><div>${slip(k)}</div></div></div>`;
         window.__bnKupon = k;
     }
@@ -140,7 +148,13 @@ ${x.b ? `<table class="bn-t">${x.b.secim.map(({ m, b }) => `<tr style="${(A.cika
     window.bnTara = async function (zorla = true) {
         yukleniyor = true; hata = ''; ciz();
         try {
-            const v = await (await apiFetch(`${API_URL}/betnano-tara${zorla ? '?zorla=1' : ''}`)).json();
+            let q = zorla ? '?zorla=1' : '';
+            if (zorla && V) {   // BB oranları yalnızca seçili lig ve gün için sorulur (tarama kısa sürsün)
+                const lg = [...new Set(V.maclar.map(ligKey))].filter(k => A.ligler ? A.ligler.includes(k) : ANA.has(k));
+                const g = A.gun ? V.maclar.find(m => gunKey(m.t) === A.gun) : null;
+                q += `&ligler=${encodeURIComponent(lg.join(','))}${g ? '&gun=' + gunIso(g.t) : ''}`;
+            } else if (zorla) q += `&ligler=${encodeURIComponent((A.ligler || [...ANA]).join(','))}`;
+            const v = await (await apiFetch(`${API_URL}/betnano-tara${q}`)).json();
             if (v.hata) throw new Error(v.hata);
             V = v; if (A.gun && !V.maclar.some(m => gunKey(m.t) === A.gun)) A.gun = '';
         } catch (e) { hata = e.message || 'Bağlantı hatası'; }

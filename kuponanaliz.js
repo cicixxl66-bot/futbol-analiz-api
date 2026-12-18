@@ -359,7 +359,7 @@ function piyasaP(o, kod) {   // Betnano oranından site payı çıkarılmış ol
     const h = +o[kod + 'H']; if (h > 1) return (1 / b) / (1 / b + 1 / h);
     return Math.min(0.97, 1 / b / 1.07);   // kombine bahiste karşı oran yok: ortalama site payı
 }
-async function betnanoTara(zorla) {
+async function betnanoTara(zorla, secim = {}) {
     if (!zorla && BT.v && Date.now() - BT.t < 5 * 60e3) return BT.v;
     if (zorla) { BN.t = 0; B4C = { t: 0, bitis: 0, v: null }; }
     const bitis = haftaSonu();
@@ -380,15 +380,50 @@ async function betnanoTara(zorla) {
         if (bahis.length) out.push({ id: b.id, t: b.baslama, ulke: (b.ulkeAd || b.ulke || '').trim(), lig: (b.lig || '').trim(), kademe: b.kademe, ev, dep, bot: !!m, bahis });
     }
     out.sort((a, c) => a.t - c.t);
-    BT = { t: Date.now(), v: { guncel: Date.now(), bitis, macSayisi: out.length, botlu: out.filter(m => m.bot).length, maclar: out } };
+    // Bet Builder: botun %70 ve üstü dediği kombinler için Betnano'nun gerçek BB oranı (yalnız seçili lig ve gün)
+    let bbSay = 0, bbHata = '';
+    try { bbSay = await bbEkle(out, botBn, secim); } catch (e) { bbHata = e.message; }
+    BT = { t: Date.now(), v: { guncel: Date.now(), bitis, macSayisi: out.length, botlu: out.filter(m => m.bot).length, bb: bbSay, bbHata, maclar: out } };
     return BT.v;
+}
+const BB_KOMBIN = [   // [kod, bot pazarları, ad]
+    ['ev05_o15', ['Ev 0.5 Üst', 'Maç 1.5 Üst'], (e, d) => `BB: ${e} 0,5 Üst + Toplam Gol 1,5 Üst`],
+    ['ev05_o25', ['Ev 0.5 Üst', 'Maç 2.5 Üst'], (e, d) => `BB: ${e} 0,5 Üst + Toplam Gol 2,5 Üst`],
+    ['dep05_o15', ['Dep 0.5 Üst', 'Maç 1.5 Üst'], (e, d) => `BB: ${d} 0,5 Üst + Toplam Gol 1,5 Üst`],
+    ['dep05_o25', ['Dep 0.5 Üst', 'Maç 2.5 Üst'], (e, d) => `BB: ${d} 0,5 Üst + Toplam Gol 2,5 Üst`],
+    ['ev15', ['Ev 1.5 Üst'], (e, d) => `${e} Toplam Gol 1,5 Üst`],
+    ['dep15', ['Dep 1.5 Üst'], (e, d) => `${d} Toplam Gol 1,5 Üst`],
+    ['ev15_o25', ['Ev 1.5 Üst', 'Maç 2.5 Üst'], (e, d) => `BB: ${e} 1,5 Üst + Toplam Gol 2,5 Üst`],
+    ['dep15_o25', ['Dep 1.5 Üst', 'Maç 2.5 Üst'], (e, d) => `BB: ${d} 1,5 Üst + Toplam Gol 2,5 Üst`],
+];
+async function bbEkle(out, botBn, secim) {
+    const ligler = secim.ligler ? new Set(String(secim.ligler).split(',')) : null, gun = String(secim.gun || '');
+    const gunKey = t => new Date(t + 3 * 3600e3).toISOString().slice(0, 10);
+    const L = await liste(), idx = new Map(L.map(x => [x.id, x])), istek = [], aday = new Map();
+    for (const m of out) {
+        if (!m.bot || (ligler && !ligler.has(`${m.ulke}|${m.kademe}`)) || (gun && gunKey(m.t) !== gun)) continue;
+        const bm = botBn.get(m.id), x = bm && idx.get(bm.id), k = x && katalog(x); if (!k) continue;
+        const l = [];
+        for (const [kod, pz, ad] of BB_KOMBIN) { const p = birlikte(k, pz); if (p != null && p >= 0.70) l.push({ kod, p, ad: ad(m.ev, m.dep) }); }
+        if (l.length) { aday.set(m.id, l); istek.push({ id: m.id, k: l.map(z => z.kod) }); }
+    }
+    if (!istek.length) return 0;
+    const r = await fetch(`${CANLI_SITE}api/bb-oran`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ istek }), signal: AbortSignal.timeout(170000) });
+    const o = await r.json(); if (o.hata) throw new Error('BB: ' + o.hata);
+    let n = 0;
+    for (const m of out) for (const z of aday.get(m.id) || []) {
+        const oran = +(o[m.id] || {})[z.kod]; if (!(oran > 1.01)) continue;
+        const pp = Math.min(0.97, 1 / oran / 1.08), p = 0.85 * z.p + 0.15 * pp;
+        m.bahis.push({ kod: z.kod, ad: z.ad, oran, p: +p.toFixed(4), kaynak: 'bb', bb: z.kod.includes('_'), deger: +(oran * p - 1).toFixed(3) }); n++;
+    }
+    return n;
 }
 
 // ---------- Express ----------
 module.exports = function kuponAnalizModul(app) {
     const express = require('express');
     app.get('/betnano-ui.js', (req, res) => res.sendFile(require('path').join(__dirname, 'betnano-ui.js')));
-    app.get('/api/betnano-tara', async (req, res) => { try { res.json(await betnanoTara(req.query.zorla === '1')); } catch (e) { res.status(500).json({ hata: e.message }); } });
+    app.get('/api/betnano-tara', async (req, res) => { try { res.json(await betnanoTara(req.query.zorla === '1', { ligler: req.query.ligler, gun: req.query.gun })); } catch (e) { res.status(500).json({ hata: e.message }); } });
     app.get('/api/betnano-kupon', async (req, res) => { try { res.json(await betnanoKupon(+req.query.bitis || 0)); } catch (e) { res.status(500).json({ hata: e.message }); } });
     app.get('/api/analiz/durum', (req, res) => res.json({ yapayZeka: !!process.env.GEMINI_API_KEY }));
     app.get('/api/analiz/maclar', async (req, res) => {
