@@ -243,7 +243,7 @@ async function abone() {
             sport: { alias: 'Soccer' },
             competition: { id: { '@in': [...S.ligSet] } },
             game: { '@or': [{ type: 1 }, { start_ts: { '@lt': Math.floor(now() / 1000 + MAC_ONU_SAAT * 3600) } }] },
-            market: { type: { '@in': ['P1XP2', 'OverUnder'] } },
+            market: { type: { '@in': ['P1XP2', 'OverUnder', 'Team1ScoreYes/no', 'Team2ScoreYes/No', 'OutcomeAndTotal15'] } },
         },
         subscribe: true,
     }, 60000);
@@ -270,10 +270,19 @@ function tumMaclar() {
 }
 
 function oranlar(g) {
-    const ms = {}; let au = null;
+    const ms = {}; let au = null; const b4 = {};
     const ouList = [];
     for (const m of Object.values(g.market || {})) {
         const ev = Object.values(m.event || {});
+        // Bot Betnano kuponu: ev gol atar, deplasman gol atar, MS 1 / MS 2 ve 1,5 Üst
+        if (m.type === 'Team1ScoreYes/no' || m.type === 'Team2ScoreYes/No') {
+            const e = ev.find(x => /evet|yes/i.test(x.name || x.type || '')); if (e) b4[m.type.startsWith('Team1') ? 'ev' : 'dep'] = num(e.price);
+            continue;
+        }
+        if (m.type === 'OutcomeAndTotal15') {
+            for (const e of ev) { const n = String(e.name || '').replace(/\s+/g, ' ').trim(); if (/^W1 ve Üst/i.test(n)) b4.ms1u = num(e.price); if (/^W2 ve Üst/i.test(n)) b4.ms2u = num(e.price); }
+            continue;
+        }
         if (m.type === 'P1XP2') {
             for (const e of ev) {
                 const t = (e.type || '').toUpperCase(), n = (e.name || '').trim().toLowerCase();
@@ -287,7 +296,7 @@ function oranlar(g) {
         }
     }
     if (ouList.length) au = ouList.sort((a, b) => Math.abs(a.ust - a.alt) - Math.abs(b.ust - b.alt))[0];   // ana çizgi
-    return { ms, au };
+    return { ms, au, b4 };
 }
 
 function statOku(g) {
@@ -470,7 +479,7 @@ function macOnuAnaliz(gid, x) {
 // ---------- API çıktıları ----------
 function ozet(x) {
     const { g, c, rg } = x, gid = String(g.id);
-    const { ms, au } = oranlar(g);
+    const { ms, au, b4 } = oranlar(g);
     const canli = canliMi(g);
     const lig = S.ligler.find(l => l.id === c.id);
     const o = {
@@ -478,7 +487,7 @@ function ozet(x) {
         ev: g.team1_name, dep: g.team2_name, baslama: g.start_ts * 1000, canli,
         dakika: canli ? dakika(g) : null, durum: g.info?.current_game_state || null, skor: canli ? skor(g) : null,
         kilitli: !!g.is_blocked, marketSay: g.markets_count || 0,
-        ms, au, hareket: { '1': oranDegisim(gid, '1', 15), X: oranDegisim(gid, 'X', 15), '2': oranDegisim(gid, '2', 15) },
+        ms, au, b4, hareket: { '1': oranDegisim(gid, '1', 15), X: oranDegisim(gid, 'X', 15), '2': oranDegisim(gid, '2', 15) },
         vol: volatilite(gid),
     };
     if (canli) {

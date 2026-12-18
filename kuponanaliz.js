@@ -308,9 +308,53 @@ async function gemini(parts) {
     return j?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('').trim() || '';
 }
 
+// ---------- Bot Betnano kuponu: 4 bahis (ev gol atar, deplasman gol atar, MS 1 / MS 2 ve 1,5 Üst) ----------
+const B4_MIN = 1.20;
+let B4C = { t: 0, bitis: 0, v: null };
+function haftaSonu() {   // bu haftanın maçları: Türkiye saatiyle önümüzdeki salı 00:00'a kadar (Cuma–Pazartesi turu)
+    const tr = new Date(Date.now() + 3 * 3600e3), g = tr.getUTCDay();   // 0 pazar … 6 cumartesi
+    const kalan = ((2 - g + 7) % 7) || 7;
+    return Date.UTC(tr.getUTCFullYear(), tr.getUTCMonth(), tr.getUTCDate() + kalan) - 3 * 3600e3;
+}
+function birlikte(k, adlar) {   // aynı maçtaki bahislerin birlikte tutma olasılığı (kupon analiziyle aynı hesap)
+    const legs = adlar.map(a => pazarAl(k, a)); if (legs.some(l => !l)) return null;
+    const enAz = Math.min(...legs.map(l => l.p));
+    if (!k.P || legs.some(l => l.tur === 'gol' && !l.mk)) return enAz;
+    const ham = HK().kombinP(k.P, legs), duz = legs.reduce((t, l) => t * (l.p / l.ham), 1);
+    return Math.min(enAz, ham * duz);
+}
+async function betnanoKupon(bitis) {
+    bitis = bitis || haftaSonu();
+    if (B4C.v && B4C.bitis === bitis && Date.now() - B4C.t < 15 * 60e3) return B4C.v;
+    await Promise.race([betnano(), new Promise(r => setTimeout(r, 20000))]);
+    const L = (await liste()).filter(x => x.t > Date.now() + 10 * 60e3 && x.t <= bitis), out = [];
+    for (const x of L) {
+        const k = katalog(x); if (!k) continue;
+        const b = bnBul(x), o = (b && b.b4) || {};
+        const p1 = pazarAl(k, 'Ev 0.5 Üst'), p2 = pazarAl(k, 'Dep 0.5 Üst');
+        const ad = [
+            { kod: 'ev', ad: `${x.ev} gol atar (0,5 Üst)`, p: p1 && p1.p },
+            { kod: 'dep', ad: `${x.dep} gol atar (0,5 Üst)`, p: p2 && p2.p },
+            { kod: 'ms1u', ad: 'MS 1 ve 1,5 Üst', p: birlikte(k, ['MS 1 (Ev)', 'Maç 1.5 Üst']) },
+            { kod: 'ms2u', ad: 'MS 2 ve 1,5 Üst', p: birlikte(k, ['MS 2 (Dep)', 'Maç 1.5 Üst']) },
+        ].map(a => ({ ...a, oran: +o[a.kod] > 1 ? +o[a.kod] : null })).filter(a => a.p);
+        const uygun = b ? ad.filter(a => a.oran && a.oran >= B4_MIN) : ad.filter(a => 1 / a.p >= B4_MIN);
+        const sec = uygun.sort((a, c) => c.p - a.p)[0] || null;
+        out.push({ id: x.id, t: x.t, lig: x.lig, ev: x.ev, dep: x.dep, betnano: !!b, secim: sec ? { ad: sec.ad, p: +(sec.p * 100).toFixed(1), oran: sec.oran } : null,
+            hepsi: ad.map(a => ({ ad: a.ad, p: +(a.p * 100).toFixed(1), oran: a.oran })) });
+    }
+    out.sort((a, c) => a.t - c.t);
+    const oranli = out.filter(m => m.secim && m.secim.oran);
+    const v = { guncel: Date.now(), bitis, minOran: B4_MIN, macSayisi: out.length, oranli: oranli.length,
+        toplamOran: oranli.length ? oranli.reduce((t, m) => t * m.secim.oran, 1) : null, maclar: out };
+    B4C = { t: Date.now(), bitis, v };
+    return v;
+}
+
 // ---------- Express ----------
 module.exports = function kuponAnalizModul(app) {
     const express = require('express');
+    app.get('/api/betnano-kupon', async (req, res) => { try { res.json(await betnanoKupon(+req.query.bitis || 0)); } catch (e) { res.status(500).json({ hata: e.message }); } });
     app.get('/api/analiz/durum', (req, res) => res.json({ yapayZeka: !!process.env.GEMINI_API_KEY }));
     app.get('/api/analiz/maclar', async (req, res) => {
         try { res.json((await liste()).filter(x => x.t > Date.now() - 2 * 3600e3).map(x => ({ id: x.id, ev: x.ev, dep: x.dep, lig: x.lig, t: x.t, ara: x.ara }))); }
@@ -349,4 +393,5 @@ module.exports = function kuponAnalizModul(app) {
         } catch (e) { res.status(500).json({ hata: e.message }); }
     });
 };
+module.exports.betnanoKupon = betnanoKupon;
 module.exports._test = { liste, katalog, pazarBul, pazarAl, metindenKupon, analiz, sonucTuttu };

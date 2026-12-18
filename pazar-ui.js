@@ -2,7 +2,7 @@
 (function () {
     const eskiTabs = window.btTabs, eskiLoad = window.btLoad;
     const S = { oran: '1.2', gun: '3', lig: '', bas: 0 };
-    const YENI = [['pz', '🎯 Tahminler'], ['pzs', '✅ Bu sezon sonuçları'], ['pzk', '📊 İsabet karnesi']];
+    const YENI = [['pz', '🎯 Tahminler'], ['pzb', '🎰 Betnano kuponu'], ['pzs', '✅ Bu sezon sonuçları'], ['pzk', '📊 İsabet karnesi']];
     const eskiMi = () => ['up', 'past', 'rep'].includes(btView);
     btView = 'pz';
     const stil = document.createElement('style');
@@ -43,11 +43,40 @@
         } catch (e) { hedef.textContent = 'Alınamadı: ' + e.message; }
     };
 
+    // Betnano kuponu: her maçta 4 bahisten (ev gol atar, deplasman gol atar, MS 1/2 ve 1,5 Üst) en garantisi, Betnano oranıyla
+    const B4 = { cikar: new Set(), v: null };
+    const b4Hesap = () => {
+        const v = B4.v; if (!v) return;
+        const l = v.maclar.filter(m => m.secim && m.secim.oran && !B4.cikar.has(m.id));
+        const oran = l.reduce((t, m) => t * m.secim.oran, 1), p = l.reduce((t, m) => t * m.secim.p / 100, 1);
+        const el = document.getElementById('b4Top');
+        if (el) el.innerHTML = l.length ? `<b>${l.length} maç · toplam oran ${oran.toLocaleString('tr-TR', { maximumFractionDigits: 2 })}</b> <span class="hd-note">(bot: hepsinin tutma ihtimali %${(p * 100).toLocaleString('tr-TR', { maximumSignificantDigits: 3 })})</span>` : 'Kupona maç seçilmedi.';
+    };
+    window.b4Sec = (id, acik) => { acik ? B4.cikar.delete(id) : B4.cikar.add(id); b4Hesap(); };
+    window.b4Hepsi = acik => { B4.cikar.clear(); if (!acik) B4.v.maclar.forEach(m => B4.cikar.add(m.id)); btLoad(); };
+    async function b4Yukle(body) {
+        const v = await (await apiFetch(`${API_URL}/betnano-kupon`)).json();
+        if (v.hata) throw new Error(v.hata);
+        B4.v = v;
+        const satir = m => {
+            const s = m.secim, ok = s && s.oran;
+            return `<tr style="${ok ? '' : 'opacity:.45'}"><td>${ok ? `<input type="checkbox" ${B4.cikar.has(m.id) ? '' : 'checked'} onchange="b4Sec('${escH(m.id)}',this.checked)">` : ''}</td>
+<td style="white-space:nowrap">${tarih(m.t)}</td><td>${escH(m.ev)} - ${escH(m.dep)}<br><small style="opacity:.6">${escH(m.lig)}</small></td>
+<td>${s ? escH(s.ad) : '-'}${s ? `<br><small style="opacity:.6">bot %${s.p}</small>` : ''}</td><td><b>${ok ? s.oran.toFixed(2) : m.betnano ? 'Uygun oran yok' : "Betnano'da yok"}</b></td></tr>`;
+        };
+        body.innerHTML = `<div class="hd-panel"><div id="b4Top"></div>
+<div class="hd-note" style="margin-top:6px">Bu haftanın maçları (${new Date(v.bitis - 1).toLocaleDateString('tr-TR')} tarihine kadar). Her maçta 4 bahis bakılır: ev gol atar, deplasman gol atar, MS 1 ve 1,5 Üst, MS 2 ve 1,5 Üst. Betnano oranı ${v.minOran.toFixed(2)} ve üstü olanlardan botun en garanti gördüğü seçilir. Kutucuğu kaldırınca maç toplamdan çıkar. Kupon oynanmaz.</div>
+<div style="display:flex;gap:8px;margin-top:6px"><button class="filter-btn" onclick="b4Hepsi(true)">Hepsini seç</button><button class="filter-btn" onclick="b4Hepsi(false)">Hepsini kaldır</button></div></div>
+<div class="hd-panel" style="overflow-x:auto"><table class="fm-tbl"><tr><th></th><th>Tarih</th><th>Maç</th><th>Botun seçimi</th><th>Betnano oranı</th></tr>${v.maclar.map(satir).join('')}</table></div>`;
+        b4Hesap();
+    }
+
     window.btLoad = async function () {
         if (eskiMi()) return eskiLoad();
         const body = document.getElementById('btBody'), alt = document.getElementById('btFoot'); if (!body) return;
         const gorunum = btView;
         body.innerHTML = '<div class="hd-note">Yükleniyor…</div>'; alt.textContent = '';
+        if (gorunum === 'pzb') { try { await b4Yukle(body); } catch (e) { body.innerHTML = `<div class="error">⚠️ ${escH(e.message || 'Bağlantı hatası')}</div>`; } return; }
         const url = gorunum === 'pz' ? `yaklasan?oran=${S.oran}&gun=${S.gun}` : gorunum === 'pzs' ? `sonuclar?oran=${S.oran}&bas=${S.bas}&lig=${encodeURIComponent(S.lig)}` : `karne?oran=${S.oran}`;
         try {
             const v = await (await apiFetch(`${API_URL}/pazar/${url}`)).json();
