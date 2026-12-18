@@ -4,7 +4,7 @@
     const ANA = new Set(['Türkiye|1', 'Türkiye|2', 'İngiltere|1', 'İngiltere|2', 'İspanya|1', 'İspanya|2', 'İtalya|1', 'İtalya|2', 'Almanya|1', 'Almanya|2',
         'Fransa|1', 'Hollanda|1', 'Portekiz|1', 'Belçika|1', 'Yunanistan|1', 'İskoçya|1']);
     const MOD = { guvenli: ['🛡️ Güvenli', 1.5], dengeli: ['⚖️ Dengeli', 2], cesur: ['🔥 Cesur', 3] };
-    const VARS = { hedef: 15, ligOran: 2, minMac: 3, maxMac: 4, gun: '', mod: 'dengeli', piyasa: true, ligler: null, ozel: {}, yatir: 100 };
+    const VARS = { hedef: 15, ligOran: 2, minMac: 3, maxMac: 4, gun: '', mod: 'dengeli', piyasa: true, ligler: null, ozel: {}, yatir: 100, cikan: [] };
     let A = { ...VARS };
     try { A = { ...VARS, ...JSON.parse(localStorage.getItem('bnAyar') || '{}') }; } catch (e) {}
     const kaydet = () => { try { localStorage.setItem('bnAyar', JSON.stringify(A)); } catch (e) {} };
@@ -79,16 +79,22 @@
         ara(0, 0, 0, []);
         let kupon = en ? en.s : iyi, eksik = !en;   // hedefe ulaşılamıyorsa elde olan hepsi
         kupon = kupon.slice().sort((a, b) => b.b.p - a.b.p);
+        // Kullanıcının ✕ ile çıkardığı maçlar: yalnızca düşülür, yerine maç konmaz
+        const cik = new Set(A.cikan || []);
+        const cikarilan = kupon.reduce((t, x) => t + x.b.secim.filter(s => cik.has(s.m.id)).length, 0);
+        if (cikarilan) kupon = kupon.map(x => { const sc = x.b.secim.filter(s => !cik.has(s.m.id));
+            return { ...x, b: { secim: sc, oran: sc.reduce((t, s) => t * s.b.oran, 1), p: sc.reduce((t, s) => t * s.b.p, 1) } }; }).filter(x => x.b.secim.length);
         const oran = kupon.reduce((t, x) => t * x.b.oran, 1), p = kupon.reduce((t, x) => t * x.b.p, 1);
-        return { bloklar, kupon, oran, p, eksik, havuzMac: havuz.length };
+        return { bloklar, kupon, oran, p, eksik: eksik && !cikarilan, cikarilan, havuzMac: havuz.length };
     }
     const seciliMi = m => A.ligler ? A.ligler.includes(ligKey(m)) : ANA.has(ligKey(m));
 
     // ---------- Çizim ----------
     function slip(k) {
-        if (!k.kupon.length) return `<div class="bn-slip"><div class="bn-sh"><span>🎟 Kupon</span></div><div class="bn-si">Seçili liglerde uygun maç yok. Lig oranını düşür ya da başka lig/gün seç.</div></div>`;
+        const geri = k.cikarilan ? `<button class="filter-btn" style="width:100%;margin-top:6px" onclick="bnGeri()">↺ Çıkarılanları geri al (${k.cikarilan})</button>` : '';
+        if (!k.kupon.length) return `<div class="bn-slip"><div class="bn-sh"><span>🎟 Kupon</span></div><div class="bn-si">${k.cikarilan ? 'Kupondaki bütün maçları çıkardın.' : 'Seçili liglerde uygun maç yok. Lig oranını düşür ya da başka lig/gün seç.'}</div><div class="bn-sf">${geri}</div></div>`;
         const satir = k.kupon.map(x => `<div class="bn-sg">${escH(x.ad)} · blok ${o2(x.b.oran)}</div>` + x.b.secim.map(({ m, b }) =>
-            `<div class="bn-si"><span><b>${escH(m.ev)} - ${escH(m.dep)}</b><br><span class="bn-sm">${escH(b.ad)}</span></span><span class="o">${o2(b.oran)}</span><small>${saat(m.t)} · bot ${yuzde(b.p)}${b.kaynak === 'piyasa' ? ' (piyasa)' : ''}${b.deger > 0.03 ? ' · <span class="bn-dg">💰 değerli</span>' : ''}</small></div>`).join('')).join('');
+            `<div class="bn-si" style="grid-template-columns:1fr auto auto"><span><b>${escH(m.ev)} - ${escH(m.dep)}</b><br><span class="bn-sm">${escH(b.ad)}</span></span><span class="o">${o2(b.oran)}</span><button title="Kupondan çıkar" onclick="bnCikar(${+m.id})" style="background:none;border:1px solid #3a4049;color:#f87171;border-radius:6px;cursor:pointer;font-weight:800;align-self:center;padding:2px 8px">✕</button><small style="grid-column:1/4">${saat(m.t)} · bot ${yuzde(b.p)}${b.kaynak === 'piyasa' ? ' (piyasa)' : ''}${b.deger > 0.03 ? ' · <span class="bn-dg">💰 değerli</span>' : ''}</small></div>`).join('')).join('');
         const n = k.kupon.reduce((t, x) => t + x.b.secim.length, 0), y = +A.yatir || 0;
         return `<div class="bn-slip"><div class="bn-sh"><span>🎟 Kupon · ${n} maç</span><span>${A.gun ? escH(A.gun) : 'Tüm hafta'}</span></div>${satir}
 <div class="bn-sf">${k.eksik ? `<div style="color:#f87171">⚠️ Hedef ${o2(+A.hedef)} oran tutmadı, en fazla bu kadar çıkıyor.</div>` : ''}
@@ -97,7 +103,7 @@
 <div><span>Olası kazanç</span><b>${(k.oran * y).toLocaleString('tr-TR', { maximumFractionDigits: 2 })} TL</b></div>
 <div class="bn-sm"><span>Bot: hepsinin tutma ihtimali</span><span>${yuzde(k.p)}</span></div>
 <div class="bn-sm"><span>Bota göre uzun vadede dönüş</span><span>${o2(k.oran * k.p)} x</span></div>
-<button class="filter-btn" style="width:100%;margin-top:6px" onclick="bnKopyala()">📋 Kuponu kopyala (resim)</button></div></div>`;
+<button class="filter-btn" style="width:100%;margin-top:6px" onclick="bnKopyala()">📋 Kuponu kopyala (resim)</button>${geri}</div></div>`;
     }
     function ciz() {
         const el = kok(); if (!el) return;
@@ -125,7 +131,7 @@ ${V ? `<div class="hd-note" style="margin-top:6px">Son tarama: ${new Date(V.gunc
             return `<div class="bn-lc"><label><input type="checkbox" ${ac ? 'checked' : ''} onchange="bnLig('${escH(l.k)}',this.checked)"> ${escH(l.ad)} <span class="hd-note">(${l.n})</span></label><input class="bn-in" type="number" step="0.1" min="1.05" placeholder="${String(A.ligOran).replace('.', ',')}" value="${A.ozel[l.k] || ''}" onchange="bnOzel('${escH(l.k)}',this.value)"></div>`; }).join('')}</div></div>`;
         const kuponda = new Set(k.kupon.map(x => x.k));
         const bloklar = `<div class="hd-panel"><div class="hd-ptitle">Lig blokları</div><div class="hd-note">Yeşil olanlar kuponda. Her blokta botun en garanti gördüğü kombinasyon seçildi.</div>${k.bloklar.sort((a, b) => (b.b ? b.b.p : -1) - (a.b ? a.b.p : -1)).map(x => `<div class="bn-blk ${kuponda.has(x.k) ? 'var' : ''}"><h4><span>${kuponda.has(x.k) ? '✅ ' : ''}${escH(x.ad)}</span><span>${x.b ? `${o2(x.b.oran)} oran · ${yuzde(x.b.p)}` : `<span class="hd-note">${o2(x.hedef)} oran tutmuyor (${x.maclar.length} maç)</span>`}</span></h4>
-${x.b ? `<table class="bn-t">${x.b.secim.map(({ m, b }) => `<tr><td>${saat(m.t)}</td><td>${escH(m.ev)} - ${escH(m.dep)}</td><td>${escH(b.ad)}</td><td>${yuzde(b.p)}</td><td><b>${o2(b.oran)}</b></td></tr>`).join('')}</table>` : ''}</div>`).join('') || '<div class="hd-note">Seçili gün ve liglerde maç yok.</div>'}</div>`;
+${x.b ? `<table class="bn-t">${x.b.secim.map(({ m, b }) => `<tr style="${(A.cikan || []).includes(m.id) ? 'text-decoration:line-through;opacity:.5' : ''}"><td>${saat(m.t)}</td><td>${escH(m.ev)} - ${escH(m.dep)}</td><td>${escH(b.ad)}</td><td>${yuzde(b.p)}</td><td><b>${o2(b.oran)}</b></td></tr>`).join('')}</table>` : ''}</div>`).join('') || '<div class="hd-note">Seçili gün ve liglerde maç yok.</div>'}</div>`;
         el.innerHTML = `<div class="bn-w">${ust}${ayar}<div class="bn-grid"><div>${ligPanel}${bloklar}</div><div>${slip(k)}</div></div></div>`;
         window.__bnKupon = k;
     }
@@ -141,6 +147,8 @@ ${x.b ? `<table class="bn-t">${x.b.secim.map(({ m, b }) => `<tr><td>${saat(m.t)}
         yukleniyor = false; ciz();
     };
     window.bnAyar = (k, v) => { A[k] = typeof v === 'boolean' ? v : k === 'gun' ? v : +v; if (k === 'ligOran') A.mod = ''; kaydet(); ciz(); };
+    window.bnCikar = id => { A.cikan = [...new Set([...(A.cikan || []), id])]; kaydet(); ciz(); };
+    window.bnGeri = () => { A.cikan = []; kaydet(); ciz(); };
     window.bnMod = m => { A.mod = m; A.ligOran = MOD[m][1]; kaydet(); ciz(); };
     window.bnOzel = (k, v) => { if (+v > 1) A.ozel[k] = +v; else delete A.ozel[k]; kaydet(); ciz(); };
     window.bnLig = (k, ac) => { const s = new Set(A.ligler || V.maclar.map(ligKey).filter(x => ANA.has(x))); ac ? s.add(k) : s.delete(k); A.ligler = [...s]; kaydet(); ciz(); };
