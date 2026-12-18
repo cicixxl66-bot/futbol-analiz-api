@@ -97,7 +97,7 @@
 <div><span>Olası kazanç</span><b>${(k.oran * y).toLocaleString('tr-TR', { maximumFractionDigits: 2 })} TL</b></div>
 <div class="bn-sm"><span>Bot: hepsinin tutma ihtimali</span><span>${yuzde(k.p)}</span></div>
 <div class="bn-sm"><span>Bota göre uzun vadede dönüş</span><span>${o2(k.oran * k.p)} x</span></div>
-<button class="filter-btn" style="width:100%;margin-top:6px" onclick="bnKopyala()">📋 Kuponu kopyala</button></div></div>`;
+<button class="filter-btn" style="width:100%;margin-top:6px" onclick="bnKopyala()">📋 Kuponu kopyala (resim)</button></div></div>`;
     }
     function ciz() {
         const el = kok(); if (!el) return;
@@ -145,10 +145,63 @@ ${x.b ? `<table class="bn-t">${x.b.secim.map(({ m, b }) => `<tr><td>${saat(m.t)}
     window.bnOzel = (k, v) => { if (+v > 1) A.ozel[k] = +v; else delete A.ozel[k]; kaydet(); ciz(); };
     window.bnLig = (k, ac) => { const s = new Set(A.ligler || V.maclar.map(ligKey).filter(x => ANA.has(x))); ac ? s.add(k) : s.delete(k); A.ligler = [...s]; kaydet(); ciz(); };
     window.bnLigHepsi = t => { A.ligler = t === 'ana' ? null : t === 'hepsi' ? [...new Set(V.maclar.map(ligKey))] : []; kaydet(); ciz(); };
-    window.bnKopyala = function () {
+    // Kuponu resim olarak çiz (sağdaki kupon kutusunun aynısı)
+    function kuponResmi(k) {
+        const W = 640, P = 18, satirH = 52, grupH = 30, ustH = 54, altH = 150;
+        const n = k.kupon.reduce((t, x) => t + x.b.secim.length, 0);
+        const H = ustH + k.kupon.length * grupH + n * satirH + altH;
+        const c = document.createElement('canvas'), r = 2; c.width = W * r; c.height = H * r;
+        const g = c.getContext('2d'); g.scale(r, r);
+        const yaz = (t, x, y, font, renk, hiza = 'left', maxW) => {
+            g.font = font; g.fillStyle = renk; g.textAlign = hiza; t = String(t);
+            if (maxW && g.measureText(t).width > maxW) { while (t.length > 3 && g.measureText(t + '…').width > maxW) t = t.slice(0, -1); t += '…'; }
+            g.fillText(t, x, y);
+        };
+        const F = 'Arial, Helvetica, sans-serif';
+        g.fillStyle = '#14171c'; g.fillRect(0, 0, W, H);
+        g.fillStyle = '#f5b400'; g.fillRect(0, 0, W, ustH);
+        yaz(`🎟 Kupon · ${n} maç`, P, 34, `bold 20px ${F}`, '#111');
+        yaz(A.gun || 'Tüm hafta', W - P, 34, `bold 16px ${F}`, '#111', 'right');
+        let y = ustH;
+        for (const x of k.kupon) {
+            g.fillStyle = '#1b2027'; g.fillRect(0, y, W, grupH);
+            yaz(`${x.ad}  ·  blok ${o2(x.b.oran)}`.toLocaleUpperCase('tr-TR'), P, y + 20, `bold 12px ${F}`, '#f5b400');
+            y += grupH;
+            for (const { m, b } of x.b.secim) {
+                g.fillStyle = '#1f242b'; g.fillRect(0, y, W, 1);
+                yaz(`${m.ev} - ${m.dep}`, P, y + 21, `bold 15px ${F}`, '#e6e6e6', 'left', W - 140);
+                yaz(`${saat(m.t)}  ·  ${b.ad}`, P, y + 41, `13px ${F}`, '#9fb3a5', 'left', W - 140);
+                yaz(o2(b.oran), W - P, y + 32, `bold 18px ${F}`, '#f5b400', 'right');
+                y += satirH;
+            }
+        }
+        g.fillStyle = '#0f1216'; g.fillRect(0, y, W, altH); g.fillStyle = '#2a2f37'; g.fillRect(0, y, W, 1);
+        const yt = +A.yatir || 0;
+        yaz('Toplam oran', P, y + 34, `15px ${F}`, '#e6e6e6'); yaz(o2(k.oran), W - P, y + 36, `bold 26px ${F}`, '#f5b400', 'right');
+        yaz('Yatırım', P, y + 66, `15px ${F}`, '#e6e6e6'); yaz(`${yt.toLocaleString('tr-TR')} TL`, W - P, y + 66, `bold 15px ${F}`, '#e6e6e6', 'right');
+        yaz('Olası kazanç', P, y + 94, `15px ${F}`, '#e6e6e6'); yaz(`${(k.oran * yt).toLocaleString('tr-TR', { maximumFractionDigits: 2 })} TL`, W - P, y + 94, `bold 17px ${F}`, '#4ade80', 'right');
+        yaz(`Bot: hepsinin tutma ihtimali ${yuzde(k.p)}`, P, y + 128, `12px ${F}`, '#9fb3a5');
+        yaz(new Date().toLocaleString('tr-TR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }), W - P, y + 128, `12px ${F}`, '#9fb3a5', 'right');
+        return c;
+    }
+    const bildir = (t, iyi = true) => {
+        const d = document.createElement('div'); d.textContent = t;
+        d.style.cssText = `position:fixed;left:50%;bottom:30px;transform:translateX(-50%);z-index:9999;padding:10px 18px;border-radius:10px;font-weight:700;color:#fff;background:${iyi ? '#16a34a' : '#b45309'};box-shadow:0 4px 16px rgba(0,0,0,.4)`;
+        document.body.appendChild(d); setTimeout(() => d.remove(), 2600);
+    };
+    window.bnKopyala = async function () {
         const k = window.__bnKupon; if (!k || !k.kupon.length) return;
-        const txt = k.kupon.flatMap(x => x.b.secim.map(({ m, b }) => `${saat(m.t)} | ${m.ev} - ${m.dep} | ${b.ad} | ${o2(b.oran)}`)).join('\n') + `\nToplam oran: ${o2(k.oran)}`;
-        (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => alert('Kupon kopyalandı'), () => prompt('Kuponu kopyala:', txt));
+        const c = kuponResmi(k);
+        const blob = new Promise(res => c.toBlob(res, 'image/png'));
+        try {
+            if (!navigator.clipboard || !window.ClipboardItem) throw new Error('pano yok');
+            await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+            bildir('✅ Kupon resmi kopyalandı. WhatsApp\'ta Ctrl+V ile yapıştır.');
+        } catch (e) {   // tarayıcı resmi panoya almıyorsa indir
+            const a = document.createElement('a'); a.href = URL.createObjectURL(await blob); a.download = `kupon-${o2(k.oran).replace(',', '_')}-oran.png`;
+            document.body.appendChild(a); a.click(); a.remove();
+            bildir('Tarayıcı resmi panoya almadı, resim indirildi.', false);
+        }
     };
     window.betnanoAc = function () { if (!V && !yukleniyor) bnTara(false); else ciz(); };
 })();
