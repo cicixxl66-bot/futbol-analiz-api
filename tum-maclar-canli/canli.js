@@ -276,7 +276,9 @@ function oranlar(g) {
         const ev = Object.values(m.event || {});
         // Bot Betnano kuponu: ev gol atar, deplasman gol atar, MS 1 / MS 2 ve 1,5 Üst
         if (m.type === 'Team1ScoreYes/no' || m.type === 'Team2ScoreYes/No') {
-            const e = ev.find(x => /evet|yes/i.test(x.name || x.type || '')); if (e) b4[m.type.startsWith('Team1') ? 'ev' : 'dep'] = num(e.price);
+            const k = m.type.startsWith('Team1') ? 'ev' : 'dep';
+            const e = ev.find(x => /evet|yes/i.test(x.name || x.type || '')), h = ev.find(x => /hayır|hayir|^no$/i.test(String(x.name || x.type || '').trim()));
+            if (e) b4[k] = num(e.price); if (h) b4[k + 'H'] = num(h.price);
             continue;
         }
         if (m.type === 'OutcomeAndTotal15') {

@@ -351,9 +351,44 @@ async function betnanoKupon(bitis) {
     return v;
 }
 
+// ---------- Betnano sekmesi: seçili liglerde 4 bahis, Betnano oranı + bot olasılığı (yoksa piyasa olasılığı) ----------
+let BT = { t: 0, v: null };
+const B4_AD = { ev: 'Gol Atar: Evet', dep: 'Gol Atar: Evet', ms1u: 'Maç Sonucu ve Toplam Gol 1.5: 1 ve Üst', ms2u: 'Maç Sonucu ve Toplam Gol 1.5: 2 ve Üst' };
+function piyasaP(o, kod) {   // Betnano oranından site payı çıkarılmış olasılık
+    const b = +o[kod]; if (!(b > 1)) return null;
+    const h = +o[kod + 'H']; if (h > 1) return (1 / b) / (1 / b + 1 / h);
+    return Math.min(0.97, 1 / b / 1.07);   // kombine bahiste karşı oran yok: ortalama site payı
+}
+async function betnanoTara(zorla) {
+    if (!zorla && BT.v && Date.now() - BT.t < 5 * 60e3) return BT.v;
+    if (zorla) { BN.t = 0; B4C = { t: 0, bitis: 0, v: null }; }
+    const bitis = haftaSonu();
+    const bot = await betnanoKupon(bitis);   // botun maçları (olasılıklar burada)
+    const botBn = new Map();
+    for (const m of bot.maclar) { const x = { ev: m.ev, dep: m.dep, t: m.t }, b = bnBul(x); if (b) botBn.set(b.id, m); }
+    const out = [];
+    for (const b of BN.v) {
+        if (!(b.baslama > Date.now() + 10 * 60e3 && b.baslama <= bitis) || !b.b4) continue;
+        const o = b.b4, m = botBn.get(b.id), botP = {};
+        if (m) for (const h of m.hepsi) botP[h.ad.startsWith('MS 1') ? 'ms1u' : h.ad.startsWith('MS 2') ? 'ms2u' : h.ad.startsWith(m.ev) ? 'ev' : 'dep'] = h.p / 100;
+        const ev = String(b.ev).trim(), dep = String(b.dep).trim();
+        const bahis = ['ev', 'dep', 'ms1u', 'ms2u'].filter(k => +o[k] > 1).map(k => {
+            const pb = botP[k] != null ? botP[k] : null, pp = piyasaP(o, k);
+            const p = pb != null ? (pp != null ? 0.85 * pb + 0.15 * pp : pb) : pp;   // bot varsa bot ağırlıklı, yoksa piyasa
+            return { kod: k, ad: k === 'ev' ? `${ev} ${B4_AD.ev}` : k === 'dep' ? `${dep} ${B4_AD.dep}` : B4_AD[k], oran: +o[k], p: +p.toFixed(4), kaynak: pb != null ? 'bot' : 'piyasa', deger: +(o[k] * p - 1).toFixed(3) };
+        }).filter(x => x.p);
+        if (bahis.length) out.push({ id: b.id, t: b.baslama, ulke: (b.ulkeAd || b.ulke || '').trim(), lig: (b.lig || '').trim(), kademe: b.kademe, ev, dep, bot: !!m, bahis });
+    }
+    out.sort((a, c) => a.t - c.t);
+    BT = { t: Date.now(), v: { guncel: Date.now(), bitis, macSayisi: out.length, botlu: out.filter(m => m.bot).length, maclar: out } };
+    return BT.v;
+}
+
 // ---------- Express ----------
 module.exports = function kuponAnalizModul(app) {
     const express = require('express');
+    app.get('/betnano-ui.js', (req, res) => res.sendFile(require('path').join(__dirname, 'betnano-ui.js')));
+    app.get('/api/betnano-tara', async (req, res) => { try { res.json(await betnanoTara(req.query.zorla === '1')); } catch (e) { res.status(500).json({ hata: e.message }); } });
     app.get('/api/betnano-kupon', async (req, res) => { try { res.json(await betnanoKupon(+req.query.bitis || 0)); } catch (e) { res.status(500).json({ hata: e.message }); } });
     app.get('/api/analiz/durum', (req, res) => res.json({ yapayZeka: !!process.env.GEMINI_API_KEY }));
     app.get('/api/analiz/maclar', async (req, res) => {
