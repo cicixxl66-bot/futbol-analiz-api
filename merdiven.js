@@ -330,6 +330,7 @@ async function yazici(q) {
     }
     const hedef = Math.min(1000, Math.max(1.3, parseFloat(q.hedef) || 3)), gun = ['bugun', 'yarin', 'hafta', '7'].includes(q.gun) ? q.gun : 'hafta';
     const ayar = ayarAl(q), H = await canliHavuz(bitisAl(gun), ayar); if (!H) return { hazirlaniyor: true };
+    if (ayar.yalnizBn && !H.bnSay) return { hata: 'Betnano oranları henüz gelmedi (servis uyanıyor olabilir). 20-30 saniye sonra tekrar "Kupon ver"e bas.' };
     const kupon = tekKupon(H.maclar, hedef, ayar.banko);
     if (!kupon) return { hata: !H.maclar.length ? (ayar.banko ? 'Bu zaman aralığında banko (bot %85+, oran 1,03+) bahis yok.' : 'Bu zaman aralığında botun analiz ettiği maç yok.')
         : ayar.banko ? `Banko modunda bu aralıkta ${hedef.toLocaleString('tr-TR')} orana yetecek kadar Betnano bankosu yok (en fazla 40 maç). Hedefi düşür ya da günü "Bu hafta" yap.`
