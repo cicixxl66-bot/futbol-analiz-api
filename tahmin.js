@@ -46,11 +46,19 @@ function sezonlar(t = new Date()) {
     const out = []; for (let k = SEZON_SAYISI - 1; k >= 0; k--) out.push(s(y - k));
     return out;
 }
+// İngiltere saatini UTC'ye çevir: yaz saati mart ve ekimin son pazarı 01:00 UTC'de değişir
+function ingSaatUtc(y, ay, g, ss, dd) {
+    const sonPazar = m => { const d = new Date(Date.UTC(y, m, 31, 1)); return d.getTime() - d.getUTCDay() * 864e5; };
+    const t = Date.UTC(y, ay - 1, g, ss, dd);
+    return t >= sonPazar(2) && t < sonPazar(9) ? t - 3600e3 : t;
+}
 function csvOku(metin, kod) {
     const satir = metin.replace(/^﻿/, '').split(/\r?\n/).filter(Boolean);
     if (satir.length < 2) return [];
     const b = satir[0].split(','), ix = k => b.indexOf(k);
     const I = { d: ix('Date'), h: ix('HomeTeam'), a: ix('AwayTeam'), fh: ix('FTHG'), fa: ix('FTAG'), hh: ix('HTHG'), ha: ix('HTAG'), yh: ix('HY'), ya: ix('AY'), ch: ix('HC'), ca: ix('AC'), rh: ix('HR'), ra: ix('AR'), sh: ix('HST'), sa: ix('AST'), th: ix('HS'), ta: ix('AS'), kh: ix('HF'), ka: ix('AF') };
+    // Başlama saati (İngiltere saati) ve maç öncesi ortalama oranlar: yalnız 1000 oran merdiveninin geçmiş testinde kullanılır
+    const iS = ix('Time'), iO = ['AvgH', 'AvgD', 'AvgA', 'Avg>2.5', 'Avg<2.5'].map(ix), iB = ['B365H', 'B365D', 'B365A', 'B365>2.5', 'B365<2.5'].map(ix);
     if (I.d < 0 || I.h < 0 || I.fh < 0) return [];
     const out = [];
     for (let i = 1; i < satir.length; i++) {
@@ -58,7 +66,10 @@ function csvOku(metin, kod) {
         const [g, a, y] = (c[I.d] || '').split('/'); if (!y) continue;
         const yil = y.length === 2 ? 2000 + +y : +y;
         const fh = n('fh'), fa = n('fa'); if (fh == null || fa == null || isNaN(fh)) continue;
-        out.push({ kod, t: Date.UTC(yil, +a - 1, +g, 12), h: c[I.h].trim(), a: c[I.a].trim(), fh, fa, hh: n('hh'), ha: n('ha'), yh: n('yh'), ya: n('ya'), ch: n('ch'), ca: n('ca'), sh: n('sh'), sa: n('sa'), th: n('th'), ta: n('ta'), kh: n('kh'), ka: n('ka') });
+        const [ss, dd] = iS >= 0 ? (c[iS] || '').split(':').map(Number) : [];
+        const od = iO.map((j, k) => { const v = +(c[j] || c[iB[k]]); return v > 1 ? v : null; });
+        out.push({ kod, t: Date.UTC(yil, +a - 1, +g, 12), ko: ss >= 0 && ss < 24 ? ingSaatUtc(yil, +a, +g, ss, dd || 0) : null, od: od[0] && od[1] && od[2] ? { h: od[0], d: od[1], a: od[2], o25: od[3], u25: od[4] } : null,
+            h: c[I.h].trim(), a: c[I.a].trim(), fh, fa, hh: n('hh'), ha: n('ha'), yh: n('yh'), ya: n('ya'), ch: n('ch'), ca: n('ca'), sh: n('sh'), sa: n('sa'), th: n('th'), ta: n('ta'), kh: n('kh'), ka: n('ka') });
     }
     return out;
 }
@@ -67,15 +78,16 @@ const D = { maclar: {}, model: {}, son: 0, hata: '' };
 
 async function indir() {
     const yeni = {};
+    let agYok = false;   // football-data bir kez erişilemezse (ör. bilgisayardan engelli) kalan ligler için beklemeden veri/ klasörü
     for (const kod of KODLAR) {
         let rows = [];
         for (const s of sezonlar()) {
             const yerel = path.join(__dirname, 'veri', `${s}_${kod}.csv`);
             let metin = null;
-            try {
+            if (!agYok) try {
                 const r = await fetch(`https://football-data.co.uk/mmz4281/${s}/${kod}.csv`, { signal: AbortSignal.timeout(30000) });
                 if (r.ok) metin = Buffer.from(await r.arrayBuffer()).toString('latin1');
-            } catch (e) { D.hata = 'indirme: ' + e.message; }
+            } catch (e) { D.hata = 'indirme: ' + e.message; agYok = true; }
             if (!metin) try { metin = fs.readFileSync(yerel, 'latin1'); } catch (e) {}
             if (metin) rows = rows.concat(csvOku(metin, kod));
         }
@@ -85,10 +97,10 @@ async function indir() {
     for (const kod of Object.keys(EK_LIG)) {
         const yerel = path.join(__dirname, 'veri', `ek_${kod}.csv`);
         let metin = null;
-        try {
+        if (!agYok) try {
             const r = await fetch(`https://www.football-data.co.uk/new/${kod}.csv`, { signal: AbortSignal.timeout(30000) });
             if (r.ok) metin = Buffer.from(await r.arrayBuffer()).toString('latin1');
-        } catch (e) {}
+        } catch (e) { agYok = true; }
         if (!metin) try { metin = fs.readFileSync(yerel, 'latin1'); } catch (e) {}
         const rows = metin ? csvOkuEk(metin, kod) : [];
         if (rows.length) yeni[kod] = rows;

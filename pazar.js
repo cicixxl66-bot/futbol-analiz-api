@@ -235,7 +235,7 @@ function yaklasan(gun) {
         const mm = tahmin.macModeli({ ligId: c.id, ligAd: c.name, ev: g.team1_name, dep: g.team2_name, zaman: t });
         if (!mm || mm.m.macE < 5 || mm.m.macD < 5) continue;
         gor.add(g.id);
-        out.push({ id: String(g.id), t, lig: mm.lig, ev: g.team1_name.trim(), dep: g.team2_name.trim(), p: duzelt(D.kal, hamOlasilik(mm.m, D.sayac[mm.kod] || yeniSayac(), mm.ev, mm.dep)) });
+        out.push({ id: String(g.id), t, lig: mm.lig, kod: mm.kod, mev: mm.ev, mdep: mm.dep, ev: g.team1_name.trim(), dep: g.team2_name.trim(), p: duzelt(D.kal, hamOlasilik(mm.m, D.sayac[mm.kod] || yeniSayac(), mm.ev, mm.dep)) });
     }
     return out.sort((a, b) => a.t - b.t);
 }
@@ -274,4 +274,4 @@ module.exports = function pazarModul(app) {
     setInterval(testEt, 60e3).unref();
     setTimeout(testEt, 15e3).unref();
 };
-module.exports._test = { atarKarne, testEt, D, karne, tavanBul, KAT, yaklasan, sec };
+module.exports._test = { atarKarne, testEt, D, karne, tavanBul, KAT, yaklasan, sec, sonuc, ad };

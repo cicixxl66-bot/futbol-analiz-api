@@ -464,4 +464,7 @@ module.exports = function kuponAnalizModul(app) {
     });
 };
 module.exports.betnanoKupon = betnanoKupon;
+// 1000 oran merdiveni ve hazır kupon yazıcısı (merdiven.js) Betnano oranlarını buradan alır
+module.exports.betnanoListe = async (bekle = 20000) => { await Promise.race([betnano(), new Promise(r => setTimeout(r, bekle))]); return BN.v; };
+module.exports.bnBul = bnBul;
 module.exports._test = { liste, katalog, pazarBul, pazarAl, metindenKupon, analiz, sonucTuttu };

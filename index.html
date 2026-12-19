@@ -893,6 +893,7 @@ body:not([data-tab="home"]):not([data-tab="matches"]):not([data-tab="predictions
     <div class="nav-grp"><div class="nav-title">Genel</div><div class="nav-items">
         <button class="main-tab active" data-tab="home" onclick="switchMainTab('home')"><i>⌂</i><span>Ana Sayfa</span></button>
         <button class="main-tab" data-tab="hazir" onclick="switchMainTab('hazir')"><i>🎯</i><span>Hazır Kupon</span></button>
+        <button class="main-tab" data-tab="merdiven" onclick="switchMainTab('merdiven')"><i>🪜</i><span>1000 Merdiven</span></button>
         <button class="main-tab" data-tab="betnano" onclick="switchMainTab('betnano')"><i>🎰</i><span>Betnano</span></button>
         <button class="main-tab" data-tab="garanti" onclick="switchMainTab('garanti')"><i>🛡️</i><span>En Garanti</span></button>
         <button class="main-tab" data-tab="analizk" onclick="switchMainTab('analizk')"><i>🔎</i><span>Kupon Analizi</span></button>
@@ -940,6 +941,7 @@ body:not([data-tab="home"]):not([data-tab="matches"]):not([data-tab="predictions
     <div class="home-layout">
         <aside class="hd-side" id="hdSide"></aside>
         <main class="home-main-column">
+            <div id="yzKart"></div>
             <div class="hd-stats" id="hdStats"></div>
             <section class="hd-hero"><div class="smart-overview-head">
                 <div><div class="eyebrow"><span class="pulse-dot"></span> YAPAY ZEKÂ DESTEKLİ FUTBOL ANALİZİ</div><h2>AI Analiz <span>Merkezi</span></h2><p>Günün öne çıkan maçları ve yapay zekâ yorumları.</p></div>
@@ -1001,10 +1003,11 @@ body:not([data-tab="home"]):not([data-tab="matches"]):not([data-tab="predictions
 <div id="basketbolMain" class="hd-page" style="display:none;"></div>
 <div id="voleybolMain" class="hd-page" style="display:none;"></div>
 <div id="betnanoMain" class="hd-page" style="display:none;"></div>
+<div id="merdivenMain" class="hd-page" style="display:none;"></div>
 <style>.yeni-panel{padding:0;margin:0 auto;max-width:1400px}.yeni-panel iframe{display:block;width:100%;height:calc(100vh - 150px);min-height:620px;border:0;border-radius:14px;background:#0c1411}@media(max-width:760px){.yeni-panel iframe{height:calc(100vh - 140px);border-radius:0}}</style>
 <script>
 window.addEventListener('DOMContentLoaded', function () {
-    var YENI = { garanti: 'garantiMain', analizk: 'analizkMain', hazir: 'hazirMain', tahmin: 'tahminMain', takip: 'takipMain', basketbol: 'basketbolMain', voleybol: 'voleybolMain', betnano: 'betnanoMain' };
+    var YENI = { garanti: 'garantiMain', analizk: 'analizkMain', hazir: 'hazirMain', tahmin: 'tahminMain', takip: 'takipMain', basketbol: 'basketbolMain', voleybol: 'voleybolMain', betnano: 'betnanoMain', merdiven: 'merdivenMain' };
     var eski = window.switchMainTab;
     window.switchMainTab = function (tab) {
         Object.keys(YENI).forEach(function (k) { var e = document.getElementById(YENI[k]); if (e) e.style.display = 'none'; });
@@ -1017,6 +1020,7 @@ window.addEventListener('DOMContentLoaded', function () {
         if (tab === 'basketbol') return window.basketbolAc();
         if (tab === 'voleybol') return window.voleybolAc();
         if (tab === 'betnano') return window.betnanoAc();
+        if (tab === 'merdiven') return window.merdivenAc();
         var f = p.querySelector('iframe'); if (!f.getAttribute('src')) f.src = f.dataset.src;
     };
 });
@@ -4191,5 +4195,6 @@ setInterval(checkBotStatus, 30000);
 <script src="/basketbol-ui.js"></script>
 <script src="/voleybol-ui.js"></script>
 <script src="/betnano-ui.js"></script>
+<script src="/yazici-ui.js"></script>
 </body>
 </html>
