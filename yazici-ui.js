@@ -15,7 +15,7 @@
     const KAYNAK = { betnano: 'Betnano', yaklasik: 'Betnano MS\'den', tahmini: 'tahmini oran' };
     const DURUM = { tuttu: '✅', yatti: '❌', oynaniyor: '🔴', bekliyor: '⏱️', 'sonuc-bekleniyor': '⌛', bilinmiyor: '❔' };
     const DURUM_AD = { tuttu: 'tuttu', yatti: 'yattı', oynaniyor: 'oynanıyor', bekliyor: 'bekliyor', 'sonuc-bekleniyor': 'sonuç bekleniyor', bilinmiyor: '?' };
-    let A = { hedef: 3, gun: 'hafta', yatir: 100, ses: true, mHedef: 1000, mStil: 'karisik', mGun: 'hafta', minOran: 1.15, minP: '', yalnizBn: false };
+    let A = { hedef: 3, gun: 'hafta', yatir: 100, ses: true, mHedef: 1000, mStil: 'karisik', mGun: 'hafta', minOran: 1.15, minP: '', yalnizBn: false, banko: false };
     try { A = { ...A, ...JSON.parse(localStorage.getItem('yzAyar') || '{}') }; } catch (e) {}
     const kaydet = () => { try { localStorage.setItem('yzAyar', JSON.stringify(A)); } catch (e) {} };
     const al = async url => { const r = await fetch(url); const j = await r.json(); if (!r.ok && !j.hata) j.hata = 'HTTP ' + r.status; return j; };
@@ -209,7 +209,7 @@
         fis.innerHTML = '<div class="bas c"><b>⚽ FUTBOL ANALİZ BOTU</b></div><div class="cz"></div><div class="c">Bot bütün analizleri tarıyor…<br><small>Betnano oranları ilk seferde 20-30 sn sürebilir</small></div>';
         document.getElementById('yzYazici').classList.add('bas');
         if (istek.hazir) { fis.style.transform = ''; SON = { ...istek.hazir, no: fisNo() }; return bas(SON); }
-        const q = new URLSearchParams(istek.mod === 'basamak' ? { mod: 'basamak' } : { hedef: istek.hedef, gun: istek.gun, minOran: A.minOran, minP: A.minP || '', yalnizBn: A.yalnizBn ? 1 : 0, haric: HARIC.join(',') });
+        const q = new URLSearchParams(istek.mod === 'basamak' ? { mod: 'basamak' } : { hedef: istek.hedef, gun: istek.gun, minOran: A.minOran, minP: A.banko ? '' : A.minP || '', yalnizBn: A.yalnizBn ? 1 : 0, banko: A.banko ? 1 : 0, haric: HARIC.join(',') });
         let V = null;
         for (let d = 0; d < 25; d++) { try { V = await al('/api/yazici?' + q); } catch (e) { V = { hata: 'Sunucuya ulaşılamadı: ' + e.message }; } if (!V.hazirlaniyor) break; fis.querySelector('.c').innerHTML = 'Bot verileri hazırlanıyor… (ilk açılışta 1-2 dk)'; await new Promise(r => setTimeout(r, 6000)); }
         fis.style.transform = '';
@@ -228,12 +228,15 @@
 <div class="yz-sec">${hedefler.map(h => `<button class="yz-cip ${A.hedef === h && A.mod !== 'basamak' ? 'on' : ''}" data-h="${h}">${h} oran</button>`).join('')}
 <input class="yz-in" id="yzElle" type="number" step="0.1" min="1.3" placeholder="elle" value="${hedefler.includes(A.hedef) ? '' : A.hedef}">
 <button class="yz-cip ${A.mod === 'basamak' ? 'on' : ''}" data-h="basamak">🪜 Merdivenin sıradaki basamağı</button>
-<select class="yz-sel" id="yzGun"><option value="hafta">Bu hafta</option><option value="bugun">Bugün</option><option value="yarin">Yarın</option><option value="7">7 gün</option></select></div></div>
+<select class="yz-sel" id="yzGun"><option value="hafta">Bu hafta</option><option value="bugun">Bugün</option><option value="yarin">Yarın</option><option value="7">7 gün</option></select>
+<button class="yz-cip ${A.banko ? 'on' : ''}" id="yzBanko" title="Galatasaray gol atar 1,04 gibi bankolar">🛡️ Banko modu ${A.banko ? 'açık' : 'kapalı'}</button></div>
+${A.banko ? '<p style="margin-top:6px;color:#e9dcb5">🛡️ Banko modu: maç başı 1,03\'ten başlayan, botun en az %85 dediği bahisler. Kupon uzun olur; çok maç yan yana geldiği için toplam tutma ihtimali düşer.</p>' : ''}</div>
 <button class="yz-ver" id="yzVer">🖨️ KUPON VER</button></section>`;
         yer.querySelector('#yzGun').value = A.gun;
         yer.querySelectorAll('.yz-cip').forEach(b => b.onclick = () => { if (b.dataset.h === 'basamak') A.mod = 'basamak'; else { A.mod = ''; A.hedef = +b.dataset.h; } kaydet(); kartCiz(); });
         yer.querySelector('#yzElle').onchange = e => { const v = parseFloat(String(e.target.value).replace(',', '.')); if (v >= 1.3) { A.hedef = v; A.mod = ''; kaydet(); kartCiz(); } };
         yer.querySelector('#yzGun').onchange = e => { A.gun = e.target.value; kaydet(); };
+        yer.querySelector('#yzBanko').onclick = () => { A.banko = !A.banko; kaydet(); kartCiz(); };
         yer.querySelector('#yzVer').onclick = () => yaziciAc(A.mod === 'basamak' ? { mod: 'basamak' } : { hedef: A.hedef, gun: A.gun });
     }
 
@@ -278,14 +281,14 @@
         const ok = (t, g) => t == null ? '–' : `${String(t).replace('.', ',')} / <span class="${g >= t - 2 ? 'md-iyi' : 'md-kotu'}">${String(g).replace('.', ',')}</span>`;
         const rows = T.stiller.map(s => `<tr><td><b>${esc(s.ad)}</b></td><td>${s.hafta}</td><td>${s.ortBasamak ?? '–'}</td><td>${s.ortBacak ?? '–'}</td><td>${ok(s.adim.tahmin, s.adim.gercek)}</td><td>${ok(s.bacak.tahmin, s.bacak.gercek)}</td>
 ${s.kilometre.map(z => `<td>${z.gercek} <small style="color:var(--muted)">/ ${String(z.beklenen).replace('.', ',')}</small></td>`).join('')}<td>${s.medyanUlasilan != null ? o2(s.medyanUlasilan) : '–'}</td></tr>`).join('');
-        const yz = T.yazici.map(z => `<tr><td><b>Hazır kupon ${z.hedef} oran</b></td><td>${z.n}</td><td>${z.ortOran ? o2(z.ortOran) : '–'}</td><td>${ok(z.tahmin, z.gercek)}</td></tr>`).join('');
+        const yz = T.yazici.map(z => `<tr><td><b>${z.banko ? '🛡️ Banko kupon' : 'Hazır kupon'} ${z.hedef} oran</b></td><td>${z.n}</td><td>${z.ortOran ? o2(z.ortOran) : '–'}</td><td>${z.ortMac ?? '–'}</td><td>${ok(z.tahmin, z.gercek)}</td></tr>`).join('');
         const hf = T.haftalar.map(h => `<details class="md-hf"><summary>${esc(gunAy(h.hafta))} hafta sonu · ${h.basamak} basamak · ${h.bacak} maç · ${okunur(h.toplamOran)} oran (bot ${yuzde(h.p)}) · ${h.adimlar.map(a => a.tuttu ? '✅' : '❌').join('')} → ${h.ulasilan > 1 ? `${okunur(h.ulasilan)} orana kadar geldi` : '1. basamakta yattı'}</summary>
 <div>${h.adimlar.map(a => `<div style="margin-top:8px"><b>${a.tuttu ? '✅' : '❌'} ${a.no}. basamak · ${o2(a.oran)} oran · bot ${yuzde(a.p)}</b>${bacakTablo(a.bacak)}</div>`).join('')}</div></details>`).join('');
         const et = T.esik && T.esik.tablo.length ? `<div style="overflow-x:auto;margin-bottom:10px"><table class="md-tt"><tr><th>Güven eşiği (maç başı en az)</th><th>Hafta</th><th>1000'e yetti</th><th>Ort. maç</th><th>Maç tuttu (bot / gerçek %)</th><th>Basamak tuttu (bot / gerçek %)</th></tr>
 ${T.esik.tablo.map(x => `<tr${x.minP === T.esik.secili ? ' style="background:#1a2a14"' : ''}><td><b>%${Math.round(x.minP * 100)}</b>${x.minP === T.esik.secili ? ' ✔ seçildi' : ''}</td><td>${x.hafta}</td><td>${x.tam}</td><td>${x.ortBacak ?? '–'}</td><td>${ok(x.tahmin, x.gercek)}</td><td>${ok(x.adimTahmin, x.adimGercek)}</td></tr>`).join('')}</table></div>` : '';
         return `${et}<p style="color:var(--muted);font-size:.84rem;margin:0 0 8px">Seçilen eşikte bu sezon ${T.haftaSay} hafta sonu (${T.ilk ? esc(gunAy(T.ilk)) : ''} – ${T.son ? esc(gunAy(T.son)) : ''}). ${esc(T.varsayim)}</p>
 <div style="overflow-x:auto"><table class="md-tt"><tr><th>Basamak tipi</th><th>Hafta</th><th>Ort. basamak</th><th>Ort. maç</th><th>Basamak tuttu<br>(bot dedi / gerçek %)</th><th>Maç tuttu<br>(bot / gerçek %)</th><th>10 oran<br>(ulaşan / bot bekl.)</th><th>30 oran</th><th>100 oran</th><th>1000 oran</th><th>Medyan ulaşılan</th></tr>${rows}</table></div>
-<div style="overflow-x:auto;margin-top:10px"><table class="md-tt"><tr><th>Yazıcı (hafta sonu tek kupon)</th><th>Hafta</th><th>Ort. oran</th><th>Tuttu (bot dedi / gerçek %)</th></tr>${yz}</table></div>
+<div style="overflow-x:auto;margin-top:10px"><table class="md-tt"><tr><th>Yazıcı (hafta sonu tek kupon)</th><th>Hafta</th><th>Ort. oran</th><th>Ort. maç</th><th>Tuttu (bot dedi / gerçek %)</th></tr>${yz}</table></div>
 ${T.duzeltme ? `<div class="md-not">📏 Bot merdivende seçtiği ${T.duzeltme.n} bahiste ortalama %${String(T.duzeltme.tahmin).replace('.', ',')} dedi, %${String(T.duzeltme.gercek).replace('.', ',')} tuttu. Canlı merdiven ve yazıcıdaki yüzdeler bu farka göre düzeltiliyor; test her veri yenilenişinde baştan çalışır.</div>` : ''}
 <h3 style="font-size:1.15rem;margin:12px 0 4px">Hafta hafta (Bot seçsin)</h3>${hf || '<div class="md-bos">Hafta yok.</div>'}`;
     }

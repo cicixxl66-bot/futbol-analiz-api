@@ -28,6 +28,9 @@ const SPAN = 30 * 3600e3;        // bir basamak en fazla 30 saate yayılır
 const MAX_BACAK = 8;             // bir basamakta en fazla maç
 const IZINLI = new Set(['Maç sonucu', 'Toplam gol', 'Takım golü', 'Handikap', 'Yarılar', 'Kombo', 'Korner', 'Sarı kart']);
 const BANT = [1.0, 1.3, 1.5, 1.8, 2.4, 4.01];   // her maçtan, her oran bandında en verimli bir bahis aday olur
+// Banko modu (yazıcı): maç başı 1,03'ten başlayan, botun en az %85 dediği bahisler; ince oran bantları ve ince dilim
+// (1,04'lük oranlar %1'lik dilimle yuvarlanınca çok kayıp olur), kuponda en fazla 40 maç.
+const BANT_BANKO = [1.0, 1.05, 1.08, 1.12, 1.2, 1.3], ADIM_BANKO = 0.004;
 const STIL = {
     karisik: { ad: 'Bot seçsin (2–5 oran)', lo: 2, hi: 5 },
     iki: { ad: 'Hep 2 oran', lo: 2, hi: 2.5 },
@@ -104,7 +107,7 @@ const esikBilgi = () => ({ secili: ESIK.secili, oto: ESIK.oto, tablo: ESIK.tablo
 
 // ---------- Bir maçın aday bahisleri ----------
 function adaySec(p, piyFn, ayar, sonuc) {
-    const K = PZ().KAT, en = new Array(BANT.length - 1).fill(null);
+    const K = PZ().KAT, BN = ayar.bant || BANT, en = new Array(BN.length - 1).fill(null);
     for (let i = 0; i < K.length; i++) {
         if (!IZINLI.has(K[i].kat)) continue;
         const pb = p[i]; if (Number.isNaN(pb) || pb < 0.5 || pb > 0.985) continue;
@@ -117,8 +120,8 @@ function adaySec(p, piyFn, ayar, sonuc) {
         else { if (ayar.yalnizBn) continue; oran = r2(0.93 / pb); pp = pb; kaynak = 'tahmini'; }
         if (pp < (ayar.minP ?? ESIK.secili)) continue;   // güven eşiği son olasılığa uygulanır
         if (ayar.duz) pp = duz(pp);
-        if (oran < ayar.minOran || oran >= BANT[BANT.length - 1]) continue;
-        const b = BANT.findIndex((x, j) => oran >= x && oran < BANT[j + 1]); if (b < 0) continue;
+        if (oran < ayar.minOran || oran >= BN[BN.length - 1]) continue;
+        const b = BN.findIndex((x, j) => oran >= x && oran < BN[j + 1]); if (b < 0) continue;
         const ver = Math.log(pp) / Math.log(oran);   // oran başına olasılık kaybı: 0'a yakın = verimli
         if (!en[b] || ver > en[b].ver) en[b] = { i, oran, p: pp, pBot: pb, kaynak, ver, ...(sonuc ? { o: sonuc[i] } : {}) };
     }
@@ -126,7 +129,7 @@ function adaySec(p, piyFn, ayar, sonuc) {
 }
 
 // ---------- En iyi bahis seti (çok seçenekli sırt çantası) ----------
-const hazirla = maclar => maclar.map(m => ({ ...m, aday: m.aday.map(a => ({ ...a, kb: kova(a.oran), lp: Math.log(a.p) })).filter(a => a.kb > 0) }))
+const hazirla = (maclar, adim = ADIM) => maclar.map(m => ({ ...m, aday: m.aday.map(a => ({ ...a, kb: Math.floor(Math.log(a.oran) / adim + 1e-9), lp: Math.log(a.p) })).filter(a => a.kb > 0) }))
     .filter(m => m.aday.length).sort((a, b) => a.t - b.t);
 function ekle(dp, m, W, maxB, bHi, iz) {   // dp[c*W+b]: c maç, b oran dilimiyle en yüksek Σ log p
     const yeni = dp.slice(), sec = iz ? new Int8Array(dp.length) : null;
@@ -229,9 +232,10 @@ function kur(maclar, hedef, stilKey) {
     if (!ad) for (const x of [500, 300, 200, 100, 50, 30, 10, 5, 3]) if (x < hedef && (ad = dis(ctx, x))) { ulasilan = x; break; }
     return ad ? { ...cikti(ad, hedef), tam: ulasilan === hedef, ulasilan } : null;
 }
-function tekKupon(maclar, hedef) {   // yazıcı: tek kupon, oran [hedef, hedef×1,3]
-    const maxB = hedef <= 5 ? 8 : hedef <= 30 ? 15 : 30;
-    const bl = secimBul(hazirla(maclar), kova(hedef * 1.3), maxB, kovaUst(hedef));
+function tekKupon(maclar, hedef, banko) {   // yazıcı: tek kupon, oran [hedef, hedef×1,3] (bankoda ×1,15)
+    const adim = banko ? ADIM_BANKO : ADIM, kv = o => Math.floor(Math.log(o) / adim + 1e-9), kvU = o => Math.ceil(Math.log(o) / adim - 1e-9);
+    const maxB = banko ? Math.min(40, Math.ceil(Math.log(hedef) / Math.log(1.04)) + 4) : hedef <= 5 ? 8 : hedef <= 30 ? 15 : 30;
+    const bl = secimBul(hazirla(maclar, adim), kv(hedef * (banko ? 1.15 : 1.3)), maxB, kvU(hedef));
     if (!bl) return null;
     const c = cikti([bl], hedef), s = c.basamak[0];
     return { bacak: s.bacak, oran: s.oran, p: s.p, adilP: 1 / s.oran, bas: s.bas, bit: s.bit };
@@ -239,8 +243,9 @@ function tekKupon(maclar, hedef) {   // yazıcı: tek kupon, oran [hedef, hedef�
 
 // ---------- Canlı maç havuzu ----------
 function ayarAl(q) {
-    const mp = parseFloat(q.minP);
-    return { minOran: Math.min(1.6, Math.max(1.05, parseFloat(q.minOran) || 1.15)), minP: mp >= 0.5 && mp <= 0.9 ? mp : ESIK.secili, yalnizBn: q.yalnizBn === '1', haric: new Set(String(q.haric || '').split(',').filter(Boolean)), duz: q.duz !== '0' };
+    const mp = parseFloat(q.minP), banko = q.banko === '1';
+    return { minOran: banko ? 1.03 : Math.min(1.6, Math.max(1.05, parseFloat(q.minOran) || 1.15)), minP: banko ? (mp >= 0.8 && mp <= 0.95 ? mp : 0.85) : mp >= 0.5 && mp <= 0.9 ? mp : ESIK.secili,
+        bant: banko ? BANT_BANKO : BANT, banko, yalnizBn: q.yalnizBn === '1', haric: new Set(String(q.haric || '').split(',').filter(Boolean)), duz: q.duz !== '0' };
 }
 async function canliHavuz(bitis, ayar) {
     const P = PZ(); if (!P.D.son) { P.testEt(); return null; }
@@ -324,17 +329,19 @@ async function yazici(q) {
     }
     const hedef = Math.min(1000, Math.max(1.3, parseFloat(q.hedef) || 3)), gun = ['bugun', 'yarin', 'hafta', '7'].includes(q.gun) ? q.gun : 'hafta';
     const ayar = ayarAl(q), H = await canliHavuz(bitisAl(gun), ayar); if (!H) return { hazirlaniyor: true };
-    const kupon = tekKupon(H.maclar, hedef);
-    if (!kupon) return { hata: H.maclar.length ? `Bu zaman aralığında ${hedef.toLocaleString('tr-TR')} orana ulaşan kupon kurulamadı. Günü "Bu hafta" yap ya da oranı düşür.` : 'Bu zaman aralığında botun analiz ettiği maç yok.', macSay: H.maclar.length };
-    return { guncel: Date.now(), mod: 'hedef', baslik: `HAZIR KUPON · ${hedef.toLocaleString('tr-TR')} ORAN HEDEF`, hedefYazi: `Hedef ${hedef.toLocaleString('tr-TR')} oran`, gun, macSay: H.maclar.length,
+    const kupon = tekKupon(H.maclar, hedef, ayar.banko);
+    if (!kupon) return { hata: !H.maclar.length ? (ayar.banko ? 'Bu zaman aralığında banko (bot %85+, oran 1,03+) bahis yok.' : 'Bu zaman aralığında botun analiz ettiği maç yok.')
+        : ayar.banko ? `Banko modunda bu aralıkta ${hedef.toLocaleString('tr-TR')} orana yetecek kadar banko yok (en fazla 40 maç). Hedefi düşür ya da günü "Bu hafta" yap.`
+        : `Bu zaman aralığında ${hedef.toLocaleString('tr-TR')} orana ulaşan kupon kurulamadı. Günü "Bu hafta" yap ya da oranı düşür.`, macSay: H.maclar.length };
+    return { guncel: Date.now(), mod: 'hedef', banko: ayar.banko, baslik: `${ayar.banko ? 'BANKO' : 'HAZIR'} KUPON · ${hedef.toLocaleString('tr-TR')} ORAN HEDEF`, hedefYazi: `Hedef ${hedef.toLocaleString('tr-TR')} oran`, gun, macSay: H.maclar.length,
         bnSay: H.maclar.filter(m => m.bn).length, duzeltme: duzBilgi(), minP: ayar.minP, esik: esikBilgi(), kupon };
 }
 
 // ---------- Geçmiş test ----------
 // Bu sezonun her hafta sonu (Cuma–Pazartesi): olasılıklar Bot Tahmin'in kendi kendini testinden (her maç yalnız önceki
 // maçlarla tahmin edildi), oranlar football-data maç öncesi ortalaması ya da botun adil oranının %7 altı.
-function haftaHavuzu(minP) {
-    const P = PZ(), ayar = { minOran: 1.15, minP, yalnizBn: false, duz: false }, hafta = new Map(), LA = TH().LIG_AD;
+function haftaHavuzu(minP, banko) {
+    const P = PZ(), ayar = { minOran: banko ? 1.03 : 1.15, minP, bant: banko ? BANT_BANKO : BANT, yalnizBn: false, duz: false }, hafta = new Map(), LA = TH().LIG_AD;
     for (const m of P.D.mac) {
         const r = m.r, t = r.ko || r.t, k = cumaBaslangic(t);
         if (t >= k + 4 * GUN) continue;   // Salı–Perşembe maçları sayılmaz
@@ -386,8 +393,11 @@ async function gecmisTest(zorla) {
         // 2) Seçilen eşikte basamak tipleri ve yazıcı
         const H = haftaHavuzu(ESIK.secili), S = {};
         for (const s of Object.keys(STIL)) S[s] = await degerlendir(H, s, s === 'karisik');
-        const YZ = [2, 3, 5].map(h => ({ hedef: h, n: 0, p: 0, t: 0, oran: 0 }));
-        for (const [, hv] of H) for (const z of YZ) { const c = tekKupon(hv, z.hedef); if (!c) continue; z.n++; z.p += c.p; z.t += c.bacak.every(b => b.o === 1); z.oran += c.oran; }
+        const YZ = [2, 3, 5].map(h => ({ hedef: h, n: 0, p: 0, t: 0, oran: 0, mac: 0 })), YB = [2, 3].map(h => ({ hedef: h, banko: true, n: 0, p: 0, t: 0, oran: 0, mac: 0 }));
+        const yzEkle = (z, c) => { if (!c) return; z.n++; z.p += c.p; z.t += c.bacak.every(b => b.o === 1); z.oran += c.oran; z.mac += c.bacak.length; };
+        for (const [, hv] of H) for (const z of YZ) yzEkle(z, tekKupon(hv, z.hedef));
+        await bekle();
+        for (const [, hv] of haftaHavuzu(0.85, true)) { for (const z of YB) yzEkle(z, tekKupon(hv, z.hedef, true)); await bekle(); }
         duzeltmeHesapla(S.karisik.ps, S.karisik.hits.reduce((a, b) => a + b, 0));
         TEST.v = {
             guncel: Date.now(), sure: Date.now() - bas, haftaSay: H.length, ilk: H.length ? H[0][0] : null, son: H.length ? H[H.length - 1][0] : null, esik: esikBilgi(),
@@ -395,7 +405,7 @@ async function gecmisTest(zorla) {
             stiller: Object.entries(S).map(([s, A]) => ({ stil: s, ad: STIL[s].ad, hafta: A.hafta, tam: A.tam, ortBasamak: A.hafta ? +(A.basamakT / A.hafta).toFixed(1) : null, ortBacak: A.hafta ? +(A.bacakT / A.hafta).toFixed(1) : null,
                 adim: { n: A.adim.n, tahmin: yz(A.adim.p, A.adim.n), gercek: yz(A.adim.t, A.adim.n) }, bacak: { n: A.bacak.n, tahmin: yz(A.bacak.p, A.bacak.n), gercek: yz(A.bacak.t, A.bacak.n) },
                 kilometre: A.kil.map(z => ({ x: z.x, beklenen: +z.beklenen.toFixed(2), gercek: z.gercek })), medyanUlasilan: med(A.ulasilan) })),
-            yazici: YZ.map(z => ({ hedef: z.hedef, n: z.n, ortOran: z.n ? r2(z.oran / z.n) : null, tahmin: yz(z.p, z.n), gercek: yz(z.t, z.n) })),
+            yazici: [...YZ, ...YB].map(z => ({ hedef: z.hedef, banko: !!z.banko, n: z.n, ortOran: z.n ? r2(z.oran / z.n) : null, ortMac: z.n ? +(z.mac / z.n).toFixed(1) : null, tahmin: yz(z.p, z.n), gercek: yz(z.t, z.n) })),
             duzeltme: duzBilgi(), haftalar: S.karisik.haftalar.reverse(),
         };
         TEST.son = P.D.son; PC.clear();
