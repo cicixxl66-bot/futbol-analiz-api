@@ -124,7 +124,7 @@
 <div class="r"><span>TUTMA İHTİMALİ (bot)</span><b>${yuzde(k.p)}</b></div>
 <div class="r"><span>ADİL ORAN (bot)</span><b>${o2(1 / k.p)}</b></div>
 <div class="r"><span>${y.toLocaleString('tr-TR')} TL YATIRIRSAN</span><b>${Math.round(y * k.oran).toLocaleString('tr-TR')} TL</b></div>${sz}${md}
-<div class="cz"></div><div class="not">Bot bu kuponun yaklaşık ${kerede(k.p)} denemede 1 tutacağını hesaplıyor.${tahmini ? ' ≈ tahmini, ~ hesaplanmış orandır: Betnano\'da kontrol et.' : ''} İlk maç ${esc(saat(k.bas))}, son maç ${esc(sadeceSaat(k.bit - 2 * 3600e3))}.</div>
+<div class="cz"></div>${V.not ? `<div class="not"><b>${esc(V.not)}</b></div>` : ''}<div class="not">Bot bu kuponun yaklaşık ${kerede(k.p)} denemede 1 tutacağını hesaplıyor.${tahmini ? ' ≈ tahmini, ~ hesaplanmış orandır: Betnano\'da kontrol et.' : ''} İlk maç ${esc(saat(k.bas))}, son maç ${esc(sadeceSaat(k.bit - 2 * 3600e3))}.</div>
 <div class="barkod" style="${barkod(V.no)}"></div><div class="c"><small>#${V.no} · İYİ ŞANSLAR</small></div>`;
     }
 
@@ -138,7 +138,7 @@
         ek(`${y.toLocaleString('tr-TR')} TL YATIRIRSAN`, `${Math.round(y * k.oran).toLocaleString('tr-TR')} TL`, { sb: 1 });
         if (V.sezon) ek(`BU SEZON (${V.sezon.hafta} HAFTA)`, `${V.sezon.tuttu} tuttu · %${String(V.sezon.gercek).replace('.', ',')}`, { sb: 1 });
         if (V.merdiven) { ek('BU BASAMAKTAN SONRA', okunur(V.merdiven.kumOran) + ' oran', { sb: 1 }); ek('BURAYA KADAR GELME İHT.', yuzde(V.merdiven.kumP), { sb: 1 }); }
-        ek(null, null, { cz: 1 }); ek(`Bot: yaklaşık ${kerede(k.p)} denemede 1 tutar.`, null, { s: 11.5 }); if (k.bacak.some(b => b.kaynak !== 'betnano')) ek('≈ / ~ işaretli oranları Betnano\'da kontrol et.', null, { s: 11.5 });
+        ek(null, null, { cz: 1 }); if (V.not) ek(V.not.length > 46 ? V.not.slice(0, 45) + '…' : V.not, null, { s: 11.5, b: 1 }); ek(`Bot: yaklaşık ${kerede(k.p)} denemede 1 tutar.`, null, { s: 11.5 }); if (k.bacak.some(b => b.kaynak !== 'betnano')) ek('≈ / ~ işaretli oranları Betnano\'da kontrol et.', null, { s: 11.5 });
         const yuk = s => (s.cz ? 18 : (s.s || 13) * 1.38 + (s.alt || 0));
         const H = P * 2 + sat.reduce((t, s) => t + yuk(s), 0) + 60, c = document.createElement('canvas'), r = 2;
         c.width = W * r; c.height = H * r; const g = c.getContext('2d'); g.scale(r, r);
@@ -233,7 +233,7 @@
 <button class="yz-cip ${A.mod === 'liderler' ? 'on' : ''}" data-h="liderler">👑 Liderler</button>${A.mod === 'liderler' ? `<select class="yz-sel" id="yzLTur"><option value="en3">En sağlam 3 lider</option><option value="en5">En sağlam 5 lider</option><option value="hepsi">10 lider</option></select>` : ''}
 <select class="yz-sel" id="yzGun"><option value="hafta">Bu hafta</option><option value="bugun">Bugün</option><option value="yarin">Yarın</option><option value="7">7 gün</option></select>
 <button class="yz-cip ${A.banko ? 'on' : ''}" id="yzBanko" title="Galatasaray gol atar 1,04 gibi bankolar">🛡️ Banko modu ${A.banko ? 'açık' : 'kapalı'}</button></div>
-${A.banko ? '<p style="margin-top:6px;color:#e9dcb5">🛡️ Banko modu: yalnız Betnano oranı olan, maç başı 1,03\'ten başlayan, botun en az %85 dediği bahisler (ör. Galatasaray gol atar). Kupon uzun olur; çok maç yan yana geldiği için toplam tutma ihtimali düşer.</p>' : ''}</div>
+${A.banko ? '<p style="margin-top:6px;color:#e9dcb5">🛡️ Banko modu: yalnız ana takımlar (10 ana ligin ilk 3\'ü) ve onların lehine, Betnano oranı olan, maç başı 1,03\'ten başlayan, botun en az %85 dediği bahisler (ör. Galatasaray gol atar). Hedefe yetmezse en büyük banko kupon basılır. Kupon uzun olur; çok maç yan yana geldiği için toplam tutma ihtimali düşer.</p>' : ''}</div>
 <button class="yz-ver" id="yzVer">🖨️ KUPON VER</button></section>`;
         yer.querySelector('#yzGun').value = A.gun;
         yer.querySelectorAll('.yz-cip[data-h]').forEach(b => b.onclick = () => { if (b.dataset.h === 'basamak' || b.dataset.h === 'liderler') A.mod = b.dataset.h; else { A.mod = ''; A.hedef = +b.dataset.h; } kaydet(); kartCiz(); });

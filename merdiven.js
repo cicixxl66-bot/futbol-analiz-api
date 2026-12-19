@@ -348,11 +348,12 @@ async function yazici(q) {
     const ayar = ayarAl(q), H = await canliHavuz(bitisAl(gun), ayar); if (!H) return { hazirlaniyor: true };
     if (ayar.banko && !H.maclar.length && H.bnSay) return { hata: 'Banko modunda yalnız ana takımlar (10 ana ligin ilk 3\'ü) oynanıyor; bu aralıkta onların lehine %85+ Betnano bankosu yok. Günü "Bu hafta" yap.' };
     if (ayar.yalnizBn && !H.bnSay) return { hata: 'Betnano oranları henüz gelmedi (servis uyanıyor olabilir). 20-30 saniye sonra tekrar "Kupon ver"e bas.' };
-    const kupon = tekKupon(H.maclar, hedef, ayar.banko);
+    let kupon = tekKupon(H.maclar, hedef, ayar.banko), not = '';
+    if (!kupon && ayar.banko) for (const h of [1.9, 1.8, 1.7, 1.6, 1.5, 1.45, 1.4, 1.35, 1.3, 1.25, 1.2, 1.15, 1.1]) if (h < hedef && (kupon = tekKupon(H.maclar, h, true))) { not = `Ana takımların bankolarıyla bu aralıkta ${hedef.toLocaleString('tr-TR')} oran çıkmıyor; en büyük banko kupon ${kupon.oran.toFixed(2).replace('.', ',')} oran.`; break; }
     if (!kupon) return { hata: !H.maclar.length ? (ayar.banko ? 'Bu zaman aralığında banko (bot %85+, oran 1,03+) bahis yok.' : 'Bu zaman aralığında botun analiz ettiği maç yok.')
         : ayar.banko ? `Banko modunda bu aralıkta ${hedef.toLocaleString('tr-TR')} orana yetecek kadar Betnano bankosu yok (en fazla 40 maç). Hedefi düşür ya da günü "Bu hafta" yap.`
         : `Bu zaman aralığında ${hedef.toLocaleString('tr-TR')} orana ulaşan kupon kurulamadı. Günü "Bu hafta" yap ya da oranı düşür.`, macSay: H.maclar.length };
-    return { guncel: Date.now(), mod: 'hedef', banko: ayar.banko, baslik: `${ayar.banko ? 'BANKO' : 'HAZIR'} KUPON · ${hedef.toLocaleString('tr-TR')} ORAN HEDEF`, hedefYazi: `Hedef ${hedef.toLocaleString('tr-TR')} oran`, gun, macSay: H.maclar.length,
+    return { guncel: Date.now(), mod: 'hedef', banko: ayar.banko, not, baslik: ayar.banko ? `BANKO KUPON · ANA TAKIMLAR${not ? '' : ` · ${hedef.toLocaleString('tr-TR')} ORAN`}` : `HAZIR KUPON · ${hedef.toLocaleString('tr-TR')} ORAN HEDEF`, hedefYazi: `Hedef ${hedef.toLocaleString('tr-TR')} oran`, gun, macSay: H.maclar.length,
         bnSay: H.maclar.filter(m => m.bn).length, duzeltme: duzBilgi(), minP: ayar.minP, esik: esikBilgi(), kupon };
 }
 
