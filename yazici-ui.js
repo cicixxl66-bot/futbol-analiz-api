@@ -230,7 +230,7 @@
 <button class="yz-cip ${A.mod === 'basamak' ? 'on' : ''}" data-h="basamak">🪜 Merdivenin sıradaki basamağı</button>
 <select class="yz-sel" id="yzGun"><option value="hafta">Bu hafta</option><option value="bugun">Bugün</option><option value="yarin">Yarın</option><option value="7">7 gün</option></select>
 <button class="yz-cip ${A.banko ? 'on' : ''}" id="yzBanko" title="Galatasaray gol atar 1,04 gibi bankolar">🛡️ Banko modu ${A.banko ? 'açık' : 'kapalı'}</button></div>
-${A.banko ? '<p style="margin-top:6px;color:#e9dcb5">🛡️ Banko modu: maç başı 1,03\'ten başlayan, botun en az %85 dediği bahisler. Kupon uzun olur; çok maç yan yana geldiği için toplam tutma ihtimali düşer.</p>' : ''}</div>
+${A.banko ? '<p style="margin-top:6px;color:#e9dcb5">🛡️ Banko modu: yalnız Betnano oranı olan, maç başı 1,03\'ten başlayan, botun en az %85 dediği bahisler (ör. Galatasaray gol atar). Kupon uzun olur; çok maç yan yana geldiği için toplam tutma ihtimali düşer.</p>' : ''}</div>
 <button class="yz-ver" id="yzVer">🖨️ KUPON VER</button></section>`;
         yer.querySelector('#yzGun').value = A.gun;
         yer.querySelectorAll('.yz-cip').forEach(b => b.onclick = () => { if (b.dataset.h === 'basamak') A.mod = 'basamak'; else { A.mod = ''; A.hedef = +b.dataset.h; } kaydet(); kartCiz(); });

@@ -243,9 +243,10 @@ function tekKupon(maclar, hedef, banko) {   // yazıcı: tek kupon, oran [hedef,
 
 // ---------- Canlı maç havuzu ----------
 function ayarAl(q) {
+    // banko: yalnız Betnano'da gerçekten olan bahisler (tahmini oranlı kart/korner değil)
     const mp = parseFloat(q.minP), banko = q.banko === '1';
     return { minOran: banko ? 1.03 : Math.min(1.6, Math.max(1.05, parseFloat(q.minOran) || 1.15)), minP: banko ? (mp >= 0.8 && mp <= 0.95 ? mp : 0.85) : mp >= 0.5 && mp <= 0.9 ? mp : ESIK.secili,
-        bant: banko ? BANT_BANKO : BANT, banko, yalnizBn: q.yalnizBn === '1', haric: new Set(String(q.haric || '').split(',').filter(Boolean)), duz: q.duz !== '0' };
+        bant: banko ? BANT_BANKO : BANT, banko, yalnizBn: banko || q.yalnizBn === '1', haric: new Set(String(q.haric || '').split(',').filter(Boolean)), duz: q.duz !== '0' };
 }
 async function canliHavuz(bitis, ayar) {
     const P = PZ(); if (!P.D.son) { P.testEt(); return null; }
@@ -331,7 +332,7 @@ async function yazici(q) {
     const ayar = ayarAl(q), H = await canliHavuz(bitisAl(gun), ayar); if (!H) return { hazirlaniyor: true };
     const kupon = tekKupon(H.maclar, hedef, ayar.banko);
     if (!kupon) return { hata: !H.maclar.length ? (ayar.banko ? 'Bu zaman aralığında banko (bot %85+, oran 1,03+) bahis yok.' : 'Bu zaman aralığında botun analiz ettiği maç yok.')
-        : ayar.banko ? `Banko modunda bu aralıkta ${hedef.toLocaleString('tr-TR')} orana yetecek kadar banko yok (en fazla 40 maç). Hedefi düşür ya da günü "Bu hafta" yap.`
+        : ayar.banko ? `Banko modunda bu aralıkta ${hedef.toLocaleString('tr-TR')} orana yetecek kadar Betnano bankosu yok (en fazla 40 maç). Hedefi düşür ya da günü "Bu hafta" yap.`
         : `Bu zaman aralığında ${hedef.toLocaleString('tr-TR')} orana ulaşan kupon kurulamadı. Günü "Bu hafta" yap ya da oranı düşür.`, macSay: H.maclar.length };
     return { guncel: Date.now(), mod: 'hedef', banko: ayar.banko, baslik: `${ayar.banko ? 'BANKO' : 'HAZIR'} KUPON · ${hedef.toLocaleString('tr-TR')} ORAN HEDEF`, hedefYazi: `Hedef ${hedef.toLocaleString('tr-TR')} oran`, gun, macSay: H.maclar.length,
         bnSay: H.maclar.filter(m => m.bn).length, duzeltme: duzBilgi(), minP: ayar.minP, esik: esikBilgi(), kupon };
@@ -341,7 +342,7 @@ async function yazici(q) {
 // Bu sezonun her hafta sonu (Cuma–Pazartesi): olasılıklar Bot Tahmin'in kendi kendini testinden (her maç yalnız önceki
 // maçlarla tahmin edildi), oranlar football-data maç öncesi ortalaması ya da botun adil oranının %7 altı.
 function haftaHavuzu(minP, banko) {
-    const P = PZ(), ayar = { minOran: banko ? 1.03 : 1.15, minP, bant: banko ? BANT_BANKO : BANT, yalnizBn: false, duz: false }, hafta = new Map(), LA = TH().LIG_AD;
+    const P = PZ(), ayar = { minOran: banko ? 1.03 : 1.15, minP, bant: banko ? BANT_BANKO : BANT, yalnizBn: !!banko, duz: false }, hafta = new Map(), LA = TH().LIG_AD;
     for (const m of P.D.mac) {
         const r = m.r, t = r.ko || r.t, k = cumaBaslangic(t);
         if (t >= k + 4 * GUN) continue;   // Salı–Perşembe maçları sayılmaz
