@@ -15,7 +15,7 @@
     const KAYNAK = { betnano: 'Betnano', yaklasik: 'Betnano MS\'den', tahmini: 'tahmini oran' };
     const DURUM = { tuttu: '✅', yatti: '❌', oynaniyor: '🔴', bekliyor: '⏱️', 'sonuc-bekleniyor': '⌛', bilinmiyor: '❔' };
     const DURUM_AD = { tuttu: 'tuttu', yatti: 'yattı', oynaniyor: 'oynanıyor', bekliyor: 'bekliyor', 'sonuc-bekleniyor': 'sonuç bekleniyor', bilinmiyor: '?' };
-    let A = { hedef: 3, gun: 'hafta', yatir: 100, ses: true, mHedef: 1000, mStil: 'karisik', mGun: 'hafta', minOran: 1.15, minP: '', yalnizBn: false, banko: false };
+    let A = { hedef: 3, gun: 'hafta', yatir: 100, ses: true, mHedef: 1000, mStil: 'karisik', mGun: 'hafta', minOran: 1.15, minP: '', yalnizBn: false, banko: false, lTur: 'en3' };
     try { A = { ...A, ...JSON.parse(localStorage.getItem('yzAyar') || '{}') }; } catch (e) {}
     const kaydet = () => { try { localStorage.setItem('yzAyar', JSON.stringify(A)); } catch (e) {} };
     const al = async url => { const r = await fetch(url); const j = await r.json(); if (!r.ok && !j.hata) j.hata = 'HTTP ' + r.status; return j; };
@@ -114,6 +114,7 @@
         const k = V.kupon, y = +A.yatir || 100, tahmini = k.bacak.some(b => b.kaynak !== 'betnano');
         const maclar = k.bacak.map(b => `<div class="mac"><div class="k">${esc(saat(b.t))} · ${esc(b.lig)}</div><div class="tk">${esc(b.ev)} - ${esc(b.dep)}</div>
 <div class="r"><span>${esc(b.bahis)}</span><b>${isaret(b.kaynak)}${o2(b.oran)}</b></div><div class="k">bot ${yuzde(b.p)} · ${KAYNAK[b.kaynak] || ''}</div></div>`).join('');
+        const sz = V.sezon ? `<div class="r"><span>BU SEZON (${V.sezon.hafta} HAFTA)</span><b>${V.sezon.tuttu} tuttu · %${String(V.sezon.gercek).replace('.', ',')}</b></div>` : '';
         const md = V.merdiven ? `<div class="r"><span>ÖNCEKİ BASAMAKLAR</span><b>${okunur(V.merdiven.oncekiOran)} oran</b></div><div class="r"><span>BU BASAMAKTAN SONRA</span><b>${okunur(V.merdiven.kumOran)} oran</b></div>
 <div class="r"><span>BURAYA KADAR GELME İHT.</span><b>${yuzde(V.merdiven.kumP)}</b></div>` : '';
         return `<div class="bas c"><b>⚽ FUTBOL ANALİZ BOTU</b><div>${esc(V.baslik)}</div><small>${esc(tarih(V.guncel || Date.now()))} · Fiş #${V.no}</small></div>
@@ -122,7 +123,7 @@
 <div class="r buyuk"><span>TOPLAM ORAN</span><b>${o2(k.oran)}</b></div>
 <div class="r"><span>TUTMA İHTİMALİ (bot)</span><b>${yuzde(k.p)}</b></div>
 <div class="r"><span>ADİL ORAN (bot)</span><b>${o2(1 / k.p)}</b></div>
-<div class="r"><span>${y.toLocaleString('tr-TR')} TL YATIRIRSAN</span><b>${Math.round(y * k.oran).toLocaleString('tr-TR')} TL</b></div>${md}
+<div class="r"><span>${y.toLocaleString('tr-TR')} TL YATIRIRSAN</span><b>${Math.round(y * k.oran).toLocaleString('tr-TR')} TL</b></div>${sz}${md}
 <div class="cz"></div><div class="not">Bot bu kuponun yaklaşık ${kerede(k.p)} denemede 1 tutacağını hesaplıyor.${tahmini ? ' ≈ tahmini, ~ hesaplanmış orandır: Betnano\'da kontrol et.' : ''} İlk maç ${esc(saat(k.bas))}, son maç ${esc(sadeceSaat(k.bit - 2 * 3600e3))}.</div>
 <div class="barkod" style="${barkod(V.no)}"></div><div class="c"><small>#${V.no} · İYİ ŞANSLAR</small></div>`;
     }
@@ -135,6 +136,7 @@
         for (const b of k.bacak) { ek(`${saat(b.t)} · ${b.lig}`, null, { g: 1, s: 11.5 }); ek(`${b.ev} - ${b.dep}`, null, { b: 1 }); ek(b.bahis, isaret(b.kaynak) + o2(b.oran), { sb: 1 }); ek(`bot ${yuzde(b.p)} · ${KAYNAK[b.kaynak] || ''}`, null, { g: 1, s: 11.5, alt: 6 }); }
         ek(null, null, { cz: 1 }); ek('MAÇ SAYISI', String(k.bacak.length), { sb: 1 }); ek('TOPLAM ORAN', o2(k.oran), { sb: 1, s: 17, b: 1 }); ek('TUTMA İHTİMALİ (bot)', yuzde(k.p), { sb: 1 }); ek('ADİL ORAN (bot)', o2(1 / k.p), { sb: 1 });
         ek(`${y.toLocaleString('tr-TR')} TL YATIRIRSAN`, `${Math.round(y * k.oran).toLocaleString('tr-TR')} TL`, { sb: 1 });
+        if (V.sezon) ek(`BU SEZON (${V.sezon.hafta} HAFTA)`, `${V.sezon.tuttu} tuttu · %${String(V.sezon.gercek).replace('.', ',')}`, { sb: 1 });
         if (V.merdiven) { ek('BU BASAMAKTAN SONRA', okunur(V.merdiven.kumOran) + ' oran', { sb: 1 }); ek('BURAYA KADAR GELME İHT.', yuzde(V.merdiven.kumP), { sb: 1 }); }
         ek(null, null, { cz: 1 }); ek(`Bot: yaklaşık ${kerede(k.p)} denemede 1 tutar.`, null, { s: 11.5 }); if (k.bacak.some(b => b.kaynak !== 'betnano')) ek('≈ / ~ işaretli oranları Betnano\'da kontrol et.', null, { s: 11.5 });
         const yuk = s => (s.cz ? 18 : (s.s || 13) * 1.38 + (s.alt || 0));
@@ -199,7 +201,7 @@
         const sure = Math.min(4200, 1400 + (V.kupon ? V.kupon.bacak.length : 1) * 320);
         fis.style.setProperty('--sure', sure + 'ms'); fis.classList.add('cik'); yz.classList.add('bas'); sesCal(sure);
         setTimeout(() => yz.classList.remove('bas'), sure);
-        document.getElementById('yzBaska').style.display = V.mod === 'basamak' || V.hata ? 'none' : '';
+        document.getElementById('yzBaska').style.display = V.mod === 'basamak' || V.mod === 'liderler' || V.hata ? 'none' : '';
     }
     async function yaziciAc(istek, baska) {
         istek = istek || { hedef: A.hedef, gun: A.gun };
@@ -209,7 +211,7 @@
         fis.innerHTML = '<div class="bas c"><b>⚽ FUTBOL ANALİZ BOTU</b></div><div class="cz"></div><div class="c">Bot bütün analizleri tarıyor…<br><small>Betnano oranları ilk seferde 20-30 sn sürebilir</small></div>';
         document.getElementById('yzYazici').classList.add('bas');
         if (istek.hazir) { fis.style.transform = ''; SON = { ...istek.hazir, no: fisNo() }; return bas(SON); }
-        const q = new URLSearchParams(istek.mod === 'basamak' ? { mod: 'basamak' } : { hedef: istek.hedef, gun: istek.gun, minOran: A.minOran, minP: A.banko ? '' : A.minP || '', yalnizBn: A.yalnizBn ? 1 : 0, banko: A.banko ? 1 : 0, haric: HARIC.join(',') });
+        const q = new URLSearchParams(istek.mod === 'basamak' ? { mod: 'basamak' } : istek.mod === 'liderler' ? { mod: 'liderler', tur: istek.tur || 'en3' } : { hedef: istek.hedef, gun: istek.gun, minOran: A.minOran, minP: A.banko ? '' : A.minP || '', yalnizBn: A.yalnizBn ? 1 : 0, banko: A.banko ? 1 : 0, haric: HARIC.join(',') });
         let V = null;
         for (let d = 0; d < 25; d++) { try { V = await al('/api/yazici?' + q); } catch (e) { V = { hata: 'Sunucuya ulaşılamadı: ' + e.message }; } if (!V.hazirlaniyor) break; fis.querySelector('.c').innerHTML = 'Bot verileri hazırlanıyor… (ilk açılışta 1-2 dk)'; await new Promise(r => setTimeout(r, 6000)); }
         fis.style.transform = '';
@@ -228,16 +230,18 @@
 <div class="yz-sec">${hedefler.map(h => `<button class="yz-cip ${A.hedef === h && A.mod !== 'basamak' ? 'on' : ''}" data-h="${h}">${h} oran</button>`).join('')}
 <input class="yz-in" id="yzElle" type="number" step="0.1" min="1.3" placeholder="elle" value="${hedefler.includes(A.hedef) ? '' : A.hedef}">
 <button class="yz-cip ${A.mod === 'basamak' ? 'on' : ''}" data-h="basamak">🪜 Merdivenin sıradaki basamağı</button>
+<button class="yz-cip ${A.mod === 'liderler' ? 'on' : ''}" data-h="liderler">👑 Liderler</button>${A.mod === 'liderler' ? `<select class="yz-sel" id="yzLTur"><option value="en3">En sağlam 3 lider</option><option value="en5">En sağlam 5 lider</option><option value="hepsi">10 lider</option></select>` : ''}
 <select class="yz-sel" id="yzGun"><option value="hafta">Bu hafta</option><option value="bugun">Bugün</option><option value="yarin">Yarın</option><option value="7">7 gün</option></select>
 <button class="yz-cip ${A.banko ? 'on' : ''}" id="yzBanko" title="Galatasaray gol atar 1,04 gibi bankolar">🛡️ Banko modu ${A.banko ? 'açık' : 'kapalı'}</button></div>
 ${A.banko ? '<p style="margin-top:6px;color:#e9dcb5">🛡️ Banko modu: yalnız Betnano oranı olan, maç başı 1,03\'ten başlayan, botun en az %85 dediği bahisler (ör. Galatasaray gol atar). Kupon uzun olur; çok maç yan yana geldiği için toplam tutma ihtimali düşer.</p>' : ''}</div>
 <button class="yz-ver" id="yzVer">🖨️ KUPON VER</button></section>`;
         yer.querySelector('#yzGun').value = A.gun;
-        yer.querySelectorAll('.yz-cip').forEach(b => b.onclick = () => { if (b.dataset.h === 'basamak') A.mod = 'basamak'; else { A.mod = ''; A.hedef = +b.dataset.h; } kaydet(); kartCiz(); });
+        yer.querySelectorAll('.yz-cip[data-h]').forEach(b => b.onclick = () => { if (b.dataset.h === 'basamak' || b.dataset.h === 'liderler') A.mod = b.dataset.h; else { A.mod = ''; A.hedef = +b.dataset.h; } kaydet(); kartCiz(); });
+        const lt = yer.querySelector('#yzLTur'); if (lt) { lt.value = A.lTur; lt.onchange = e => { A.lTur = e.target.value; kaydet(); }; }
         yer.querySelector('#yzElle').onchange = e => { const v = parseFloat(String(e.target.value).replace(',', '.')); if (v >= 1.3) { A.hedef = v; A.mod = ''; kaydet(); kartCiz(); } };
         yer.querySelector('#yzGun').onchange = e => { A.gun = e.target.value; kaydet(); };
         yer.querySelector('#yzBanko').onclick = () => { A.banko = !A.banko; kaydet(); kartCiz(); };
-        yer.querySelector('#yzVer').onclick = () => yaziciAc(A.mod === 'basamak' ? { mod: 'basamak' } : { hedef: A.hedef, gun: A.gun });
+        yer.querySelector('#yzVer').onclick = () => yaziciAc(A.mod === 'basamak' ? { mod: 'basamak' } : A.mod === 'liderler' ? { mod: 'liderler', tur: A.lTur } : { hedef: A.hedef, gun: A.gun });
     }
 
     // ---------- 1000 Merdiven sekmesi ----------
@@ -342,5 +346,62 @@ ${T.duzeltme ? `<div class="md-not">📏 Bot merdivende seçtiği ${T.duzeltme.n
     async function gYukle() { try { MG = await al('/api/merdiven/gecmis'); } catch (e) { MG = []; } const el = document.getElementById('mdGecmis'); if (el) el.innerHTML = gecmisHtml(MG); }
     window.merdivenAc = function () { mCiz(); mYukle(false); if (!MT || MT.hazirlaniyor || MT.hata) tYukle(); };
 
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', kartCiz); else kartCiz();
+    // ---------- 👑 Liderler sekmesi ----------
+    let LV = null, LT = null;
+    const lkok = () => document.getElementById('liderlerMain');
+    const TUR_AD = { en3: 'En sağlam 3 lider', en5: 'En sağlam 5 lider', hepsi: '10 lider' };
+    function liderCiz() {
+        const k = lkok(); if (!k) return;
+        if (!LV || LV.hazirlaniyor || LV.hata) { k.innerHTML = `<div class="md-w"><div class="md-bos">${LV && LV.hata ? esc(LV.hata) : 'Bot liderleri ve bu sezonun tablosunu hazırlıyor…'}</div></div>`; return; }
+        const B = LV.buHafta, G = LV.gecmis, ok = (t, g) => t == null ? '–' : `${String(t).replace('.', ',')} / <span class="${g >= t - 2 ? 'md-iyi' : 'md-kotu'}">${String(g).replace('.', ',')}</span>`;
+        const sezon = tur => G.turler.find(x => x.tur === tur);
+        const kart = tur => { const c = B && B.kuponlar[tur], z = sezon(tur); if (!c) return '';
+            return `<div class="md-adim" style="--n:0"><div class="md-ah"><h4><span class="md-no">👑</span>${TUR_AD[tur]}</h4><div class="sag"><span>oran <b>${o2(c.oran)}</b></span><span>bot ${yuzde(c.p)}</span>${z ? `<span>bu sezon: <b>${z.tuttu}/${z.hafta}</b> tuttu</span>` : ''}<button class="md-b" data-lyz="${tur}">🖨️ Yazıcıya gönder</button></div></div>${bacakTablo(c.bacak)}</div>`; };
+        const tablolar = LV.tablolar.map(t => `<div class="md-k"><span>${esc(t.lig)}</span>${t.ilk.slice(0, 5).map((x, i) => `<div style="display:flex;justify-content:space-between;font-size:.84rem;${i < LV.anaSay ? 'color:#ffd45e;font-weight:700' : 'color:var(--muted)'}"><span>${i + 1}. ${esc(x.ad)}</span><span>${x.p} p · ${x.o} m</span></div>`).join('')}</div>`).join('');
+        const yzSatir = LT && LT.yazici ? LT.yazici.filter(z => !z.banko).map(z => `<tr><td>🖨️ Botun hazır kuponu ${z.hedef} oran</td><td>${z.n}</td><td>${z.ortMac ?? '–'}</td><td>${z.ortOran ? o2(z.ortOran) : '–'}</td><td colspan="2">${ok(z.tahmin, z.gercek)}</td></tr>`).join('') : '';
+        const hf = G.haftalar.map(h => `<details class="md-hf"><summary>${esc(gunAy(h.hafta))} haftası · ${['en3', 'en5', 'hepsi'].map(t => `${TUR_AD[t]}: ${h.kuponlar[t].tuttu ? '✅' : '❌'} ${o2(h.kuponlar[t].oran)}`).join(' · ')}</summary><div>${bacakTablo(h.kuponlar.hepsi.bacak.map(b => ({ ...b, ev: b.evAd, dep: b.depAd, bahis: `${b.takim} kazanır`, o: b.kaz ? 1 : 0, kaynak: 'betnano' })))}</div></details>`).join('');
+        k.innerHTML = `<div class="md-w"><div class="md-bas"><div><h2>👑 <span>Liderler</span> ve ana takımlar</h2><p>10 ana ligin bu sezonki tablosu. Ana takım = her ligin ilk ${LV.anaSay}'ü (sarı). Banko kuponlar yalnız ana takımların maçlarından ve onların lehine bahislerden kurulur. Her hafta liderlerin "MS kazanır" kuponu Kuponlarım'a da kaydedilir.</p></div></div>
+<h3 style="font-family:var(--display);font-size:1.4rem;margin:6px 0">Bu haftanın lider kuponları</h3>${B && B.bacak.length ? ['en3', 'en5', 'hepsi'].map(kart).join('') : '<div class="md-bos">Bu hafta (Salı\'ya kadar) liderlerin oynanacak maçı kalmadı.</div>'}
+<div class="md-sec"><h3>📊 Bu sezon: hangi kupon daha çok tuttu?</h3><div style="overflow-x:auto"><table class="md-tt"><tr><th>Kupon</th><th>Hafta</th><th>Ort. maç</th><th>Medyan oran</th><th colspan="2">Tuttu (bot dedi / gerçek %)</th></tr>
+${G.turler.map(t => `<tr><td><b>👑 ${esc(t.ad)}</b></td><td>${t.hafta}</td><td>${t.ortMac ?? '–'}</td><td>${t.medyanOran ? o2(t.medyanOran) : '–'}</td><td colspan="2">${ok(t.tahmin, t.gercek)} <small style="color:var(--muted)">(${t.tuttu} hafta)</small></td></tr>`).join('')}${yzSatir}</table></div>
+<div style="overflow-x:auto;margin-top:10px"><table class="md-tt"><tr><th>Tek maç: takım MS kazanır</th><th>Maç</th><th>Ort. oran</th><th>Piyasa dedi</th><th>Bot dedi</th><th>Gerçek</th></tr>${G.sira.map(x => `<tr><td><b>${x.sira}. sıradaki takım</b></td><td>${x.n}</td><td>${x.ortOran ? o2(x.ortOran) : '–'}</td><td>%${String(x.piyasa).replace('.', ',')}</td><td>%${String(x.bot).replace('.', ',')}</td><td class="md-iyi">%${String(x.gercek).replace('.', ',')}</td></tr>`).join('')}</table></div>
+<div class="md-not">📏 Bu sezon ilk 3 takımlar piyasanın dediğinden sık kazandı (${G.duz.n} maç: piyasa %${String(G.duz.piyasa).replace('.', ',')}, gerçek %${String(G.duz.gercek).replace('.', ',')}; botun kendi modeli %${String(G.duz.bot).replace('.', ',')} diyordu). Ana takımların MS kazanır bahsi buna göre düzeltiliyor; veri yenilendikçe yeniden hesaplanır. Oranlar football-data maç öncesi ortalaması; Betnano oranı genelde biraz daha düşüktür. 12 hafta az örnektir.</div></div>
+<div class="md-sec"><h3>🏆 Ana takımlar (bu sezonun tablosu)</h3><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px">${tablolar}</div></div>
+<div class="md-sec"><h3>🗂️ Hafta hafta lider kuponları</h3>${hf}</div></div>`;
+        k.querySelectorAll('[data-lyz]').forEach(b => b.onclick = () => yaziciAc({ mod: 'liderler', tur: b.dataset.lyz }));
+    }
+    window.liderlerAc = async function () {
+        liderCiz();
+        for (let d = 0; d < 30; d++) { try { LV = await al('/api/liderler'); } catch (e) { LV = { hata: e.message }; } liderCiz(); if (!LV.hazirlaniyor) break; await new Promise(r => setTimeout(r, 6000)); }
+        if (!LT) { try { LT = await al('/api/merdiven/test'); } catch (e) {} liderCiz(); }
+    };
+
+    // ---------- Bot kuponlarını Kuponlarım'a kaydet (liderler) ----------
+    const SKEY = 'futbol_analiz_saved_coupons_list', SILKEY = 'yzSilinenBot';
+    let BOT = null;
+    const silinen = () => { try { return new Set(JSON.parse(localStorage.getItem(SILKEY) || '[]')); } catch (e) { return new Set(); } };
+    function botBirlestir() {
+        if (!BOT || !BOT.length) return false;
+        let l; try { l = JSON.parse(localStorage.getItem(SKEY) || '[]'); } catch (e) { l = []; }
+        const sil = silinen(), idx = new Map(l.map((c, i) => [c.id, i])); let degisti = false;
+        for (const b of BOT) {
+            if (sil.has(b.id)) continue;
+            if (idx.has(b.id)) { const c = l[idx.get(b.id)]; const yeni = JSON.stringify(b.matches.map(m => m.resultStatus)) !== JSON.stringify(c.matches.map(m => m.resultStatus)) || c.matches.length !== b.matches.length;
+                if (yeni) { l[idx.get(b.id)] = { ...b, cat: c.cat }; degisti = true; } }
+            else { l.push(b); degisti = true; }
+        }
+        if (degisti) { l.sort((a, b) => String(b.savedAt).localeCompare(String(a.savedAt))); try { localStorage.setItem(SKEY, JSON.stringify(l)); } catch (e) {} }
+        return degisti;
+    }
+    async function botSenk() {
+        try { BOT = await al('/api/liderler/kuponlar'); } catch (e) { return; }
+        if (!Array.isArray(BOT)) { BOT = null; return; }
+        if (botBirlestir()) { try { window.updateSavedIndicator && window.updateSavedIndicator(); if (document.body.dataset.tab === 'saved' && window.renderSavedCoupons) window.renderSavedCoupons(); } catch (e) {} }
+    }
+    function sarmala() {
+        const r = window.renderSavedCoupons; if (r && !r.__bot) { const f = function () { botBirlestir(); return r.apply(this, arguments); }; f.__bot = true; window.renderSavedCoupons = f; }
+        const d = window.deleteSavedCoupon; if (d && !d.__bot) { const f = function (id) { const out = d.apply(this, arguments); try { const l = JSON.parse(localStorage.getItem(SKEY) || '[]'); if (BOT && BOT.some(b => b.id === id) && !l.some(c => c.id === id)) { const s = silinen(); s.add(id); localStorage.setItem(SILKEY, JSON.stringify([...s])); } } catch (e) {} return out; }; f.__bot = true; window.deleteSavedCoupon = f; }
+    }
+    function basla() { kartCiz(); sarmala(); botSenk(); setInterval(botSenk, 10 * 60e3); }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', basla); else basla();
 })();

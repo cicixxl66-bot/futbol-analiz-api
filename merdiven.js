@@ -19,6 +19,10 @@ const PZ = () => require('./pazar')._test;
 const KA = () => require('./kuponanaliz');
 const TH = () => require('./tahmin')._test;
 const FK = () => require('./fikstur');
+const LD = () => require('./liderler')._test;
+// Ana takımın lehine bahisler (banko modunda yalnız bunlar; ana takım = 10 ana ligin ilk 3'ü, liderler.js)
+const LEHINE = { ev: new Set(['MS 1 ({ev})', 'Çifte şans 1X', '{ev} 0.5 Üst', '{ev} 1.5 Üst', '{ev} 2.5 Üst', '{ev} (-1.5)', '{ev} (+1.5)', '{ev} (-2.5)', '{ev} (+2.5)']),
+    dep: new Set(['MS 2 ({dep})', 'Çifte şans X2', '{dep} 0.5 Üst', '{dep} 1.5 Üst', '{dep} 2.5 Üst', '{dep} (-1.5)', '{dep} (+1.5)', '{dep} (-2.5)', '{dep} (+2.5)']) };
 
 const GUN = 864e5, DK = 60e3;
 const MAC_SURESI = 120 * DK;     // bahis maç sonunda biter: başlama + 2 saat
@@ -106,10 +110,11 @@ const duzBilgi = () => DUZ.n ? { n: DUZ.n, tahmin: +(DUZ.tahmin * 100).toFixed(1
 const esikBilgi = () => ({ secili: ESIK.secili, oto: ESIK.oto, tablo: ESIK.tablo });
 
 // ---------- Bir maçın aday bahisleri ----------
-function adaySec(p, piyFn, ayar, sonuc) {
+function adaySec(p, piyFn, ayar, sonuc, mac) {
     const K = PZ().KAT, BN = ayar.bant || BANT, en = new Array(BN.length - 1).fill(null);
     for (let i = 0; i < K.length; i++) {
         if (!IZINLI.has(K[i].kat)) continue;
+        if (ayar.anaFiltre && !((mac?.anaEv && LEHINE.ev.has(K[i].ad)) || (mac?.anaDep && LEHINE.dep.has(K[i].ad)))) continue;
         const pb = p[i]; if (Number.isNaN(pb) || pb < 0.5 || pb > 0.985) continue;
         if (sonuc && sonuc[i] < 0) continue;
         const pz = piyFn(K[i].ad);
@@ -118,6 +123,8 @@ function adaySec(p, piyFn, ayar, sonuc) {
         // (bot 15+ puan fazla dediğinde: bot %75, piyasa %56, gerçek %48). En garanti bölümünün karışımıyla aynı.
         if (pz && pz.oran > 1) { oran = pz.oran; pp = 0.15 * pb + 0.85 * pz.pp; kaynak = pz.yak ? 'yaklasik' : 'betnano'; }
         else { if (ayar.yalnizBn) continue; oran = r2(0.93 / pb); pp = pb; kaynak = 'tahmini'; }
+        // Bu sezon ana takımlar (ilk 3) piyasanın dediğinden sık kazandı: MS kazanır bahislerine sezon düzeltmesi
+        if ((mac?.anaEv && K[i].ad === 'MS 1 ({ev})') || (mac?.anaDep && K[i].ad === 'MS 2 ({dep})')) pp = LD().sezonP(pp);
         if (pp < (ayar.minP ?? ESIK.secili)) continue;   // güven eşiği son olasılığa uygulanır
         if (ayar.duz) pp = duz(pp);
         if (oran < ayar.minOran || oran >= BN[BN.length - 1]) continue;
@@ -246,7 +253,7 @@ function ayarAl(q) {
     // banko: yalnız Betnano'da gerçekten olan bahisler (tahmini oranlı kart/korner değil)
     const mp = parseFloat(q.minP), banko = q.banko === '1';
     return { minOran: banko ? 1.03 : Math.min(1.6, Math.max(1.05, parseFloat(q.minOran) || 1.15)), minP: banko ? (mp >= 0.8 && mp <= 0.95 ? mp : 0.85) : mp >= 0.5 && mp <= 0.9 ? mp : ESIK.secili,
-        bant: banko ? BANT_BANKO : BANT, banko, yalnizBn: banko || q.yalnizBn === '1', haric: new Set(String(q.haric || '').split(',').filter(Boolean)), duz: q.duz !== '0' };
+        bant: banko ? BANT_BANKO : BANT, banko, anaFiltre: banko, yalnizBn: banko || q.yalnizBn === '1', haric: new Set(String(q.haric || '').split(',').filter(Boolean)), duz: q.duz !== '0' };
 }
 async function canliHavuz(bitis, ayar) {
     const P = PZ(); if (!P.D.son) { P.testEt(); return null; }
@@ -256,9 +263,11 @@ async function canliHavuz(bitis, ayar) {
     const simdi = Date.now(), gun = Math.min(7, Math.max(1, Math.ceil((bitis - simdi) / GUN))), out = [];
     for (const m of P.yaklasan(gun)) {
         if (m.t < simdi + 10 * DK || m.t > bitis || ayar.haric.has(m.id)) continue;
+        const ana = { anaEv: LD().anaSira(m.kod, m.mev), anaDep: LD().anaSira(m.kod, m.mdep) };
+        if (ayar.anaFiltre && !ana.anaEv && !ana.anaDep) continue;   // banko: orta sıra takımları yok
         const b = bn.length ? KA().bnBul({ ev: m.ev, dep: m.dep, t: m.t }) : null;
-        const aday = adaySec(m.p, sab => piyasa(sab, b), ayar);
-        if (aday.length) out.push({ id: m.id, t: m.t, lig: m.lig, kod: m.kod, mev: m.mev, mdep: m.mdep, ev: m.ev, dep: m.dep, bn: !!b, aday });
+        const aday = adaySec(m.p, sab => piyasa(sab, b), ayar, null, ana);
+        if (aday.length) out.push({ id: m.id, t: m.t, lig: m.lig, kod: m.kod, mev: m.mev, mdep: m.mdep, ev: m.ev, dep: m.dep, bn: !!b, ...ana, aday });
     }
     return { maclar: out, bnSay: bn.length };
 }
@@ -328,8 +337,16 @@ async function yazici(q) {
         return { guncel: Date.now(), mod: 'basamak', baslik: `1000 MERDİVEN · ${s.no}/${k.basamak.length}. BASAMAK`, hedefYazi: `Basamak ${s.no}: ${s.oran.toFixed(2)} oran · buraya kadar ${s.kumOran.toLocaleString('tr-TR')} oran`,
             kupon: { bacak: s.bacak, oran: s.oran, p: s.p, adilP: 1 / s.oran, bas: s.bas, bit: s.bit }, merdiven: { basamak: s.no, toplam: k.basamak.length, oncekiOran: r2(kO), kumOran: s.kumOran, kumP: s.kumP, hedef: k.hedef } };
     }
+    if (q.mod === 'liderler') {
+        const tur = LD().TURLER[q.tur] ? q.tur : 'en3', B = await LD().buHafta(); if (!B) return { hazirlaniyor: true };
+        const k = B.kuponlar[tur]; if (!k) return { hata: 'Bu hafta (Salı\'ya kadar) 10 ana ligin liderlerinden oynanacak maç kalmadı.' };
+        const oz = LD().gecmisOzet().turler.find(x => x.tur === tur);
+        return { guncel: Date.now(), mod: 'liderler', baslik: `👑 LİDERLER · ${LD().TURLER[tur].toLocaleUpperCase('tr-TR')}`, kupon: { ...k, adilP: 1 / k.oran },
+            sezon: oz ? { hafta: oz.hafta, tuttu: oz.tuttu, tahmin: oz.tahmin, gercek: oz.gercek, medyanOran: oz.medyanOran } : null };
+    }
     const hedef = Math.min(1000, Math.max(1.3, parseFloat(q.hedef) || 3)), gun = ['bugun', 'yarin', 'hafta', '7'].includes(q.gun) ? q.gun : 'hafta';
     const ayar = ayarAl(q), H = await canliHavuz(bitisAl(gun), ayar); if (!H) return { hazirlaniyor: true };
+    if (ayar.banko && !H.maclar.length && H.bnSay) return { hata: 'Banko modunda yalnız ana takımlar (10 ana ligin ilk 3\'ü) oynanıyor; bu aralıkta onların lehine %85+ Betnano bankosu yok. Günü "Bu hafta" yap.' };
     if (ayar.yalnizBn && !H.bnSay) return { hata: 'Betnano oranları henüz gelmedi (servis uyanıyor olabilir). 20-30 saniye sonra tekrar "Kupon ver"e bas.' };
     const kupon = tekKupon(H.maclar, hedef, ayar.banko);
     if (!kupon) return { hata: !H.maclar.length ? (ayar.banko ? 'Bu zaman aralığında banko (bot %85+, oran 1,03+) bahis yok.' : 'Bu zaman aralığında botun analiz ettiği maç yok.')

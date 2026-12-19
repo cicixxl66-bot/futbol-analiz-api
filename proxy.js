@@ -1736,6 +1736,8 @@ try { require('./voleybol')(app); } catch (e) { console.log('❌ Voleybol modül
 try { require('./pazar')(app); } catch (e) { console.log('❌ Pazar modülü yüklenemedi:', e.message); }
 // Hazır kupon yazıcısı + 1000 oran merdiveni (Bot Tahmin bahisleri, Betnano oranı) → ana sayfa ve "1000 Merdiven" sekmesi
 try { require('./merdiven')(app); } catch (e) { console.log('❌ Merdiven modülü yüklenemedi:', e.message); }
+// Liderler: 10 ana ligin ilk 3'ü (ana takımlar), haftalık lider kuponları, bu sezon düzeltmesi → "👑 Liderler" sekmesi ve Kuponlarım
+try { require('./liderler')(app); } catch (e) { console.log('❌ Liderler modülü yüklenemedi:', e.message); }
 
 app.listen(PORT, () => {
     console.log(`✅ Sunucu çalışıyor: http://localhost:${PORT}`);
