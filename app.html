@@ -272,6 +272,7 @@ html.gomulu .ust,html.gomulu .dip,html.gomulu .altmenu{display:none!important}ht
 </style>
 </head>
 <body>
+<script src="/istatistik-ui.js"></script>
 <script>if (new URLSearchParams(location.search).has('gomulu')) document.documentElement.classList.add('gomulu');</script>
 <header class="ust"><div class="kap">
   <a class="logo" href="#/" aria-label="Ana sayfa">
@@ -444,8 +445,8 @@ async function kuponSayfa(kat, tur) {
 }
 function kuponKart(kp, i, ad, baslik) {
   return `<article class="kp"><div class="kh"><b>${esc(baslik || (i + 1) + '. kupon')}</b><strong>${kp.adilOran.toFixed(2)}</strong></div>
-    ${kp.maclar.map(m => `<div class="km"><a class="vs" ${/^[ug]/.test(String(m.id)) ? '' : `href="#/mac/${m.id}"`}><span class="ikili"><span>${m.evLogo ? logoImg(m.evLogo) : arma(m.ev, m.ligKod)}${esc(m.ev)} <small>${m.evSira ? m.evSira + '.' : ''}</small></span><span>${m.depLogo ? logoImg(m.depLogo) : arma(m.dep, m.ligKod)}${esc(m.dep)} <small>${m.depSira ? m.depSira + '.' : ''}</small></span></span><span class="o">${m.adilOran.toFixed(2)}</span></a>
-      <div class="bilgi">${esc(m.lig)}, ${gunSaat(m.baslama)}, tutma ${yuz(m.olasilik)}</div>
+    ${kp.maclar.map(m => `<div class="km" data-ist-km><a class="vs" ${/^[ug]/.test(String(m.id)) ? '' : `href="#/mac/${m.id}"`}><span class="ikili"><span>${m.evLogo ? logoImg(m.evLogo) : arma(m.ev, m.ligKod)}${esc(m.ev)} <small>${m.evSira ? m.evSira + '.' : ''}</small></span><span>${m.depLogo ? logoImg(m.depLogo) : arma(m.dep, m.ligKod)}${esc(m.dep)} <small>${m.depSira ? m.depSira + '.' : ''}</small></span></span><span class="o">${m.adilOran.toFixed(2)}</span></a>
+      <div class="bilgi" data-ist-yer>${esc(m.lig)}, ${gunSaat(m.baslama)}, tutma ${yuz(m.olasilik)}${window.istat ? window.istat.dugme({ kod: m.ligKod, ev: m.ev, dep: m.dep }, { kucuk: 1 }) : ''}</div>
       ${m.bacaklar.map(x => `<div class="bc">${esc(x.ad)}<i>${yuz(x.olasilik)}</i></div>`).join('')}${m.not ? `<div class="not">${esc(m.not)}</div>` : ''}</div>`).join('')}
     <div class="kf${kp.siteOran ? ' so' : ''}"><span>Adil oran<b style="color:var(--isik)">${kp.adilOran.toFixed(2)}</b></span>${kp.siteOran ? `<span>Site oranı<b>${kp.siteOran.toFixed(2)}</b></span>` : ''}<span>Tutma<b>${yuz(kp.olasilik)}</b></span>
       <div class="bt"><button class="btn" data-a="png" data-i="${i}">Resmi indir</button><button class="btn sari" data-a="tg" data-i="${i}">Telegram’a gönder</button></div></div></article>`;

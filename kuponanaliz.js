@@ -340,7 +340,7 @@ async function betnanoKupon(bitis) {
         ].map(a => ({ ...a, oran: +o[a.kod] > 1 ? +o[a.kod] : null })).filter(a => a.p);
         const uygun = b ? ad.filter(a => a.oran && a.oran >= B4_MIN) : ad.filter(a => 1 / a.p >= B4_MIN);
         const sec = uygun.sort((a, c) => c.p - a.p)[0] || null;
-        out.push({ id: x.id, t: x.t, lig: x.lig, ev: x.ev, dep: x.dep, betnano: !!b, secim: sec ? { ad: sec.ad, p: +(sec.p * 100).toFixed(1), oran: sec.oran } : null,
+        out.push({ id: x.id, t: x.t, lig: x.lig, ev: x.ev, dep: x.dep, betnano: !!b, secim: sec ? { kod: sec.kod, ad: sec.ad, p: +(sec.p * 100).toFixed(1), oran: sec.oran } : null,
             hepsi: ad.map(a => ({ ad: a.ad, p: +(a.p * 100).toFixed(1), oran: a.oran })) });
     }
     out.sort((a, c) => a.t - c.t);

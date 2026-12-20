@@ -51,6 +51,8 @@
 .yz-fis .cz{border-top:1.5px dashed #222;margin:9px 0}.yz-fis .r{display:flex;justify-content:space-between;gap:10px}.yz-fis .r b{white-space:nowrap}
 .yz-fis .mac{margin:7px 0}.yz-fis .tk{font-weight:700}.yz-fis .k{color:#555;font-size:11.5px}.yz-fis .buyuk{font-size:17px;font-weight:800}
 .yz-fis .not{font-size:11.5px;color:#333;margin-top:6px}.yz-fis .barkod{height:38px;margin:10px 8px 2px}
+.yz-fis .r.k{align-items:center}.yz-fis .ist-k{margin-top:3px;padding-left:6px;border-left:2px solid #c39023}
+.yz-dg .ist-tum{grid-column:1/3;background:linear-gradient(135deg,#ffe08a,#e0a93a);color:#1d1606;border:1px solid #b8862b;box-shadow:0 3px 0 #8a6420}
 .yz-dg{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:4px}.yz-dg button{border:1px solid #34524a;background:#0f1d1b;color:#e5f0eb;border-radius:10px;padding:10px;font-weight:700;cursor:pointer}
 .yz-dg .ana{background:linear-gradient(135deg,#ffe08a,#e0a93a);color:#151a10;border:0}
 .yz-yat{display:flex;gap:6px;align-items:center;justify-content:center;color:#cfe;margin:8px 0 2px;font-size:13px}.yz-yat input{width:80px}
@@ -110,10 +112,11 @@
         while (x < 100) { const w = 0.6 + r() * 2.2, b = 0.5 + r() * 1.6; s.push(`#111 ${x.toFixed(1)}%`, `#111 ${(x + w).toFixed(1)}%`, `transparent ${(x + w).toFixed(1)}%`, `transparent ${(x + w + b).toFixed(1)}%`); x += w + b; }
         return `background:linear-gradient(90deg,${s.join(',')})`;
     }
-    function fisHtml(V) {
-        const k = V.kupon, y = +A.yatir || 100, tahmini = k.bacak.some(b => b.kaynak !== 'betnano');
-        const maclar = k.bacak.map(b => `<div class="mac"><div class="k">${esc(saat(b.t))} · ${esc(b.lig)}</div><div class="tk">${esc(b.ev)} - ${esc(b.dep)}</div>
-<div class="r"><span>${esc(b.bahis)}</span><b>${isaret(b.kaynak)}${o2(b.oran)}</b></div><div class="k">bot ${yuzde(b.p)} · ${KAYNAK[b.kaynak] || ''}</div></div>`).join('');
+    function fisHtml(V, yazdirma) {
+        const k = V.kupon, y = +A.yatir || 100, tahmini = k.bacak.some(b => b.kaynak !== 'betnano'), I = window.istat;
+        const maclar = k.bacak.map(b => { const ks = yazdirma && I ? I.kisa(b) : null;
+            return `<div class="mac" data-ist-yer><div class="k">${esc(saat(b.t))} · ${esc(b.lig)}</div><div class="tk">${esc(b.ev)} - ${esc(b.dep)}</div>
+<div class="r"><span>${esc(b.bahis)}</span><b>${isaret(b.kaynak)}${o2(b.oran)}</b></div><div class="r k"><span>bot ${yuzde(b.p)} · ${KAYNAK[b.kaynak] || ''}</span>${!yazdirma && I ? I.dugme(b) : ''}</div>${ks ? `<div class="k ist-k">${ks.map(esc).join('<br>')}</div>` : ''}</div>`; }).join('');
         const sz = V.sezon ? `<div class="r"><span>BU SEZON (${V.sezon.hafta} HAFTA)</span><b>${V.sezon.tuttu} tuttu · %${String(V.sezon.gercek).replace('.', ',')}</b></div>` : '';
         const md = V.merdiven ? `<div class="r"><span>ÖNCEKİ BASAMAKLAR</span><b>${okunur(V.merdiven.oncekiOran)} oran</b></div><div class="r"><span>BU BASAMAKTAN SONRA</span><b>${okunur(V.merdiven.kumOran)} oran</b></div>
 <div class="r"><span>BURAYA KADAR GELME İHT.</span><b>${yuzde(V.merdiven.kumP)}</b></div>` : '';
@@ -133,7 +136,9 @@
         const k = V.kupon, W = 380, P = 18, sat = [], y = +A.yatir || 100;
         const ek = (sol, sag, o = {}) => sat.push({ sol, sag, ...o });
         ek('⚽ FUTBOL ANALİZ BOTU', null, { c: 1, b: 1, s: 15 }); ek(V.baslik, null, { c: 1, b: 1 }); ek(`${tarih(V.guncel || Date.now())} · Fiş #${V.no}`, null, { c: 1, g: 1, s: 11.5 }); ek(null, null, { cz: 1 });
-        for (const b of k.bacak) { ek(`${saat(b.t)} · ${b.lig}`, null, { g: 1, s: 11.5 }); ek(`${b.ev} - ${b.dep}`, null, { b: 1 }); ek(b.bahis, isaret(b.kaynak) + o2(b.oran), { sb: 1 }); ek(`bot ${yuzde(b.p)} · ${KAYNAK[b.kaynak] || ''}`, null, { g: 1, s: 11.5, alt: 6 }); }
+        for (const b of k.bacak) { ek(`${saat(b.t)} · ${b.lig}`, null, { g: 1, s: 11.5 }); ek(`${b.ev} - ${b.dep}`, null, { b: 1 }); ek(b.bahis, isaret(b.kaynak) + o2(b.oran), { sb: 1 });
+            const ks = window.istat && window.istat.kisa(b); ek(`bot ${yuzde(b.p)} · ${KAYNAK[b.kaynak] || ''}`, null, { g: 1, s: 11.5, alt: ks ? 2 : 6 });
+            if (ks) ks.forEach((x, i) => ek('  ' + x, null, { s: 10.5, ist: 1, alt: i === ks.length - 1 ? 6 : 0 })); }
         ek(null, null, { cz: 1 }); ek('MAÇ SAYISI', String(k.bacak.length), { sb: 1 }); ek('TOPLAM ORAN', o2(k.oran), { sb: 1, s: 17, b: 1 }); ek('TUTMA İHTİMALİ (bot)', yuzde(k.p), { sb: 1 }); ek('ADİL ORAN (bot)', o2(1 / k.p), { sb: 1 });
         ek(`${y.toLocaleString('tr-TR')} TL YATIRIRSAN`, `${Math.round(y * k.oran).toLocaleString('tr-TR')} TL`, { sb: 1 });
         if (V.sezon) ek(`BU SEZON (${V.sezon.hafta} HAFTA)`, `${V.sezon.tuttu} tuttu · %${String(V.sezon.gercek).replace('.', ',')}`, { sb: 1 });
@@ -146,7 +151,8 @@
         const kisalt = (t, mw) => { if (g.measureText(t).width <= mw) return t; while (t.length > 3 && g.measureText(t + '…').width > mw) t = t.slice(0, -1); return t + '…'; };
         for (const s of sat) {
             if (s.cz) { g.strokeStyle = '#222'; g.setLineDash([5, 4]); g.lineWidth = 1.5; g.beginPath(); g.moveTo(P, yy + 9); g.lineTo(W - P, yy + 9); g.stroke(); g.setLineDash([]); yy += 18; continue; }
-            const fs = s.s || 13; g.font = `${s.b ? 'bold ' : ''}${fs}px Consolas, "Courier New", monospace`; g.fillStyle = s.g ? '#555' : '#151515'; g.textBaseline = 'top';
+            if (s.ist) { g.fillStyle = '#c39023'; g.fillRect(P, yy - 1, 2, yuk(s)); }
+            const fs = s.s || 13; g.font = `${s.b ? 'bold ' : ''}${fs}px Consolas, "Courier New", monospace`; g.fillStyle = s.g ? '#555' : s.ist ? '#4a3a10' : '#151515'; g.textBaseline = 'top';
             if (s.c) { g.textAlign = 'center'; g.fillText(kisalt(s.sol, W - 2 * P), W / 2, yy); }
             else { let sagW = 0; if (s.sag) { g.font = `bold ${fs}px Consolas, "Courier New", monospace`; sagW = g.measureText(s.sag).width; g.textAlign = 'right'; g.fillText(s.sag, W - P, yy); g.font = `${s.b ? 'bold ' : ''}${fs}px Consolas, "Courier New", monospace`; }
                 g.textAlign = 'left'; g.fillText(kisalt(s.sol, W - 2 * P - sagW - 10), P, yy); }
@@ -167,8 +173,8 @@
         if (!SON) return;
         const w = window.open('', '_blank', 'width=420,height=760'); if (!w) return bildir('Açılır pencere engellendi.');
         w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Kupon #${SON.no}</title><style>@page{size:80mm auto;margin:3mm}body{margin:0;width:74mm;font:12px/1.35 Consolas,'Courier New',monospace;color:#000}
-.c{text-align:center}.cz{border-top:1.5px dashed #000;margin:8px 0}.r{display:flex;justify-content:space-between;gap:8px}.r b{white-space:nowrap}.mac{margin:6px 0}.tk{font-weight:700}.k{font-size:11px;color:#333}.buyuk{font-size:15px;font-weight:800}.not{font-size:11px}.barkod{height:34px;margin:8px 6px 2px;-webkit-print-color-adjust:exact;print-color-adjust:exact}small{color:#333}</style></head>
-<body>${fisHtml(SON)}<script>setTimeout(function(){print()},300)<\/script></body></html>`);
+.c{text-align:center}.cz{border-top:1.5px dashed #000;margin:8px 0}.r{display:flex;justify-content:space-between;gap:8px}.r b{white-space:nowrap}.mac{margin:6px 0}.tk{font-weight:700}.k{font-size:11px;color:#333}.ist-k{padding-left:5px;border-left:2px solid #000;margin-top:2px}.buyuk{font-size:15px;font-weight:800}.not{font-size:11px}.barkod{height:34px;margin:8px 6px 2px;-webkit-print-color-adjust:exact;print-color-adjust:exact}small{color:#333}</style></head>
+<body>${fisHtml(SON, true)}<script>setTimeout(function(){print()},300)<\/script></body></html>`);
         w.document.close();
     }
 
@@ -180,7 +186,7 @@
         m.innerHTML = `<div class="yz-kutu"><div class="yz-yazici" id="yzYazici"><div class="ust"><i class="yz-led"></i><span>BOT-PRINT · 1000</span><button id="yzSes" title="Ses">${A.ses ? '🔊' : '🔈'}</button><button id="yzKapat" title="Kapat">✕</button></div><div class="yz-agiz"></div></div>
 <div class="yz-cikis"><div class="yz-fis" id="yzFis"></div></div>
 <div class="yz-yat">Yatırım <input class="yz-in" id="yzYatir" type="number" min="1" value="${+A.yatir || 100}"> TL</div>
-<div class="yz-dg"><button class="ana" id="yzKopya">📋 Resim kopyala</button><button id="yzYazdir">🖨️ Yazdır</button><button id="yzBaska">🔁 Başka kupon ver</button><button id="yzMd">🪜 1000 Merdiven</button></div></div>`;
+<div class="yz-dg"><button class="ana" id="yzKopya">📋 Resim kopyala</button><button id="yzYazdir">🖨️ Yazdır</button><button id="yzBaska">🔁 Başka kupon ver</button><button id="yzMd">🪜 1000 Merdiven</button><button class="ist-tum" id="yzIst">📊 Bütün maçların istatistiğini aç</button></div></div>`;
         document.body.appendChild(m);
         m.addEventListener('click', e => { if (e.target === m) kapat(); });
         m.querySelector('#yzKapat').onclick = kapat;
@@ -189,15 +195,20 @@
         m.querySelector('#yzYazdir').onclick = yazdir;
         m.querySelector('#yzBaska').onclick = () => { if (SON) HARIC.push(...SON.kupon.bacak.map(b => b.id)); yaziciAc(SON_ISTEK, true); };
         m.querySelector('#yzMd').onclick = () => { kapat(); window.switchMainTab && window.switchMainTab('merdiven'); };
-        m.querySelector('#yzYatir').oninput = e => { A.yatir = Math.max(1, +e.target.value || 100); kaydet(); if (SON) { document.getElementById('yzFis').innerHTML = fisHtml(SON); } };
+        m.querySelector('#yzYatir').oninput = e => { A.yatir = Math.max(1, +e.target.value || 100); kaydet(); if (SON) { const f = document.getElementById('yzFis'); f.innerHTML = fisHtml(SON); window.istat && window.istat.yenile(f); } };
+        m.querySelector('#yzIst').onclick = () => { const f = document.getElementById('yzFis'); if (!window.istat || !SON) return; window.istat.hepsi(f, !f.querySelector('.ist-panel')); istDugme(); };
+        document.addEventListener('istat-degisti', istDugme);
         document.addEventListener('keydown', e => { if (e.key === 'Escape') kapat(); });
         return m;
     }
     function kapat() { const m = document.getElementById('yzModal'); if (m) m.classList.remove('acik'); }
+    function istDugme() { const b = document.getElementById('yzIst'), f = document.getElementById('yzFis'); if (!b || !f) return; b.style.display = SON && window.istat ? '' : 'none'; b.textContent = f.querySelector('.ist-panel') ? '📊 İstatistik pencerelerini kapat' : '📊 Bütün maçların istatistiğini aç'; }
     function bas(V) {
         const fis = document.getElementById('yzFis'), yz = document.getElementById('yzYazici');
         fis.classList.remove('cik'); void fis.offsetWidth;
         fis.innerHTML = V.hata ? `<div class="bas c"><b>⚽ FUTBOL ANALİZ BOTU</b></div><div class="cz"></div><div>${esc(V.hata)}</div><div class="cz"></div><div class="c"><small>KUPON BASILAMADI</small></div>` : fisHtml(V);
+        if (!V.hata && window.istat) window.istat.yenile(fis);
+        istDugme();
         const sure = Math.min(4200, 1400 + (V.kupon ? V.kupon.bacak.length : 1) * 320);
         fis.style.setProperty('--sure', sure + 'ms'); fis.classList.add('cik'); yz.classList.add('bas'); sesCal(sure);
         setTimeout(() => yz.classList.remove('bas'), sure);
@@ -248,7 +259,7 @@ ${A.banko ? '<p style="margin-top:6px;color:#e9dcb5">🛡️ Banko modu: yalnız
     let MV = null, MT = null, MG = null, mYuk = false;
     const kok = () => document.getElementById('merdivenMain');
     function bacakTablo(l, durumlu) {
-        return `<table class="md-t"><tr><th>Saat</th><th>Lig</th><th>Maç</th><th>Bahis</th><th>Oran</th><th>Bot</th>${durumlu ? '<th></th>' : ''}</tr>${l.map(b => `<tr><td>${esc(saat(b.t))}</td><td class="m">${esc(b.lig)}</td><td>${esc(b.ev)} - ${esc(b.dep)}${b.skor ? ` <span class="m">(${esc(b.skor)})</span>` : ''}</td>
+        return `<table class="md-t"><tr><th>Saat</th><th>Lig</th><th>Maç</th><th>Bahis</th><th>Oran</th><th>Bot</th>${durumlu ? '<th></th>' : ''}</tr>${l.map(b => `<tr><td>${esc(saat(b.t))}</td><td class="m">${esc(b.lig)}</td><td>${esc(b.ev)} - ${esc(b.dep)}${b.skor ? ` <span class="m">(${esc(b.skor)})</span>` : ''}${window.istat ? window.istat.dugme(b, { kucuk: 1 }) : ''}</td>
 <td>${esc(b.bahis)}</td><td class="o" title="${esc(KAYNAK[b.kaynak] || '')}">${isaret(b.kaynak)}${o2(b.oran)}</td><td>${yuzde(b.p)}</td>${durumlu ? `<td title="${esc(DURUM_AD[b.durum] || '')}">${b.o != null ? (b.o ? '✅' : '❌') : DURUM[b.durum] || ''}</td>` : ''}</tr>`).join('')}</table>`;
     }
     function kayitHtml(k) {
