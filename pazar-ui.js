@@ -66,8 +66,9 @@
         for (const m of havuz) { if (o >= B4.hedef) break; k.push(m); o *= m.secim.oran; p *= m.secim.p / 100; }
         el.innerHTML = `<div class="hd-panel" style="border:2px solid #4ade80"><div class="hd-ptitle">🎯 ${oranYaz(B4.hedef)} oranlık kupon${B4.gun ? ' · ' + escH(B4.gun) : ''}</div>
 ${o < B4.hedef ? `<div class="hd-note">⚠️ Seçilen günde yeterli maç yok, en fazla ${oranYaz(o)} oran çıkıyor.</div>` : ''}
-<table class="fm-tbl"><tr><th>#</th><th>Maç</th><th>Bahis</th><th>Bot %</th><th>Oran</th></tr>${k.map((m, i) => `<tr><td>${i + 1}</td><td>${escH(m.ev)} - ${escH(m.dep)}${window.istat ? window.istat.dugme({ ev: m.ev, dep: m.dep, bk: m.secim && m.secim.kod }, { kucuk: 1 }) : ''}<br><small style="opacity:.6">${tarih(m.t)} · ${escH(m.lig)}</small></td><td>${escH(m.secim.ad)}</td><td>%${m.secim.p}</td><td><b>${m.secim.oran.toFixed(2)}</b></td></tr>`).join('')}</table>
-<div style="margin-top:6px"><b>${k.length} maç · toplam oran ${oranYaz(o)}</b> <span class="hd-note">(bot: hepsinin tutma ihtimali %${(p * 100).toLocaleString('tr-TR', { maximumSignificantDigits: 3 })})</span></div></div>`;
+<table class="fm-tbl"><tr><th>#</th><th>Maç</th><th>Bahis</th><th>Bot %</th><th>Oran</th></tr>${k.map((m, i) => `<tr><td>${i + 1}</td><td>${escH(m.ev)} - ${escH(m.dep)}${window.istat ? window.istat.dugme({ ev: m.ev, dep: m.dep, bk: m.secim && m.secim.kod, p: m.secim && m.secim.p / 100, oran: m.secim && m.secim.oran }, { kucuk: 1 }) : ''}<br><small style="opacity:.6">${tarih(m.t)} · ${escH(m.lig)}</small></td><td>${escH(m.secim.ad)}</td><td>%${m.secim.p}</td><td><b>${m.secim.oran.toFixed(2)}</b></td></tr>`).join('')}</table>
+<div style="margin-top:6px"><b>${k.length} maç · toplam oran ${oranYaz(o)}</b> <span class="hd-note">(bot: hepsinin tutma ihtimali %${(p * 100).toLocaleString('tr-TR', { maximumSignificantDigits: 3 })})</span></div><div style="margin-top:8px"><button class="filter-btn" style="border-color:#b8862b;color:#ffe08a" id="b4Dn">🔍 Kuponu denetle: oynanır mı?</button></div><div id="b4DnKart"></div></div>`;
+        const dn = document.getElementById('b4Dn'); if (dn) dn.onclick = () => window.istat && window.istat.denetimKart(k.filter(m => m.secim && m.secim.kod).map(m => ({ ev: m.ev, dep: m.dep, bk: m.secim.kod, p: m.secim.p / 100, oran: m.secim.oran, bahis: m.secim.ad })), document.getElementById('b4DnKart'));
         if (window.istat) window.istat.yenile(el);
     }
     window.b4Hedef = v => { const n = parseFloat(String(v).replace(',', '.')); B4.hedef = n > 1 ? n : null; b4Kupon(); };
@@ -81,7 +82,7 @@ ${o < B4.hedef ? `<div class="hd-note">⚠️ Seçilen günde yeterli maç yok, 
         const satir = m => {
             const s = m.secim, ok = s && s.oran;
             return `<tr style="${ok ? '' : 'opacity:.45'}"><td>${ok ? `<input type="checkbox" ${B4.cikar.has(m.id) ? '' : 'checked'} onchange="b4Sec('${escH(m.id)}',this.checked)">` : ''}</td>
-<td>${s ? `<b>%${s.p}</b>` : '-'}</td><td>${escH(m.ev)} - ${escH(m.dep)}${window.istat ? window.istat.dugme({ ev: m.ev, dep: m.dep, bk: s && s.kod }, { kucuk: 1 }) : ''}<br><small style="opacity:.6">${tarih(m.t)} · ${escH(m.lig)}</small></td>
+<td>${s ? `<b>%${s.p}</b>` : '-'}</td><td>${escH(m.ev)} - ${escH(m.dep)}${window.istat ? window.istat.dugme({ ev: m.ev, dep: m.dep, bk: s && s.kod, p: s && s.p / 100, oran: s && s.oran }, { kucuk: 1 }) : ''}<br><small style="opacity:.6">${tarih(m.t)} · ${escH(m.lig)}</small></td>
 <td>${s ? escH(s.ad) : '-'}</td><td><b>${ok ? s.oran.toFixed(2) : m.betnano ? 'Uygun oran yok' : "Betnano'da yok"}</b></td></tr>`;
         };
         body.innerHTML = `<div class="hd-panel"><div class="hd-ptitle">Hedef oran seç</div>

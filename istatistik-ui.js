@@ -43,13 +43,28 @@
 .ist-panel.kagit .ist-tk .ad{color:#6e4b00}.ist-panel.kagit .ist-tk .s,.ist-panel.kagit .ist-tab td.l,.ist-panel.kagit .ist-son .tr,.ist-panel.kagit .ist-not{color:#7a6533}
 .ist-panel.kagit .ist-tab td{border-top-color:#c3902333}.ist-panel.kagit .ist-tab td.v{color:#2a2108}.ist-panel.kagit .ist-tab td.iyi{color:#a35d00}.ist-panel.kagit .ist-tab td small{color:#86703c}
 .ist-panel.kagit .ist-alt{color:#8a5a00}.ist-panel.kagit .ist-sart{background:#fff5cc;border-color:#c39023}.ist-panel.kagit .ist-sart b{color:#8a4b00}.ist-panel.kagit .ist-bekle{color:#7a5a10}
-.ist-panel.kagit .ist-tk .vs{color:#a08442}`;
+.ist-panel.kagit .ist-tk .vs{color:#a08442}
+.ist-den{margin:0 0 8px;border-radius:9px;padding:7px 9px;border:1.5px solid;background:#00000030}
+.ist-den.s2{border-color:#2fa866;background:#1f9d5520}.ist-den.s1{border-color:#e0a93a;background:#e0a93a20}.ist-den.s0{border-color:#d64545;background:#d6454522}
+.ist-den h5{margin:0 0 4px;font-size:12.5px;letter-spacing:.03em;color:#ffd45e;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.ist-den p{margin:3px 0;font-size:11.5px;line-height:1.42}.ist-den p:last-child{font-weight:800}
+.ist-panel.kagit .ist-den h5{color:#6e4b00}.ist-panel.kagit .ist-den{background:#fff8dc}
+.ist-kd{margin:10px 0;border:2px solid #d4a63a;border-radius:14px;overflow:hidden;background:linear-gradient(160deg,#2b2410,#101614);color:#efe6c8;font:13px/1.45 system-ui,'Segoe UI',sans-serif;text-align:left}
+.ist-kd .b{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 12px;background:linear-gradient(90deg,#ffe08a,#e0a93a);color:#1d1606;font-weight:900;letter-spacing:.03em}
+.ist-kd .b span:last-child{font-size:15px}
+.ist-kd .g{padding:9px 12px}.ist-kd p{margin:5px 0}.ist-kd .l{display:flex;gap:6px;justify-content:space-between;align-items:baseline;border-top:1px solid #ffe08a22;padding:5px 0;font-size:12px}
+.ist-kd .l b{white-space:nowrap}.ist-kd details{margin:2px 0}.ist-kd summary{cursor:pointer;font-weight:700}
+.ist-kd .t{font-size:11px;color:#a8996b;margin-top:6px;border-top:1px dashed #ffe08a44;padding-top:6px}
+.ist-kd .son{font-weight:800;color:#ffd45e}
+.ist-dn{display:inline-flex;gap:5px;align-items:center;border:1px solid #b8862b;background:#1b1608;color:#ffe08a;border-radius:999px;padding:5px 12px;font:800 12px system-ui,sans-serif;cursor:pointer}`;
     document.head.appendChild(stil);
 
     // ---------- Veri ----------
     const ALAN = ['kod', 'mev', 'mdep', 'ev', 'dep', 'sab', 'bk'];
-    const temizle = b => { const o = {}; for (const k of ALAN) if (b && b[k] != null && b[k] !== '') o[k] = String(b[k]); return o; };
-    const anahtar = b => ALAN.map(k => (b && b[k]) || '').join('|');
+    const temizle = b => { const o = {}; for (const k of ALAN) if (b && b[k] != null && b[k] !== '') o[k] = String(b[k]);
+        if (b && b.p != null && b.p !== '') o.p = String(+(+b.p).toFixed(4)); if (b && b.oran != null && b.oran !== '') o.oran = String(b.oran);
+        const pb = b && (b.pb != null ? b.pb : b.pBot); if (pb != null && pb !== '') o.pb = String(pb); if (b && b.kaynak === 'tahmini') o.tahmini = '1'; return o; };
+    const anahtar = b => ALAN.concat(['p', 'oran']).map(k => (b && b[k]) || '').join('|');
     const VERI = new Map(), ACIK = new Set();
     function getir(b) {
         const i = temizle(b), k = anahtar(i);
@@ -87,7 +102,8 @@
         const sart = B ? `<div class="ist-sart">🎯 <b>${esc(B.ad)}</b>: bu bahsin şartı bu sezon kaç maçta oldu?
 <div class="y"><span>${esc(E.ad)} maçlarında</span><b>${B.ev.t}/${B.ev.n} (%${yz(B.ev.t, B.ev.n)})</b></div><div class="y"><span>· evinde oynadıklarında</span><span>${B.ev.yt}/${B.ev.yn}</span></div>
 <div class="y"><span>${esc(D.ad)} maçlarında</span><b>${B.dep.t}/${B.dep.n} (%${yz(B.dep.t, B.dep.n)})</b></div><div class="y"><span>· deplasmanda oynadıklarında</span><span>${B.dep.yt}/${B.dep.yn}</span></div></div>` : '';
-        return `<div class="ist-bas"><span>📊 BU SEZON · ${esc(V.lig)}</span><small>${esc(V.kaynak)} · son maç ${esc(gunAy(V.sonMac))}</small></div><div class="ist-ic">
+        const dn = V.denetim ? `<div class="ist-den s${V.denetim.seviye}"><h5><span>🔍 DENETİM: ${V.denetim.simge} ${V.denetim.karar}</span><span>denetim ihtimali %${Math.round(V.denetim.pk * 100)}</span></h5>${V.denetim.aciklama.map(x => `<p>${esc(x)}</p>`).join('')}</div>` : '';
+        return `<div class="ist-bas"><span>📊 BU SEZON · ${esc(V.lig)}</span><small>${esc(V.kaynak)} · son maç ${esc(gunAy(V.sonMac))}</small></div><div class="ist-ic">${dn}
 <div class="ist-tk">${tk(E)}<div class="vs">VS</div>${tk(D, 1)}</div>
 <table class="ist-tab">${satir('Oynadığı maç', E.mac, D.mac, { yok: 1 })}${satir('Galibiyet - Beraberlik - Mağlubiyet', { v: `${E.g}-${E.b}-${E.m}`, n: E.mac ? (E.g * 3 + E.b) / E.mac : 0 }, { v: `${D.g}-${D.b}-${D.m}`, n: D.mac ? (D.g * 3 + D.b) / D.mac : 0 })}
 ${satir('⚽ Attığı gol (maç başı)', ortV(E.atti, E.mac), ortV(D.atti, D.mac))}${satir('🥅 Yediği gol (maç başı)', ortV(E.yedi, E.mac), ortV(D.yedi, D.mac), { az: 1 })}
@@ -143,5 +159,25 @@ ${h2h}${sart}<div class="ist-not">Yalnız bu sezonun bitmiş maçları. İ: iç 
         if (V.bahis) l.push(`Bahis şartı: ${V.ev.ad} ${V.bahis.ev.t}/${V.bahis.ev.n} · ${V.dep.ad} ${V.bahis.dep.t}/${V.bahis.dep.n}`);
         return l;
     }
-    window.istat = { dugme, ac, hepsi, yenile, getir, kisa, acikMi, panelHtml };
+    // ---------- Kupon denetimi ----------
+    let TEST = null;
+    async function testGetir() { if (TEST) return TEST; try { TEST = await (await fetch('/api/denetim/test')).json(); } catch (e) { TEST = {}; } if (TEST.hazirlaniyor) { const t = TEST; TEST = null; return t; } return TEST; }
+    const yb = x => '%' + (x * 100 >= 10 ? Math.round(x * 100) : (x * 100).toFixed(1).replace('.', ','));
+    function kartHtml(K, T) {
+        if (!K || K.hata) return `<div class="ist-kd"><div class="g">Denetim yapılamadı: ${esc(K && K.hata || 'bilinmeyen hata')}</div></div>`;
+        const SIM = { 2: '✅', 1: '⚠️', 0: '❌' };
+        const satir = K.bacak.map(x => `<details><summary>${x.d ? SIM[x.d.seviye] : '❔'} ${esc(x.ev)} - ${esc(x.dep)} <span style="font-weight:400;opacity:.8">· ${esc(x.bahis || '')}${x.oran ? ' · ' + String(x.oran).replace('.', ',') : ''}</span></summary>
+${x.d ? x.d.aciklama.map(a => `<p style="font-size:11.5px;margin:3px 0 3px 14px">${esc(a)}</p>`).join('') : `<p style="font-size:11.5px;margin:3px 0 3px 14px">${esc(x.yok || 'Denetlenemedi')}</p>`}</details>`).join('');
+        const t = T && T.n ? `<div class="t">🧪 Denetimin kendi testi: bu sezon ${T.n.toLocaleString('tr-TR')} geçmiş bahiste, yalnız o maçtan önceki maçlarla hesaplanan takım-verisi ihtimali ortalama %${String(T.tahmin).replace('.', ',')} dedi, gerçekte %${String(T.gercek).replace('.', ',')} tuttu. %80 ve üstü dediği bahisler %${String((T.bantlar[T.bantlar.length - 1] || {}).gercek).replace('.', ',')} tuttu (ortalama %${String((T.bantlar[T.bantlar.length - 1] || {}).tahmin).replace('.', ',')} demişti). Hata ölçüsü (Brier) ${String(T.brier).replace('.', ',')}; hiç veri kullanmayıp ligin genel oranını söyleseydi ${String(T.brierTaban).replace('.', ',')} olurdu (düşük daha iyi), yani takım verisi yalnızca küçük bir üstünlük sağlıyor. Botun/sitenin ihtimali geçmiş için elde olmadığından o kısım ayrıca sınanmadı.</div>` : '';
+        return `<div class="ist-kd"><div class="b"><span>🔍 KUPON DENETİMİ</span><span>${K.simge} ${K.karar}</span></div><div class="g">${K.aciklama.map((a, i) => `<p${i === K.aciklama.length - 1 ? ' class="son"' : ''}>${esc(a)}</p>`).join('')}<div style="margin-top:6px">${satir}</div>${t}</div></div>`;
+    }
+    async function denetimKart(bacaklar, el) {
+        if (!el) return null;
+        el.innerHTML = '<div class="ist-kd"><div class="g">⏳ Kupon denetleniyor…</div></div>';
+        let K; try { K = await (await fetch('/api/denetim', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ bacak: bacaklar.map(b => ({ ...temizle(b), bahis: b.bahis || '' })) }) })).json(); } catch (e) { K = { hata: e.message }; }
+        const T = await testGetir();
+        if (el.isConnected) el.innerHTML = kartHtml(K, T);
+        el._kupon = K; return K;
+    }
+    window.istat = { denetimKart, kartHtml, dugme, ac, hepsi, yenile, getir, kisa, acikMi, panelHtml };
 })();

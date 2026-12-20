@@ -112,11 +112,12 @@
         while (x < 100) { const w = 0.6 + r() * 2.2, b = 0.5 + r() * 1.6; s.push(`#111 ${x.toFixed(1)}%`, `#111 ${(x + w).toFixed(1)}%`, `transparent ${(x + w).toFixed(1)}%`, `transparent ${(x + w + b).toFixed(1)}%`); x += w + b; }
         return `background:linear-gradient(90deg,${s.join(',')})`;
     }
+    const dsim = (V, b) => { const x = V.denetim && V.denetim.bacak.find(z => z.ev === b.ev && z.dep === b.dep && z.d); return x ? x.d.simge + ' ' : ''; };
     function fisHtml(V, yazdirma) {
         const k = V.kupon, y = +A.yatir || 100, tahmini = k.bacak.some(b => b.kaynak !== 'betnano'), I = window.istat;
         const maclar = k.bacak.map(b => { const ks = yazdirma && I ? I.kisa(b) : null;
             return `<div class="mac" data-ist-yer><div class="k">${esc(saat(b.t))} · ${esc(b.lig)}</div><div class="tk">${esc(b.ev)} - ${esc(b.dep)}</div>
-<div class="r"><span>${esc(b.bahis)}</span><b>${isaret(b.kaynak)}${o2(b.oran)}</b></div><div class="r k"><span>bot ${yuzde(b.p)} · ${KAYNAK[b.kaynak] || ''}</span>${!yazdirma && I ? I.dugme(b) : ''}</div>${ks ? `<div class="k ist-k">${ks.map(esc).join('<br>')}</div>` : ''}</div>`; }).join('');
+<div class="r"><span>${dsim(V, b)}${esc(b.bahis)}</span><b>${isaret(b.kaynak)}${o2(b.oran)}</b></div><div class="r k"><span>bot ${yuzde(b.p)} · ${KAYNAK[b.kaynak] || ''}</span>${!yazdirma && I ? I.dugme(b) : ''}</div>${ks ? `<div class="k ist-k">${ks.map(esc).join('<br>')}</div>` : ''}</div>`; }).join('');
         const sz = V.sezon ? `<div class="r"><span>BU SEZON (${V.sezon.hafta} HAFTA)</span><b>${V.sezon.tuttu} tuttu · %${String(V.sezon.gercek).replace('.', ',')}</b></div>` : '';
         const md = V.merdiven ? `<div class="r"><span>ÖNCEKİ BASAMAKLAR</span><b>${okunur(V.merdiven.oncekiOran)} oran</b></div><div class="r"><span>BU BASAMAKTAN SONRA</span><b>${okunur(V.merdiven.kumOran)} oran</b></div>
 <div class="r"><span>BURAYA KADAR GELME İHT.</span><b>${yuzde(V.merdiven.kumP)}</b></div>` : '';
@@ -125,7 +126,7 @@
 <div class="r"><span>MAÇ SAYISI</span><b>${k.bacak.length}</b></div>
 <div class="r buyuk"><span>TOPLAM ORAN</span><b>${o2(k.oran)}</b></div>
 <div class="r"><span>TUTMA İHTİMALİ (bot)</span><b>${yuzde(k.p)}</b></div>
-<div class="r"><span>ADİL ORAN (bot)</span><b>${o2(1 / k.p)}</b></div>
+<div class="r"><span>ADİL ORAN (bot)</span><b>${o2(1 / k.p)}</b></div>${V.denetim && V.denetim.karar ? `<div class="r buyuk"><span>🔍 DENETİM</span><b>${V.denetim.simge} ${V.denetim.karar}</b></div>${V.denetim.zayif ? `<div class="not">Zayıf halka: ${esc(V.denetim.zayif.ev)} - ${esc(V.denetim.zayif.dep)} (${esc(V.denetim.zayif.bahis)})</div>` : ''}` : ''}
 <div class="r"><span>${y.toLocaleString('tr-TR')} TL YATIRIRSAN</span><b>${Math.round(y * k.oran).toLocaleString('tr-TR')} TL</b></div>${sz}${md}
 <div class="cz"></div>${V.not ? `<div class="not"><b>${esc(V.not)}</b></div>` : ''}<div class="not">Bot bu kuponun yaklaşık ${kerede(k.p)} denemede 1 tutacağını hesaplıyor.${tahmini ? ' ≈ tahmini, ~ hesaplanmış orandır: Betnano\'da kontrol et.' : ''} İlk maç ${esc(saat(k.bas))}, son maç ${esc(sadeceSaat(k.bit - 2 * 3600e3))}.</div>
 <div class="barkod" style="${barkod(V.no)}"></div><div class="c"><small>#${V.no} · İYİ ŞANSLAR</small></div>`;
@@ -136,10 +137,10 @@
         const k = V.kupon, W = 380, P = 18, sat = [], y = +A.yatir || 100;
         const ek = (sol, sag, o = {}) => sat.push({ sol, sag, ...o });
         ek('⚽ FUTBOL ANALİZ BOTU', null, { c: 1, b: 1, s: 15 }); ek(V.baslik, null, { c: 1, b: 1 }); ek(`${tarih(V.guncel || Date.now())} · Fiş #${V.no}`, null, { c: 1, g: 1, s: 11.5 }); ek(null, null, { cz: 1 });
-        for (const b of k.bacak) { ek(`${saat(b.t)} · ${b.lig}`, null, { g: 1, s: 11.5 }); ek(`${b.ev} - ${b.dep}`, null, { b: 1 }); ek(b.bahis, isaret(b.kaynak) + o2(b.oran), { sb: 1 });
+        for (const b of k.bacak) { ek(`${saat(b.t)} · ${b.lig}`, null, { g: 1, s: 11.5 }); ek(`${b.ev} - ${b.dep}`, null, { b: 1 }); ek(dsim(V, b) + b.bahis, isaret(b.kaynak) + o2(b.oran), { sb: 1 });
             const ks = window.istat && window.istat.kisa(b); ek(`bot ${yuzde(b.p)} · ${KAYNAK[b.kaynak] || ''}`, null, { g: 1, s: 11.5, alt: ks ? 2 : 6 });
             if (ks) ks.forEach((x, i) => ek('  ' + x, null, { s: 10.5, ist: 1, alt: i === ks.length - 1 ? 6 : 0 })); }
-        ek(null, null, { cz: 1 }); ek('MAÇ SAYISI', String(k.bacak.length), { sb: 1 }); ek('TOPLAM ORAN', o2(k.oran), { sb: 1, s: 17, b: 1 }); ek('TUTMA İHTİMALİ (bot)', yuzde(k.p), { sb: 1 }); ek('ADİL ORAN (bot)', o2(1 / k.p), { sb: 1 });
+        ek(null, null, { cz: 1 }); ek('MAÇ SAYISI', String(k.bacak.length), { sb: 1 }); ek('TOPLAM ORAN', o2(k.oran), { sb: 1, s: 17, b: 1 }); ek('TUTMA İHTİMALİ (bot)', yuzde(k.p), { sb: 1 }); ek('ADİL ORAN (bot)', o2(1 / k.p), { sb: 1 }); if (V.denetim && V.denetim.karar) { ek('🔍 DENETİM', `${V.denetim.simge} ${V.denetim.karar}`, { sb: 1, b: 1, s: 15 }); if (V.denetim.zayif) ek(`Zayıf halka: ${V.denetim.zayif.ev} - ${V.denetim.zayif.dep}`.slice(0, 46), null, { s: 11.5 }); }
         ek(`${y.toLocaleString('tr-TR')} TL YATIRIRSAN`, `${Math.round(y * k.oran).toLocaleString('tr-TR')} TL`, { sb: 1 });
         if (V.sezon) ek(`BU SEZON (${V.sezon.hafta} HAFTA)`, `${V.sezon.tuttu} tuttu · %${String(V.sezon.gercek).replace('.', ',')}`, { sb: 1 });
         if (V.merdiven) { ek('BU BASAMAKTAN SONRA', okunur(V.merdiven.kumOran) + ' oran', { sb: 1 }); ek('BURAYA KADAR GELME İHT.', yuzde(V.merdiven.kumP), { sb: 1 }); }
@@ -185,6 +186,7 @@
         m = document.createElement('div'); m.id = 'yzModal'; m.className = 'yz-modal';
         m.innerHTML = `<div class="yz-kutu"><div class="yz-yazici" id="yzYazici"><div class="ust"><i class="yz-led"></i><span>BOT-PRINT · 1000</span><button id="yzSes" title="Ses">${A.ses ? '🔊' : '🔈'}</button><button id="yzKapat" title="Kapat">✕</button></div><div class="yz-agiz"></div></div>
 <div class="yz-cikis"><div class="yz-fis" id="yzFis"></div></div>
+<div id="yzDen"></div>
 <div class="yz-yat">Yatırım <input class="yz-in" id="yzYatir" type="number" min="1" value="${+A.yatir || 100}"> TL</div>
 <div class="yz-dg"><button class="ana" id="yzKopya">📋 Resim kopyala</button><button id="yzYazdir">🖨️ Yazdır</button><button id="yzBaska">🔁 Başka kupon ver</button><button id="yzMd">🪜 1000 Merdiven</button><button class="ist-tum" id="yzIst">📊 Bütün maçların istatistiğini aç</button></div></div>`;
         document.body.appendChild(m);
@@ -202,13 +204,19 @@
         return m;
     }
     function kapat() { const m = document.getElementById('yzModal'); if (m) m.classList.remove('acik'); }
+    async function denetle(V) {
+        const el = document.getElementById('yzDen'); if (!el) return; el.innerHTML = '';
+        if (V.hata || !V.kupon || !window.istat) return;
+        const hedef = SON, K = await window.istat.denetimKart(V.kupon.bacak, el);
+        if (K && !K.hata && SON === hedef) { SON.denetim = K; const f = document.getElementById('yzFis'); if (f) { f.innerHTML = fisHtml(SON); window.istat.yenile(f); } }
+    }
     function istDugme() { const b = document.getElementById('yzIst'), f = document.getElementById('yzFis'); if (!b || !f) return; b.style.display = SON && window.istat ? '' : 'none'; b.textContent = f.querySelector('.ist-panel') ? '📊 İstatistik pencerelerini kapat' : '📊 Bütün maçların istatistiğini aç'; }
     function bas(V) {
         const fis = document.getElementById('yzFis'), yz = document.getElementById('yzYazici');
         fis.classList.remove('cik'); void fis.offsetWidth;
         fis.innerHTML = V.hata ? `<div class="bas c"><b>⚽ FUTBOL ANALİZ BOTU</b></div><div class="cz"></div><div>${esc(V.hata)}</div><div class="cz"></div><div class="c"><small>KUPON BASILAMADI</small></div>` : fisHtml(V);
         if (!V.hata && window.istat) window.istat.yenile(fis);
-        istDugme();
+        istDugme(); denetle(V);
         const sure = Math.min(4200, 1400 + (V.kupon ? V.kupon.bacak.length : 1) * 320);
         fis.style.setProperty('--sure', sure + 'ms'); fis.classList.add('cik'); yz.classList.add('bas'); sesCal(sure);
         setTimeout(() => yz.classList.remove('bas'), sure);

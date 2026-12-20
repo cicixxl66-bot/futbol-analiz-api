@@ -97,7 +97,7 @@
         const geri = k.cikarilan ? `<button class="filter-btn" style="width:100%;margin-top:6px" onclick="bnGeri()">↺ Çıkarılanları geri al (${k.cikarilan})</button>` : '';
         if (!k.kupon.length) return `<div class="bn-slip"><div class="bn-sh"><span>🎟 Kupon</span></div><div class="bn-si">${k.cikarilan ? 'Kupondaki bütün maçları çıkardın.' : 'Seçili liglerde uygun maç yok. Lig oranını düşür ya da başka lig/gün seç.'}</div><div class="bn-sf">${geri}</div></div>`;
         const satir = k.kupon.map(x => `<div class="bn-sg">${escH(x.ad)} · blok ${o2(x.b.oran)}</div>` + x.b.secim.map(({ m, b }) =>
-            `<div class="bn-si" data-ist-yer style="grid-template-columns:1fr auto auto"><span><b>${escH(m.ev)} - ${escH(m.dep)}</b><br><span class="bn-sm">${bahisAd(b)}</span>${window.istat ? window.istat.dugme({ ev: m.ev, dep: m.dep, bk: b.kod }, { kucuk: 1 }) : ''}</span><span class="o">${o2(b.oran)}</span><button title="Kupondan çıkar" onclick="bnCikar(${+m.id})" style="background:none;border:1px solid #3a4049;color:#f87171;border-radius:6px;cursor:pointer;font-weight:800;align-self:center;padding:2px 8px">✕</button><small style="grid-column:1/4">${saat(m.t)} · bot ${yuzde(b.p)}${b.kaynak === 'piyasa' ? ' (piyasa)' : ''}${b.deger > 0.03 ? ' · <span class="bn-dg">💰 değerli</span>' : ''}</small></div>`).join('')).join('');
+            `<div class="bn-si" data-ist-yer style="grid-template-columns:1fr auto auto"><span><b>${escH(m.ev)} - ${escH(m.dep)}</b><br><span class="bn-sm">${bahisAd(b)}</span>${window.istat ? window.istat.dugme({ ev: m.ev, dep: m.dep, bk: b.kod, p: b.p, oran: b.oran }, { kucuk: 1 }) : ''}</span><span class="o">${o2(b.oran)}</span><button title="Kupondan çıkar" onclick="bnCikar(${+m.id})" style="background:none;border:1px solid #3a4049;color:#f87171;border-radius:6px;cursor:pointer;font-weight:800;align-self:center;padding:2px 8px">✕</button><small style="grid-column:1/4">${saat(m.t)} · bot ${yuzde(b.p)}${b.kaynak === 'piyasa' ? ' (piyasa)' : ''}${b.deger > 0.03 ? ' · <span class="bn-dg">💰 değerli</span>' : ''}</small></div>`).join('')).join('');
         const n = k.kupon.reduce((t, x) => t + x.b.secim.length, 0), y = +A.yatir || 0;
         return `<div class="bn-slip"><div class="bn-sh"><span>🎟 Kupon · ${n} maç</span><span>${A.gun ? escH(A.gun) : 'Tüm hafta'}</span></div>${satir}
 <div class="bn-sf">${k.eksik ? `<div style="color:#f87171">⚠️ Hedef ${o2(+A.hedef)} oran tutmadı, en fazla bu kadar çıkıyor.</div>` : ''}
@@ -106,7 +106,8 @@
 <div><span>Olası kazanç</span><b>${(k.oran * y).toLocaleString('tr-TR', { maximumFractionDigits: 2 })} TL</b></div>
 <div class="bn-sm"><span>Bot: hepsinin tutma ihtimali</span><span>${yuzde(k.p)}</span></div>
 <div class="bn-sm"><span>Bota göre uzun vadede dönüş</span><span>${o2(k.oran * k.p)} x</span></div>
-<button class="filter-btn" style="width:100%;margin-top:6px" onclick="bnKopyala()">📋 Kuponu kopyala (resim)</button>${geri}</div></div>`;
+<button class="filter-btn" style="width:100%;margin-top:6px" onclick="bnKopyala()">📋 Kuponu kopyala (resim)</button>
+<button class="filter-btn" style="width:100%;margin-top:6px;border-color:#b8862b;color:#ffe08a" onclick="bnDenetle()">🔍 Kuponu denetle: oynanır mı?</button><div id="bnDen"></div>${geri}</div></div>`;
     }
     function ciz() {
         const el = kok(); if (!el) return;
@@ -139,13 +140,18 @@ ${V ? `<div class="hd-note" style="margin-top:6px">Son tarama: ${new Date(V.gunc
             return `<div class="bn-lc"><label><input type="checkbox" ${ac ? 'checked' : ''} onchange="bnLig('${escH(l.k)}',this.checked)"> ${escH(l.ad)} <span class="hd-note">(${l.n})</span></label><input class="bn-in" type="number" step="0.1" min="1.05" placeholder="${String(A.ligOran).replace('.', ',')}" value="${A.ozel[l.k] || ''}" onchange="bnOzel('${escH(l.k)}',this.value)"></div>`; }).join('')}</div></div>`;
         const kuponda = new Set(k.kupon.map(x => x.k));
         const bloklar = `<div class="hd-panel"><div class="hd-ptitle">Lig blokları</div><div class="hd-note">Yeşil olanlar kuponda. Her blokta botun en garanti gördüğü kombinasyon seçildi.</div>${k.bloklar.sort((a, b) => (b.b ? b.b.p : -1) - (a.b ? a.b.p : -1)).map(x => `<div class="bn-blk ${kuponda.has(x.k) ? 'var' : ''}"><h4><span>${kuponda.has(x.k) ? '✅ ' : ''}${escH(x.ad)}</span><span>${x.b ? `${o2(x.b.oran)} oran · ${yuzde(x.b.p)}` : `<span class="hd-note">${o2(x.hedef)} oran tutmuyor (${x.maclar.length} maç)</span>`}</span></h4>
-${x.b ? `<table class="bn-t">${x.b.secim.map(({ m, b }) => `<tr style="${(A.cikan || []).includes(m.id) ? 'text-decoration:line-through;opacity:.5' : ''}"><td>${saat(m.t)}</td><td>${escH(m.ev)} - ${escH(m.dep)}${window.istat ? window.istat.dugme({ ev: m.ev, dep: m.dep, bk: b.kod }, { kucuk: 1 }) : ''}</td><td>${bahisAd(b)}</td><td>${yuzde(b.p)}</td><td><b>${o2(b.oran)}</b></td></tr>`).join('')}</table>` : ''}</div>`).join('') || '<div class="hd-note">Seçili gün ve liglerde maç yok.</div>'}</div>`;
+${x.b ? `<table class="bn-t">${x.b.secim.map(({ m, b }) => `<tr style="${(A.cikan || []).includes(m.id) ? 'text-decoration:line-through;opacity:.5' : ''}"><td>${saat(m.t)}</td><td>${escH(m.ev)} - ${escH(m.dep)}${window.istat ? window.istat.dugme({ ev: m.ev, dep: m.dep, bk: b.kod, p: b.p, oran: b.oran }, { kucuk: 1 }) : ''}</td><td>${bahisAd(b)}</td><td>${yuzde(b.p)}</td><td><b>${o2(b.oran)}</b></td></tr>`).join('')}</table>` : ''}</div>`).join('') || '<div class="hd-note">Seçili gün ve liglerde maç yok.</div>'}</div>`;
         el.innerHTML = `<div class="bn-w">${ust}${ayar}<div class="bn-grid"><div>${ligPanel}${bloklar}</div><div>${slip(k)}</div></div></div>`;
         if (window.istat) window.istat.yenile(el);
         window.__bnKupon = k;
     }
 
     // ---------- Olaylar ----------
+    window.bnDenetle = function () {
+        const k = window.__bnKupon; if (!k || !window.istat) return;
+        const l = k.kupon.flatMap(x => x.b.secim.map(({ m, b }) => ({ ev: m.ev, dep: m.dep, bk: b.kod, p: b.p, oran: b.oran, bahis: bahisAd(b) }))).filter(x => x.bk);
+        window.istat.denetimKart(l, document.getElementById('bnDen'));
+    };
     window.bnTara = async function (zorla = true) {
         yukleniyor = true; hata = ''; ciz();
         try {
