@@ -10,7 +10,10 @@ const tarihTR = (d = new Date()) => d.toLocaleDateString('sv-SE', { timeZone: 'E
 
 module.exports = function (app) {
     const TOKEN = process.env.TELEGRAM_BOT_TOKEN, CHAT = String(process.env.TELEGRAM_CHAT_ID || '');
-    if (process.env.TELEGRAM_ENABLED !== 'true' || !TOKEN || !CHAT) return;
+    // İki kip: PC (TELEGRAM_ENABLED=true, getUpdates) ya da bulut (TELEGRAM_BOT_RENDER=true, webhook).
+    // Bulut kipi eski herkese açık Telegram uçlarını AÇMAZ (onlar yalnız TELEGRAM_ENABLED ile açılır).
+    const BULUT = process.env.TELEGRAM_BOT_RENDER === 'true', KEY = process.env.TELEGRAM_WEBHOOK_KEY || '', CRON = process.env.TELEGRAM_CRON_KEY || '';
+    if (!TOKEN || !CHAT || !(BULUT ? KEY.length >= 16 : process.env.TELEGRAM_ENABLED === 'true')) return;
     const PORT = process.env.PORT || 3000, YEREL = `http://127.0.0.1:${PORT}`;
     let durum = {}; try { durum = JSON.parse(fs.readFileSync(STATE, 'utf8')); } catch { }
     const kaydet = () => { try { fs.writeFileSync(STATE, JSON.stringify(durum)); } catch { } };
@@ -31,7 +34,7 @@ module.exports = function (app) {
     async function kuponMesaji(q, baslik) {
         const qs = new URLSearchParams({ gun: 'bugun', ...q }).toString();
         let v = await yerel('/api/yazici?' + qs);
-        for (let i = 0; i < 6 && v && v.hazirlaniyor; i++) { await new Promise(r => setTimeout(r, 10e3)); v = await yerel('/api/yazici?' + qs); }
+        for (let i = 0; i < 14 && v && v.hazirlaniyor; i++) { await new Promise(r => setTimeout(r, 10e3)); v = await yerel('/api/yazici?' + qs); }
         if (!v || v.hata || v.hazirlaniyor || !v.kupon || !v.kupon.bacak || !v.kupon.bacak.length) return { yok: true, mesaj: `⚠️ ${esc((v && (v.hata || v.not)) || 'Bu ayarla uygun kupon çıkmadı.')}\nBir üst oran ya da "banko" dene.` };
         const k = v.kupon; let den = null;
         try { den = await yerel('/api/denetim', { bacak: k.bacak }); } catch { }
@@ -80,14 +83,14 @@ module.exports = function (app) {
         const k = ayristir(t);
         if (k.c === 'yardim' || k.c === 'bilinmiyor') return yaz(k.c === 'yardim' ? YARDIM : '🤔 Anlamadım.\n\n' + YARDIM);
         if (k.c === 'analiz') { await yaz('⏳ Analizler hazırlanıyor…'); return yaz(await analizMesaji()); }
-        if (k.c === 'gunluk') return gunluk(true);
+        if (k.c === 'gunluk') return gunluk(true, true);
         await yaz(`⏳ ${k.q.hedef} oranlık kupon hazırlanıyor…`);
         const r = await kuponMesaji(k.q, `${k.q.banko ? 'BANKO ' : ''}${k.q.hedef} ORAN KUPON`);
         return yaz(r.mesaj);
     }
 
     // ---- otomatik: sabah analiz + botun beğendiği kuponlar (denetimi ❌ olmayanlar) ----
-    async function gunluk(zorla) {
+    async function gunluk(zorla, hepsi) {
         const bugun = tarihTR();
         if (!zorla && durum.gunluk === bugun) return;
         if (!zorla) { durum.gunluk = bugun; kaydet(); }
@@ -96,34 +99,58 @@ module.exports = function (app) {
             let gonderilen = 0;
             for (const [hedef, banko] of [[2, 1], [3, 0], [5, 0]]) {
                 const r = await kuponMesaji({ hedef: String(hedef), ...(banko ? { banko: '1' } : {}) }, `${banko ? 'BANKO ' : ''}${hedef} ORAN · botun seçimi`);
-                if (r.yok || (!zorla && r.karar === 'OYNANMAZ')) continue;
+                if (r.yok || (!hepsi && r.karar === 'OYNANMAZ')) continue;
                 await yaz(r.mesaj); gonderilen++;
             }
             if (!gonderilen) await yaz('Bugün denetimden geçen güvenli bir kupon çıkmadı; zorlamıyorum. İstersen "3 oran ver" yaz.');
         } catch (e) { console.error('[telegram-bot] günlük:', e.message); if (!zorla) { durum.gunluk = null; kaydet(); } }
     }
 
-    // ---- getUpdates döngüsü ----
+    // ---- mesaj işleme (iki kip ortak) ----
+    async function mesajIsle(m) {
+        if (!m || !m.text || String(m.chat && m.chat.id) !== CHAT) return;   // yalnız sahibi
+        try { await isle(m.text); } catch (e) { await yaz('⚠️ Hata: ' + esc(e.message)).catch(() => { }); }
+    }
+    const saat = () => +new Date().toLocaleTimeString('en-GB', { hour: '2-digit', timeZone: 'Europe/Istanbul' }).slice(0, 2);
+    const esit = (a, b) => { try { return a.length === b.length && require('crypto').timingSafeEqual(Buffer.from(a), Buffer.from(b)); } catch { return false; } };
+
+    if (BULUT) {
+        app.post('/telegram-webhook/:k', require('express').json({ limit: '200kb' }), (req, res) => {
+            if (!esit(String(req.params.k), KEY) || !esit(String(req.get('x-telegram-bot-api-secret-token') || ''), KEY)) return res.status(404).end();
+            res.json({ ok: true });
+            const u = req.body || {}; if (u.update_id != null) { if (u.update_id <= (durum.son || 0)) return; durum.son = u.update_id; }
+            mesajIsle(u.message);
+        });
+        // Dışarıdan zamanlanmış tetik: sabah analiz + kuponlar (Render uyuyabildiği için dış çağrı uyandırır)
+        app.get('/api/telegram-bot/sabah', (req, res) => {
+            if (!CRON || !esit(String(req.query.k || ''), CRON)) return res.status(404).end();
+            res.json({ ok: true }); gunluk(true);
+        });
+        const url = (process.env.RENDER_EXTERNAL_URL || '').replace(/\/$/, '');
+        setTimeout(async () => {
+            if (!url) return console.error('[telegram-bot] RENDER_EXTERNAL_URL yok, webhook kurulamadı');
+            try { await tg('setWebhook', { url: `${url}/telegram-webhook/${KEY}`, secret_token: KEY, allowed_updates: ['message'], drop_pending_updates: false }); console.log('[telegram-bot] webhook kuruldu'); }
+            catch (e) { console.error('[telegram-bot] webhook:', e.message); }
+        }, 5e3).unref();
+        return;
+    }
+
+    // ---- PC kipi: getUpdates döngüsü (bulutta webhook varsa susar) ----
     let offset = durum.offset || 0, calisiyor = true;
     async function dongu() {
         while (calisiyor) {
             try {
+                const wi = await tg('getWebhookInfo', {});
+                if (wi && wi.url) { await new Promise(r => setTimeout(r, 5 * 60e3)); continue; }   // bulut botu aktif; çakışma olmasın
                 const up = await tg('getUpdates', { offset, timeout: 25, allowed_updates: ['message'] });
-                for (const u of up) {
-                    offset = u.update_id + 1; durum.offset = offset; kaydet();
-                    const m = u.message; if (!m || !m.text) continue;
-                    if (String(m.chat && m.chat.id) !== CHAT) continue;   // yalnız sahibi
-                    try { await isle(m.text); } catch (e) { await yaz('⚠️ Hata: ' + esc(e.message)).catch(() => { }); }
-                }
+                for (const u of up) { offset = u.update_id + 1; durum.offset = offset; kaydet(); await mesajIsle(u.message); }
             } catch (e) { console.error('[telegram-bot]', e.message); await new Promise(r => setTimeout(r, 8e3)); }
         }
     }
     setTimeout(() => {
         dongu();
-        console.log('[telegram-bot] komut dinleme açık');
-        const saat = () => +new Date().toLocaleTimeString('en-GB', { hour: '2-digit', timeZone: 'Europe/Istanbul' }).slice(0, 2);
-        setInterval(() => { if (saat() >= 9 && saat() < 22) gunluk(false); }, 5 * 60e3).unref();
-        setTimeout(() => { if (saat() >= 9 && saat() < 22) gunluk(false); }, 60e3).unref();
+        console.log('[telegram-bot] komut dinleme açık (PC)');
+        setInterval(async () => { try { const wi = await tg('getWebhookInfo', {}); if (wi && wi.url) return; } catch { } if (saat() >= 9 && saat() < 22) gunluk(false); }, 5 * 60e3).unref();
     }, 15e3).unref();
     app.post('/api/telegram-bot/simdi', async (req, res) => { if (!['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress)) return res.status(403).end(); gunluk(true); res.json({ ok: true }); });
 };
