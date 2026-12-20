@@ -187,7 +187,8 @@ async function kuponDenetim(bacaklar) {
     const liste = [];
     for (const b of bacaklar.slice(0, 40)) {
         const { V, d } = await bacakIstat(b);
-        liste.push({ ev: b.ev, dep: b.dep, bahis: b.bahis || (V && V.bahis && V.bahis.ad) || '', oran: +b.oran || null, d, yok: !d ? (V && (V.yok || V.hata) || 'Bu bahis türü için denetim yok') : null });
+        const oz = T => ({ ad: T.ad, sira: T.sira, g: T.g, b: T.b, m: T.m, atti: T.atti, yedi: T.yedi, mac: T.mac, form: T.form });
+        liste.push({ id: b.id, ev: b.ev, dep: b.dep, bahis: b.bahis || (V && V.bahis && V.bahis.ad) || '', oran: +b.oran || null, ozet: V && V.ev ? { ev: oz(V.ev), dep: oz(V.dep) } : null, d, yok: !d ? (V && (V.yok || V.hata) || 'Bu bahis türü için denetim yok') : null });
     }
     const dl = liste.filter(x => x.d), n = liste.length;
     const oranT = liste.reduce((t, x) => t * (x.oran || 1), 1), pBotT = dl.reduce((t, x) => t * (x.d.pBot != null ? x.d.pBot : x.d.pk), 1), pkT = dl.reduce((t, x) => t * x.d.pk, 1);

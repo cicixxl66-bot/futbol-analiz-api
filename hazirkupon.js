@@ -385,6 +385,7 @@ module.exports = function hazirKuponModul(app) {
     });
     app.post('/api/kupon-telegram', async (req, res) => {
         try {
+            if (process.env.TELEGRAM_ENABLED !== 'true') return res.status(403).json({ hata: 'Telegram bu sunucuda kapalı.' });
             if (Date.now() - sonTg < 20e3) return res.status(429).json({ hata: '20 saniyede bir gönderilebilir' });
             const k = req.body?.kupon; if (!k?.maclar?.length) return res.status(400).json({ hata: 'Kupon yok' });
             const r = resimIcin(k, String(req.body.baslik || 'Hazır Kupon').slice(0, 40));
@@ -398,7 +399,8 @@ module.exports = function hazirKuponModul(app) {
         catch (e) { res.status(500).json({ hata: e.message }); }
     });
     app.post('/api/hazir-kupon/telegram', async (req, res) => {
-        try { const k = await al({ ...req.query, ...(req.body || {}) }); if (!k.macSayisi) return res.status(404).json({ hata: 'Uygun maç yok' }); await telegramaGonder(resimCiz(k), k); res.json({ ok: true, kupon: k }); }
+        try {
+            if (process.env.TELEGRAM_ENABLED !== 'true') return res.status(403).json({ hata: 'Telegram bu sunucuda kapalı.' }); const k = await al({ ...req.query, ...(req.body || {}) }); if (!k.macSayisi) return res.status(404).json({ hata: 'Uygun maç yok' }); await telegramaGonder(resimCiz(k), k); res.json({ ok: true, kupon: k }); }
         catch (e) { res.status(500).json({ hata: e.message }); }
     });
 };

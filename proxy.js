@@ -1738,6 +1738,7 @@ try { require('./pazar')(app); } catch (e) { console.log('❌ Pazar modülü yü
 try { require('./merdiven')(app); } catch (e) { console.log('❌ Merdiven modülü yüklenemedi:', e.message); }
 // Liderler: 10 ana ligin ilk 3'ü (ana takımlar), haftalık lider kuponları, bu sezon düzeltmesi → "👑 Liderler" sekmesi ve Kuponlarım
 try { require('./liderler')(app); } catch (e) { console.log('❌ Liderler modülü yüklenemedi:', e.message); }
+try { require('./telegram-bot')(app); } catch (e) { console.log('❌ Telegram bot modülü yüklenemedi:', e.message); }
 // Kuponlardaki altın "📊 İstatistik" penceresi: takımların bu sezon attığı/yediği gol, iç saha/deplasman, son 5 maç, bahsin şartı
 try { require('./istatistik')(app); } catch (e) { console.log('❌ İstatistik modülü yüklenemedi:', e.message); }
 
