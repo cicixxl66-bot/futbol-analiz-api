@@ -405,4 +405,6 @@ module.exports.macOlasilik = macOlasilik;
 module.exports.sonucBul = sonucBul;
 module.exports.adParca = adParca;
 module.exports.benzer = benzer;
+module.exports.ULKE = ULKE;      // gol-veri.js kullanır
+module.exports.SIFAT = SIFAT;
 module.exports._test = { havuz, piyasaP, PIYASA_KAL, D, AY, kur, olasilik, testEt, yukle, ligleriKur, platt, kal, canliHesapla, cek, ligListesi, TOHUM, ONBELLEK };

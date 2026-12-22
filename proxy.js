@@ -1740,6 +1740,8 @@ try { require('./merdiven')(app); } catch (e) { console.log('❌ Merdiven modül
 // Liderler: 10 ana ligin ilk 3'ü (ana takımlar), haftalık lider kuponları, bu sezon düzeltmesi → "👑 Liderler" sekmesi ve Kuponlarım
 try { require('./liderler')(app); } catch (e) { console.log('❌ Liderler modülü yüklenemedi:', e.message); }
 try { require('./telegram-bot')(app); } catch (e) { console.log('❌ Telegram bot modülü yüklenemedi:', e.message); }
+// Global Gol Avcısı: dünya liglerinde gol makinesi takımlar, lig liderleri, 7 günlük gol tahmini → "Global Gol Avcısı" sekmesi ve ana sayfa
+try { require('./gol-avcisi')(app); } catch (e) { console.log('❌ Gol avcısı modülü yüklenemedi:', e.message); }
 // Kuponlardaki altın "📊 İstatistik" penceresi: takımların bu sezon attığı/yediği gol, iç saha/deplasman, son 5 maç, bahsin şartı
 try { require('./istatistik')(app); } catch (e) { console.log('❌ İstatistik modülü yüklenemedi:', e.message); }
 

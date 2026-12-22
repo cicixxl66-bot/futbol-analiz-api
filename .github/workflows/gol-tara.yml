@@ -1,0 +1,35 @@
+# Global Gol Avcısı: dünya ligleri taraması. Sonuç "gol-veri" dalına yazılır, site oradan okur.
+# main dalına bir şey yazmaz, bu yüzden Render yeniden kurulmaz.
+name: Gol Avcisi taramasi
+on:
+  schedule:
+    - cron: '23 1,7,13,21 * * *'   # Türkiye saatiyle 04:23, 10:23, 16:23, 00:23
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['gol-veri.js', 'gol-motor.js', 'gol-tara.js', 'gol-ligler.json', '.github/workflows/gol-tara.yml']
+permissions:
+  contents: write
+concurrency:
+  group: gol-tara
+  cancel-in-progress: false
+jobs:
+  tara:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Son veriyi al
+        run: |
+          if git fetch --depth 1 origin gol-veri; then git show FETCH_HEAD:gol-veri.json.gz > /tmp/gol-veri.json.gz; else cp gol-tohum.json.gz /tmp/gol-veri.json.gz; fi
+          ls -la /tmp/gol-veri.json.gz
+      - name: Ligleri tara, puanla, test et
+        run: node gol-tara.js /tmp/gol-veri.json.gz 1500 100
+      - name: Yayinla
+        run: |
+          mkdir /tmp/yayin && cd /tmp/yayin && cp /tmp/gol-veri.json.gz .
+          git init -q -b gol-veri && git add . && git -c user.name=gol-avcisi -c user.email=actions@users.noreply.github.com commit -qm "Gol verisi $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" gol-veri

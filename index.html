@@ -909,6 +909,7 @@ body:not([data-tab="home"]):not([data-tab="matches"]):not([data-tab="predictions
         <button class="main-tab" data-tab="bildirim" data-ad="Bildirimler" onclick="switchMainTab('bildirim')"><svg class="ik" aria-hidden="true"><use href="/varlik/ikon.svg#bell"/></svg><span>Bildirimler</span> <b class="nf-badge" id="nfBadge" hidden></b></button>
     </div></div>
     <div class="nav-grp"><div class="nav-title">Futbol Analiz</div><div class="nav-items">
+        <button class="main-tab" data-tab="gol" data-ad="Gol Avcısı" onclick="switchMainTab('gol')"><svg class="ik" aria-hidden="true"><use href="/varlik/ikon.svg#goal"/></svg><span>Global Gol Avcısı</span></button>
         <button class="main-tab" data-tab="tahmin" data-ad="Maç Analizi" onclick="switchMainTab('tahmin')"><svg class="ik" aria-hidden="true"><use href="/varlik/ikon.svg#crosshair"/></svg><span>Maç Analizi</span></button>
         <button class="main-tab" data-tab="predictions" data-ad="Tahmin Laboratuvarı" onclick="switchMainTab('predictions')"><svg class="ik" aria-hidden="true"><use href="/varlik/ikon.svg#flask-conical"/></svg><span>Tahmin Laboratuvarı</span></button>
         <button class="main-tab" data-tab="bottahmin" data-ad="Bot Tahmin" onclick="switchMainTab('bottahmin')"><svg class="ik" aria-hidden="true"><use href="/varlik/ikon.svg#bot"/></svg><span>Bot Tahmin</span></button>
@@ -963,6 +964,7 @@ body:not([data-tab="home"]):not([data-tab="matches"]):not([data-tab="predictions
     <div class="home-layout">
         <main class="home-main-column">
             <section class="fa-ust2"><article class="fa-kart fa-one" id="faOne"><div class="fa-isk"></div></article><article class="fa-kart fa-sinyal" id="faSinyal"><div class="fa-isk"></div></article></section>
+            <section class="fa-kart" id="golKart"><div class="fa-isk"></div></section>
             <section class="fa-kart fa-tablo-k" id="faTablo"><div class="fa-isk"></div></section>
             <div id="yzKart"></div>
             <section class="fa-kart" id="faKarne"></section>
@@ -1034,9 +1036,10 @@ body:not([data-tab="home"]):not([data-tab="matches"]):not([data-tab="predictions
 <div id="betnanoMain" class="hd-page" style="display:none;"></div>
 <div id="merdivenMain" class="hd-page" style="display:none;"></div>
 <div id="liderlerMain" class="hd-page" style="display:none;"></div>
+<div id="golMain" class="fa-sayfa" style="display:none;"></div>
 <script>
 window.addEventListener('DOMContentLoaded', function () {
-    var YENI = { garanti: 'garantiMain', analizk: 'analizkMain', hazir: 'hazirMain', tahmin: 'tahminMain', oranlar: 'oranlarMain', avrupa: 'avrupaMain', canli: 'canliMain', telegram: 'telegramMain', basketbol: 'basketbolMain', voleybol: 'voleybolMain', betnano: 'betnanoMain', merdiven: 'merdivenMain', liderler: 'liderlerMain' };
+    var YENI = { garanti: 'garantiMain', analizk: 'analizkMain', hazir: 'hazirMain', tahmin: 'tahminMain', oranlar: 'oranlarMain', avrupa: 'avrupaMain', canli: 'canliMain', telegram: 'telegramMain', basketbol: 'basketbolMain', voleybol: 'voleybolMain', betnano: 'betnanoMain', merdiven: 'merdivenMain', liderler: 'liderlerMain', gol: 'golMain' };
     var eski = window.switchMainTab;
     window.switchMainTab = function (tab) {
         Object.keys(YENI).forEach(function (k) { var e = document.getElementById(YENI[k]); if (e) e.style.display = 'none'; });
@@ -1053,6 +1056,7 @@ window.addEventListener('DOMContentLoaded', function () {
         if (tab === 'betnano') return window.betnanoAc();
         if (tab === 'merdiven') return window.merdivenAc();
         if (tab === 'liderler') return window.liderlerAc();
+        if (tab === 'gol') return window.golAc();
         var f = p.querySelector('iframe'); if (!f.getAttribute('src')) f.src = f.dataset.src;
     };
 });
@@ -4238,5 +4242,6 @@ setInterval(checkBotStatus, 30000);
 <script src="/voleybol-ui.js"></script>
 <script src="/betnano-ui.js"></script>
 <script src="/yazici-ui.js"></script>
+<script src="/gol-ui.js"></script>
 </body>
 </html>
