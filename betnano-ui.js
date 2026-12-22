@@ -22,24 +22,24 @@
     stil.textContent = `.bn-w{max-width:1100px;margin:0 auto;color:var(--text)}
 .bn-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .bn-in{background:var(--pit);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:6px 8px;width:80px}
-.bn-tara{background:#16a34a;color:#fff;border:0;border-radius:10px;padding:10px 22px;font-weight:800;font-size:15px;cursor:pointer}
+.bn-tara{background:#19d987;color:#fff;border:0;border-radius:10px;padding:10px 22px;font-weight:800;font-size:15px;cursor:pointer}
 .bn-tara:disabled{opacity:.6;cursor:wait}
 .bn-grid{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:12px;align-items:start}@media(max-width:900px){.bn-grid{grid-template-columns:1fr}}
 .bn-lig{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px}
 .bn-lc{border:1px solid var(--border);border-radius:8px;padding:6px 8px;display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:13px}
 .bn-lc input[type=number]{width:58px}
 .bn-slip{background:#14171c;border:1px solid #2a2f37;border-radius:12px;overflow:hidden;position:sticky;top:10px;color:#e6e6e6}
-.bn-sh{background:#f5b400;color:#111;padding:10px 12px;font-weight:800;display:flex;justify-content:space-between}
-.bn-sg{padding:6px 12px 2px;font-size:11px;font-weight:700;color:#f5b400;text-transform:uppercase;letter-spacing:.3px;border-top:1px solid #2a2f37}
+.bn-sh{background:#f5b942;color:#0a121b;padding:10px 12px;font-weight:800;display:flex;justify-content:space-between}
+.bn-sg{padding:6px 12px 2px;font-size:11px;font-weight:700;color:#f5b942;text-transform:uppercase;letter-spacing:.3px;border-top:1px solid #2a2f37}
 .bn-si{padding:7px 12px;border-top:1px solid #1f242b;display:grid;grid-template-columns:1fr auto;gap:2px 8px;font-size:13px}
-.bn-si small{grid-column:1/3;opacity:.6;font-size:11px}.bn-si .o{font-weight:800;color:#f5b400;align-self:center}
-.bn-sm{color:#9fb3a5;font-size:12px}
+.bn-si small{grid-column:1/3;opacity:.6;font-size:11px}.bn-si .o{font-weight:800;color:#f5b942;align-self:center}
+.bn-sm{color:#94a3b8;font-size:12px}
 .bn-sf{padding:10px 12px;border-top:1px solid #2a2f37;background:#0f1216}.bn-sf div{display:flex;justify-content:space-between;margin:3px 0}
-.bn-big{font-size:18px;font-weight:900;color:#f5b400}
+.bn-big{font-size:18px;font-weight:900;color:#f5b942}
 .bn-blk{border:1px solid var(--border);border-radius:10px;padding:8px;margin:6px 0}
-.bn-blk.var{border-color:#4ade80}.bn-blk h4{margin:0 0 4px;display:flex;justify-content:space-between;font-size:14px}
+.bn-blk.var{border-color:#19d987}.bn-blk h4{margin:0 0 4px;display:flex;justify-content:space-between;font-size:14px}
 .bn-t{width:100%;font-size:12px;border-collapse:collapse}.bn-t td{padding:3px 4px;border-top:1px solid var(--border)}
-.bn-dg{color:#4ade80;font-weight:700}`;
+.bn-dg{color:#19d987;font-weight:700}`;
     document.head.appendChild(stil);
 
     // ---------- Hesap ----------

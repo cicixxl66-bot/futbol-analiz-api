@@ -169,6 +169,7 @@ const okLeague = (req, res) => { if (!LEAGUE_CODES.includes(req.params.leagueId)
 // ---------- Sayfa, ads.txt, sağlık kontrolü ----------
 app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'index.html')));
 app.get('/yeni', (req, res) => res.sendFile(path.join(__dirname, 'app.html')));
+app.use('/varlik', express.static(path.join(__dirname, 'varlik'), { maxAge: '10m' }));   // tema, simgeler, yazı tipleri
 app.get('/analiz', (req, res) => res.redirect('/'));
 app.get('/ads.txt', (req, res) => res.type('text/plain').send('google.com, pub-8868735664160445, DIRECT, f08c47fec0942fa0\n'));
 app.get('/api/health', (req, res) => res.json({ ok: true }));
@@ -1593,7 +1594,7 @@ app.post('/api/telegram/send', async (req, res) => {
 });
 
 app.get('/api/telegram/test', async (req, res) => {
-    if (!TELEGRAM_ENABLED || !TELEGRAM_BOT_TOKEN) return tgOff(res);
+    if (!TELEGRAM_ENABLED || !TELEGRAM_BOT_TOKEN) return res.status(403).json({ success: false, ok: false, disabled: true, bulut: process.env.TELEGRAM_BOT_RENDER === 'true', error: 'Telegram bu sunucuda kapalı.' });
     try {
         const response = await fetch(`https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/getMe`);
         const data = await response.json();
