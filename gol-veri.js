@@ -3,7 +3,7 @@
 //  Dört açık kaynak, hepsi anahtarsız:
 //   ESPN         ana ligler ve bir alt ligleri (skor, ilk yarı golü, fikstür, resmî puan tablosu)
 //   OpenLigaDB   Almanya 3. Lig ve Regionalliga'lar (ilk yarı skoruyla)
-//   TheSportsDB  öteki ülkeler ve alt ligler (skor, fikstür; ilk yarı yok; dakikada 30 istek sınırı)
+//   TheSportsDB  öteki ülkeler ve alt ligler (skor, fikstür; ilk yarı yok; dakikada ~10 istekten sonra 2 dakika bekletiyor)
 //   football-data TheSportsDB'de ya da ESPN'de güncel verisi olmayan birkaç lig için yedek
 //  Aynı lig yalnız bir kaynaktan alınır; ESPN güncelse o kullanılır.
 //  Depo biçimi: { v, ligler: {anahtar: lig}, tsdb: {tur durumu}, kayit: canlı tahmin kaydı, test }
@@ -100,7 +100,7 @@ async function oldbLig([kod, ad, kademe], simdi) {
 let tsSon = 0;
 async function tsAl(yol) {
     for (let k = 0; k < 4; k++) {
-        const b = tsSon + 2300 - Date.now(); if (b > 0) await uyu(b); tsSon = Date.now();
+        const b = tsSon + 6500 - Date.now(); if (b > 0) await uyu(b); tsSon = Date.now();
         try { return await al(`${TS}/${yol}`, 25000); } catch (e) { if (k === 3) throw e; await uyu(e.kod === 429 ? (e.bekle || 60) * 1000 + 500 : 1500); }
     }
 }
