@@ -1,7 +1,7 @@
 // Tam tarama (komut satırı): node gol-tara.js <depo dosyası> [TheSportsDB istek bütçesi] [TheSportsDB süre sınırı, dakika]
 // GitHub Actions her 6 saatte bir çalıştırır (.github/workflows/gol-tara.yml); bilgisayarda da çalışır.
 // Sırası: ligleri topla → biten maçlarla canlı tahmin kaydını sonuçlandır → geçmişe dönük test → yeni tahminleri kaydet → yaz.
-const fs = require('fs'), zlib = require('zlib'), M = require('./gol-motor'), V = require('./gol-veri'), A = require('./gol-avcisi');
+const fs = require('fs'), zlib = require('zlib'), M = require('./gol-motor'), V = require('./gol-veri'), A = require('./gol-avcisi'), AV = require('./gol-av');
 const GUN = 864e5, dosya = process.argv[2] || 'gol-veri.json.gz', butce = process.argv[3] !== undefined ? +process.argv[3] : 700, dakika = +process.argv[4] || 90;
 const oku = f => { try { return JSON.parse(zlib.gunzipSync(fs.readFileSync(f)).toString('utf8')); } catch (e) { return null; } };
 const yaz = (f, d) => { fs.writeFileSync(f + '.yeni', zlib.gzipSync(JSON.stringify(d), { level: 9 })); fs.renameSync(f + '.yeni', f); };
@@ -15,6 +15,10 @@ const yaz = (f, d) => { fs.writeFileSync(f + '.yeni', zlib.gzipSync(JSON.stringi
     const K = await M.gecmisKayit(Object.values(D.ligler), simdi); D.test = M.testRapor(K, simdi); console.log(`Test: ${K.length} maç kaydı, son 90 gün ${D.test.mac} maç`);
     const H = await A.hesapla(D, simdi); let yeni = 0;
     for (const m of H.maclar) if (m.tahmin && m.t > simdi && m.t < simdi + 3 * GUN) { D.kayit[m.id] = [m.t, m.tahmin.u25, m.tahmin.u35, m.tahmin.kg, m.ev.puan, m.dep.puan, null, null]; yeni++; }
+    // Haftanın Avı: önce eski seçimlerin sonucu, sonra test, sonra yeni seçimler (maçtan önce)
+    if (!D.avKayit) try { D.avKayit = JSON.parse(fs.readFileSync(__dirname + '/gol-av-tohum.json', 'utf8')).kayit; } catch (e) { D.avKayit = {}; }
+    AV.sonuclandir(D.avKayit, D.ligler, simdi); const avT = AV.test(Object.values(D.ligler), simdi); if (avT.yeterli) D.avTest = avT;
+    if (D.avTest) console.log(`Haftanın Avı: ${AV.kaydet(D.avKayit, AV.liste(H, D.avTest.kalib, simdi), simdi)} yeni seçim, test ${JSON.stringify(D.avTest.av)}`);
     // Gol makineleri: ilk görülme tarihi. 75'in altına düşen listeden çıkar, tekrar girerse yeniden "yeni" sayılır
     const ilk = !D.makine, mk = D.makine = D.makine || {}; if (ilk) D.makineBas = simdi;
     const gorulen = new Set(); for (const t of H.takimlar) { const p = M.puanla(t.bl, t.n); gorulen.add(t.id); if (p >= M.AY.makine) mk[t.id] = mk[t.id] || simdi; else if (p == null || p < 75) delete mk[t.id]; } for (const id in mk) if (!gorulen.has(id)) delete mk[id];

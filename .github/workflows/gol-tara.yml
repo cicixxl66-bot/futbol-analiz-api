@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['gol-veri.js', 'gol-motor.js', 'gol-tara.js', 'gol-ligler.json', '.github/workflows/gol-tara.yml']
+    paths: ['gol-veri.js', 'gol-motor.js', 'gol-tara.js', 'gol-av.js', 'gol-ligler.json', '.github/workflows/gol-tara.yml']
 permissions:
   contents: write
 concurrency:

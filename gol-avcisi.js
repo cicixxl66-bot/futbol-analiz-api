@@ -7,7 +7,7 @@
 //  eldeki veriyle devam edilir, site durmaz.
 // =====================================================================
 const fs = require('fs'), path = require('path'), zlib = require('zlib');
-const M = require('./gol-motor'), V = require('./gol-veri');
+const M = require('./gol-motor'), V = require('./gol-veri'), AV = require('./gol-av');
 const URL_ = process.env.GOL_VERI_URL || 'https://raw.githubusercontent.com/cicixxl66-bot/futbol-analiz-api/gol-veri/gol-veri.json.gz';
 const TOHUM = path.join(__dirname, 'gol-tohum.json.gz'), GUN = 864e5, SAAT = 3600e3;
 const S = { D: null, H: null, hT: 0, kaynak: '', uzak: 0, etag: '', hata: '', yukleniyor: null, hesap: null, tarama: { calisiyor: false, yapilan: 0, toplam: 0, lig: '', bitti: 0, sonuc: null }, sonIstek: 0, surum: 0 };
@@ -112,6 +112,14 @@ function ayrinti(H, id, q) {
     const lig = puanli(H, q).filter(x => x.lig === t.lig), kac = f => lig.filter(x => f(x) > f(t)).length + 1;
     return { ...satir(t, H), ligOzet: H.lig[t.lig], ligIci: { n: lig.length, gol: kac(x => x.ag), ort: kac(x => x.ort), son5: kac(x => x.s5.ort), puan: kac(x => x.puan ?? -1) }, maclar: (r.lst[k] || []).slice().reverse().map(m => ({ t: m.t, ev: m.ev, rakip: L.takim[m.rk], g: m.g, y: m.y, hg: m.hg, hy: m.hy })), yaklasan: macListeHepsi(H, id) };
 }
+// Haftanın Avı. Test ve karne tarama dosyasından gelir; ilk taramaya kadar depodaki kopya kullanılır.
+let avTohum = null;
+function hafta(H) {
+    if (!avTohum) try { avTohum = JSON.parse(fs.readFileSync(path.join(__dirname, 'gol-av-tohum.json'), 'utf8')); } catch (e) { avTohum = {}; }
+    const D = S.D, simdi = Date.now(), T = D.avTest || avTohum.test || null, kayit = structuredClone(D.avKayit || avTohum.kayit || {}), ad = l => l.map(x => ({ ...x, ligAd: H.lig[x.lig] ? `${H.lig[x.lig].ulke} · ${H.lig[x.lig].ad}` : x.lig }));
+    const k = AV.karne(AV.sonuclandir(kayit, D.ligler, simdi), simdi), t = T && T.yeterli ? { ...T, kalib: undefined, son: ad(T.son.slice().sort((a, b) => b.t - a.t)) } : null;
+    return { guncel: D.alindi, ligSayisi: H.ligler.length, liste: T && T.yeterli ? AV.liste(H, T.kalib, simdi) : [], bekleyen: AV.bekleyen(H), test: t, karne: { ...k, son: ad(k.son) }, ay: AV.AY };
+}
 const macListeHepsi = (H, id) => H.maclar.filter(m => (m.ev.id === id || m.dep.id === id) && m.t > Date.now() - 10 * 6e4).slice(0, 4);
 
 module.exports = function golAvcisi(app) {
@@ -123,6 +131,7 @@ module.exports = function golAvcisi(app) {
     uc('/api/gol/takimlar', (H, q) => { const l = takimListe(H, q), b = Math.max(0, sayi(q.bas_) || 0), n = Math.min(200, Math.max(1, sayi(q.n) || 50)); return { toplam: l.length, bas: b, satirlar: l.slice(b, b + n).map(t => satir(t, H)) }; });
     uc('/api/gol/maclar', (H, q) => { const l = macListe(H, q), b = Math.max(0, sayi(q.bas_) || 0), n = Math.min(150, Math.max(1, sayi(q.n) || 40)); return { toplam: l.length, bas: b, satirlar: l.slice(b, b + n) }; });
     uc('/api/gol/ligler', (H, q) => H.ligler.filter(L => ligUyar(L, q, 'hepsi')).map(L => ({ ...L, liderler: L.liderler.map(x => ({ id: x.id, grup: x.grup, ad: H.takim.get(x.id)?.ad || '?' })) })).sort((a, b) => a.ulke.localeCompare(b.ulke, 'tr') || a.kademe - b.kademe));
+    uc('/api/gol/av', H => hafta(H));
     uc('/api/gol/takvim', H => ({ ...takvim(H), ilkMaclar: macListe(H, { tur: 'uzunara', gun: 7 }).slice(0, 80) }));
     uc('/api/gol/vitrin', (H, q) => { const g = (liste, n = 3) => { const l = takimListe(H, { ...q, liste }); return { toplam: l.length, ilk: l.slice(0, n).map(t => ({ id: t.id, ad: t.ad, arma: t.arma, lig: H.lig[t.lig].ad, ulke: H.lig[t.lig].ulke, puan: t.puan, ort: t.ort, s5: t.s5.ort, s10: t.s10.ort, ic: t.ic.ort, dis: t.dis.ort, ag: t.ag })) }; }, m = tur => { const l = macListe(H, { ...q, tur }); return { toplam: l.length, ilk: l.slice(0, 3).map(x => ({ id: x.id, t: x.t, ev: x.ev.ad, dep: x.dep.ad, lig: x.lig.ad, ulke: x.lig.ulke, gol: x.tahmin && x.tahmin.golTop })) }; }, T = takvim(H), d = [...T.donuyor, ...T.yeni];
         return { guncel: S.D.alindi, ligSayisi: H.ligler.length, takimSayisi: H.takimlar.length, dunya: { ...g('dunya'), makine: puanli(H, q).filter(t => OYNANAN.has(H.lig[t.lig].durum.kod) && t.puan >= M.AY.makine).length }, lider: g('lider'), alt: g('alt'), son5: g('son5'), son10: g('son10'), ev: g('ev'), dep: g('dep'), hafta: m('makine'), donen: { toplam: d.length, ara: T.ara.length, ilk: d.slice(0, 3).map(L => ({ k: L.k, ad: L.ad, ulke: L.ulke, t: L.durum.ilkMac })) }, potansiyel: m('potansiyel') }; });
