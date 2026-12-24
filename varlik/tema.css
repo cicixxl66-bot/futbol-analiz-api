@@ -259,6 +259,7 @@ body .hd-h2{margin-bottom:16px}body .hd-pct{color:var(--text)}
 @media(min-width:761px){.ga-vk:last-child{grid-column:1/-1}.ga-vk:last-child ol{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 24px}}
 
 /* ---- Haftanın Avı (gol-ui.js) ---- */
+.av-ana{display:flex;align-items:center;gap:14px;width:100%;margin:0 0 16px;padding:16px 20px;border:0;border-radius:var(--r-k);background:var(--accent);color:var(--ink);font:400 .92rem/1.35 var(--govde);text-align:left;cursor:pointer}.av-ana:hover{background:#3BE39C}.av-ana .ik{width:24px;height:24px;flex:none}.av-ana span{flex:1;min-width:0}.av-ana b{display:block;font:700 1.25rem/1.2 var(--govde)}.av-ana small{font-size:.88rem}
 .av-sec{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}.av-ls{list-style:none;margin:0;padding:0}.av-ls li{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) auto;gap:14px;align-items:center;padding:10px 0;border-bottom:1px solid var(--cizgi)}.av-ls b{font-weight:600}.av-ls small{display:block;color:var(--muted);font-size:.8rem;margin-top:2px}.av-bh{color:#5BE8AE;font-weight:600;font-size:.92rem}
 .av-yz{font:700 1.45rem/1 var(--display)!important;color:var(--accent)}.av-tp{margin:14px 0;color:#C3CEDB;font-size:.92rem;line-height:1.5}.av-tp b{color:var(--text)}
 .av-b{font:600 1.05rem/1.3 var(--govde);margin:20px 0 10px}.av-b small{color:var(--muted);font-weight:400;font-size:.84rem;margin-left:6px}.av-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(320px,100%),1fr));gap:14px;margin-bottom:14px}.av-m.fa-kart{display:flex;flex-direction:column;margin:0}
@@ -266,13 +267,4 @@ body .hd-h2{margin-bottom:16px}body .hd-pct{color:var(--text)}
 .av-m dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:auto 0 0}.av-m dt{color:var(--muted);font-size:.78rem;margin-bottom:3px}.av-m dd{margin:0;font-weight:600;font-size:.92rem}.av-m .ga-dz{gap:2px}.av-m .ga-dz i{width:15px}.av-or{margin:12px 0 0;padding-top:10px;border-top:1px solid var(--cizgi);color:var(--muted);font-size:.84rem}
 .av-ok{color:var(--green)}.av-no{color:#F87171}.av-h{font:600 .92rem/1.3 var(--govde);margin:4px 0 6px}.av-d{margin-top:12px}.av-d summary{cursor:pointer;font-weight:600;font-size:.9rem;padding:4px 0}
 #gaIc>.fa-kart{margin-bottom:14px}
-@media(max-width:600px){.av-ls li{grid-template-columns:minmax(0,1fr) auto}.av-ls li>span:first-child{grid-column:1/-1}}
-
-/* ---- Global Football Intelligence bandı (index.html, varlik/bant*.svg) ---- */
-.gf{display:flex;flex-direction:column;align-items:flex-start;width:100%;border:1px solid #19D98759;border-radius:var(--r-k);background:#070D14 center/cover no-repeat;color:#F1F5F9;text-align:left;cursor:pointer;overflow:hidden;transition:border-color .15s}.gf:hover{border-color:var(--accent)}.gf:hover .gf-dg{background:#3BE39C}
-.gf-tac{width:38px;color:var(--altin);margin-bottom:8px}.gf-ad{font:700 2.1rem/1 var(--display);text-transform:uppercase;letter-spacing:.01em}.gf-ad em{font-style:normal;color:var(--accent)}.gf-sy{text-wrap:balance;margin:9px 0 16px;max-width:46ch;color:#D3DDE7;font:400 .95rem/1.45 var(--govde)}
-.gf-dg{display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:var(--r-k);background:var(--accent);color:var(--ink);font:700 .95rem/1.2 var(--govde)}
-.gf-b{min-height:220px;justify-content:center;padding:20px 26px;margin:0 0 16px;background-image:linear-gradient(90deg,#070D14F2 0,#070D14CC 42%,#070D1400 68%),url(/varlik/bant.svg);background-position:right center}
-.gf-k{aspect-ratio:1;align-items:center;text-align:center;padding:20px;margin-top:14px;background-image:linear-gradient(#070D14E6,#070D1499 38%,#070D1400 56%),url(/varlik/bant-kare.svg)}.gf-k .gf-ad{font-size:1.65rem}.gf-k .gf-ad em{display:block}.gf-k .gf-sy{margin:6px 0 0;font-size:.88rem}.gf-k .gf-dg{margin-top:auto}
-@media(max-width:1000px){.gf-k{display:none}}
-@media(max-width:600px){.gf-b{min-height:390px;justify-content:flex-start;padding:18px;background-image:linear-gradient(#070D14F2,#070D14BF 52%,#070D1400 74%),url(/varlik/bant-kare.svg);background-position:center bottom}.gf-ad{font-size:1.7rem}.gf-b .gf-dg{margin-top:auto}}
+@media(max-width:600px){.av-ls li{grid-template-columns:minmax(0,1fr) auto}.av-ls li>span:first-child{grid-column:1/-1}.av-ana{padding:14px 16px}}
