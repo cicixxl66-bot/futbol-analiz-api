@@ -38,7 +38,7 @@ async function hazir() {
     if (!S.yukleniyor) S.yukleniyor = yukle().finally(() => { S.yukleniyor = null; });
     if (!S.D) await S.yukleniyor; else S.yukleniyor.catch(() => {});
     if (!S.H || Date.now() - S.hT > 30 * 6e4) {
-        if (!S.hesap) { const D = S.D; S.hesap = hesapla(D).then(h => { S.H = h; S.hT = Date.now(); S.surum++; }).finally(() => { S.hesap = null; }); }
+        if (!S.hesap) { const D = S.D; S.hesap = hesapla(D).then(h => { S.H = h; S.hT = S.D === D ? Date.now() : 0; S.surum++; }).finally(() => { S.hesap = null; }); }
         if (!S.H) await S.hesap; else S.hesap.catch(() => {});
     }
     return S.H;
