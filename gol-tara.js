@@ -19,6 +19,10 @@ const yaz = (f, d) => { fs.writeFileSync(f + '.yeni', zlib.gzipSync(JSON.stringi
     if (!D.avKayit) try { D.avKayit = JSON.parse(fs.readFileSync(__dirname + '/gol-av-tohum.json', 'utf8')).kayit; } catch (e) { D.avKayit = {}; }
     AV.sonuclandir(D.avKayit, D.ligler, simdi); const avT = AV.test(Object.values(D.ligler), simdi); if (avT.yeterli) D.avTest = avT;
     if (D.avTest) console.log(`Haftanın Avı: ${AV.kaydet(D.avKayit, AV.liste(H, D.avTest.kalib, simdi), simdi)} yeni seçim, test ${JSON.stringify(D.avTest.av)}`);
+    // Günlük 3'lü kuponlar: önce sonuçlar, sonra yeni günün kuponları (yazılan gün bir daha değişmez)
+    let ilkKupon = {}; try { ilkKupon = JSON.parse(fs.readFileSync(__dirname + '/gol-av-tohum.json', 'utf8')).gunKupon || {}; } catch (e) {}
+    D.gunKupon = { ...ilkKupon, ...(D.gunKupon || {}) }; AV.gunlukSonuc(D.gunKupon, D.ligler, simdi);
+    if (D.avTest) console.log(`Günlük kupon: ${AV.gunlukYaz(D.gunKupon, H, D.avTest.kalib, simdi).join(', ') || 'yeni gün yok'}; puan ${JSON.stringify(AV.gunluk(D.gunKupon, simdi).ay)}`);
     // Gol makineleri: ilk görülme tarihi. 75'in altına düşen listeden çıkar, tekrar girerse yeniden "yeni" sayılır
     const ilk = !D.makine, mk = D.makine = D.makine || {}; if (ilk) D.makineBas = simdi;
     const gorulen = new Set(); for (const t of H.takimlar) { const p = M.puanla(t.bl, t.n); gorulen.add(t.id); if (p >= M.AY.makine) mk[t.id] = mk[t.id] || simdi; else if (p == null || p < 75) delete mk[t.id]; } for (const id in mk) if (!gorulen.has(id)) delete mk[id];

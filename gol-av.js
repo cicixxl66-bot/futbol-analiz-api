@@ -78,4 +78,50 @@ function karne(kayit, simdi) {
     const l = Object.values(kayit), b = l.filter(x => x.g != null), s = b.filter(x => x.t >= simdi - 7 * GUN).sort((x, y) => y.t - x.t);
     return { n: b.length, tuttu: b.filter(x => x.g > 0).length, dedi: b.length ? y1(b.reduce((t, x) => t + x.p / 100, 0), b.length) : null, bekleyen: l.length - b.length, ilk: l.length ? Math.min(...l.map(x => x.yaz)) : null, son: s };
 }
-module.exports = { AY, test, liste, bekleyen, kaydet, sonuclandir, karne };
+// ---------- Günlük 3'lü kuponlar ----------
+// Bir günün kuponları BİR kez yazılır (bir gün önce 12:00'den sonraki ilk taramada) ve bir daha değişmez.
+// Her maç tek kuponda: önce Haftanın Avı süzgecinden geçenler, sonra bot %85+ olanlar. En fazla 10 kupon.
+const TR = 3 * 3600e3, KUPON = { bacak: 3, enCok: 10, saat: 12 };
+const gunAd = t => new Date(t + TR).toISOString().slice(0, 10), gunBas = g => Date.parse(g + 'T00:00:00+03:00');
+function adaylar(H, kalib, bas, bit) {
+    const T = H.takim || new Map(H.takimlar.map(t => [t.id, t])), out = [];
+    for (const m of H.maclar) {
+        const L = H.lig[m.lig]; if (!m.tahmin || m.t < bas || m.t >= bit || L.kalite.seviye === 'Düşük') continue;
+        const c = [[m.ev, m.tahmin.golEv, 1], [m.dep, m.tahmin.golDep, 2]].map(([x, l, yan]) => { const s = T.get(x.id); return s && { key: `${m.id}|${yan}`, t: m.t, lig: m.lig, ligAd: `${L.ulke} · ${L.ad}`, ev: m.ev.ad, dep: m.dep.ad, takim: x.ad, p: +duz(kalib, golAtar(l)).toFixed(4), seri: `${s.n - s.golsuz}/${s.n}`, av: s.n >= AY.minMac && !s.golsuz }; }).filter(x => x && x.p >= AY.esik).sort((a, b) => b.av - a.av || b.p - a.p);
+        if (c[0]) out.push(c[0]);
+    }
+    return out.sort((a, b) => b.p - a.p || a.t - b.t);
+}
+function kuponKur(l) {
+    const n = KUPON.bacak, av = l.filter(x => x.av), k = av.slice(0, av.length - av.length % n), s = new Set(k), sira = [...k, ...l.filter(x => !s.has(x))], out = [];
+    for (let i = 0; i + n <= sira.length && out.length < KUPON.enCok; i += n) { const b = sira.slice(i, i + n); out.push({ no: out.length + 1, yontem: b.every(x => x.av) ? 'av' : 'bot', p: +b.reduce((c, x) => c * x.p, 1).toFixed(4), bacaklar: b.sort((x, y) => x.t - y.t) }); }
+    return out;
+}
+function gunlukYaz(G, H, kalib, simdi) {
+    const yeni = [];
+    for (const t of [simdi, simdi + GUN]) { const g = gunAd(t), bas = gunBas(g); if (G[g] || simdi < bas - (24 - KUPON.saat) * 3600e3) continue; const k = kuponKur(adaylar(H, kalib, Math.max(bas, simdi + 30 * DK), bas + GUN)); if (k.length) { G[g] = { yazildi: simdi, kuponlar: k }; yeni.push(`${g}: ${k.length} kupon`); } }
+    return yeni;
+}
+function gunlukSonuc(G, ligler, simdi) {
+    const bak = {}; for (const g in G) for (const k of G[g].kuponlar) for (const b of k.bacaklar) if (b.g == null && !b.iptal && b.t < simdi) (bak[b.lig] = bak[b.lig] || []).push(b);
+    for (const lig in bak) {
+        const mac = new Map((ligler[lig]?.mac || []).map(m => [`${lig}:${m[0]}`, m]));
+        for (const b of bak[lig]) { const m = mac.get(b.key.slice(0, b.key.lastIndexOf('|'))), ev = b.key.endsWith('|1'); if (m) { b.g = ev ? m[4] : m[5]; b.y = ev ? m[5] : m[4]; } else if (b.t < simdi - 5 * GUN) b.iptal = true; }      // 5 günde sonuç yoksa oynanmadı sayılır
+    }
+    for (const g in G) if (gunBas(g) < simdi - 400 * GUN) delete G[g];
+    return G;
+}
+const bacakDurum = b => b.g != null ? (b.g > 0 ? 'tuttu' : 'yatti') : b.iptal ? 'iptal' : 'bekliyor';
+function kuponDurum(k) { const d = k.bacaklar.map(bacakDurum); return d.includes('yatti') ? 'yatti' : d.includes('bekliyor') ? 'bekliyor' : d.includes('iptal') ? 'iptal' : 'tuttu'; }
+// Kupon oranına yalnız üç maçı da biten kuponlar girer (erken yatanlar tek başına sayılıp oranı bozmasın)
+function puan(gunler) {
+    const s = () => ({ biten: 0, tuttu: 0, dedi: 0 }), o = { kupon: s(), mac: s(), av: s(), bot: s(), bekleyen: 0, iptal: 0 }, ek = (x, p, ok) => { x.biten++; x.dedi += p; if (ok) x.tuttu++; };
+    for (const g of gunler) for (const k of g.kuponlar) { const d = k.bacaklar.map(bacakDurum); k.bacaklar.forEach((b, i) => { if (d[i] === 'tuttu' || d[i] === 'yatti') { ek(o.mac, b.p, d[i] === 'tuttu'); ek(b.av ? o.av : o.bot, b.p, d[i] === 'tuttu'); } }); if (d.includes('bekliyor')) o.bekleyen++; else if (d.includes('iptal')) o.iptal++; else ek(o.kupon, k.p, d.every(x => x === 'tuttu')); }
+    for (const x of [o.kupon, o.mac, o.av, o.bot]) { x.yuzde = y1(x.tuttu, x.biten); x.dediYuzde = y1(x.dedi, x.biten); x.beklenen = Math.round(10 * x.dedi) / 10; delete x.dedi; } return o;
+}
+function gunluk(G, simdi) {
+    const gunler = Object.keys(G).sort().map(g => ({ gun: g, ...G[g], kuponlar: G[g].kuponlar.map(k => ({ ...k, durum: kuponDurum(k), bacaklar: k.bacaklar.map(b => ({ ...b, durum: bacakDurum(b) })) })) })), ilk = gunler[0]?.gun || null;
+    const ay = ilk ? gunler.filter(g => gunBas(g.gun) < gunBas(ilk) + 30 * GUN) : [];
+    return { bugun: gunAd(simdi), ilk, bitis: ilk ? gunAd(gunBas(ilk) + 29 * GUN) : null, kacinci: ilk ? Math.max(0, Math.round((gunBas(gunAd(simdi)) - gunBas(ilk)) / GUN) + 1) : 0, ay: puan(ay), hepsi: puan(gunler), gunler: gunler.reverse().map(g => ({ ...g, puan: puan([g]) })) };
+}
+module.exports = { gunlukYaz, gunlukSonuc, gunluk, adaylar, kuponKur, AY, test, liste, bekleyen, kaydet, sonuclandir, karne };
