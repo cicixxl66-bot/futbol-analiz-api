@@ -124,4 +124,4 @@ function gunluk(G, simdi) {
     const ay = ilk ? gunler.filter(g => gunBas(g.gun) < gunBas(ilk) + 30 * GUN) : [];
     return { bugun: gunAd(simdi), ilk, bitis: ilk ? gunAd(gunBas(ilk) + 29 * GUN) : null, kacinci: ilk ? Math.max(0, Math.round((gunBas(gunAd(simdi)) - gunBas(ilk)) / GUN) + 1) : 0, ay: puan(ay), hepsi: puan(gunler), gunler: gunler.reverse().map(g => ({ ...g, puan: puan([g]) })) };
 }
-module.exports = { gunlukYaz, gunlukSonuc, gunluk, adaylar, kuponKur, AY, test, liste, bekleyen, kaydet, sonuclandir, karne };
+module.exports = { olasilik: (kalib, l) => duz(kalib, golAtar(l)), gunlukYaz, gunlukSonuc, gunluk, adaylar, kuponKur, AY, test, liste, bekleyen, kaydet, sonuclandir, karne };

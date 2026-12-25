@@ -921,6 +921,7 @@ body:not([data-tab="home"]):not([data-tab="matches"]):not([data-tab="predictions
         <button class="main-tab" data-tab="avrupa" data-ad="Avrupa Analizleri" onclick="switchMainTab('avrupa')"><svg class="ik" aria-hidden="true"><use href="/varlik/ikon.svg#star"/></svg><span>Avrupa Analizleri</span></button>
     </div></div>
     <div class="nav-grp"><div class="nav-title">Kupon Merkezi</div><div class="nav-items">
+        <button class="main-tab" data-tab="duello" data-ad="İnsan Bota Karşı" onclick="switchMainTab('duello')"><svg class="ik" aria-hidden="true"><use href="/varlik/ikon.svg#swords"/></svg><span>İnsan Bota Karşı</span></button>
         <button class="main-tab" data-tab="combo" data-ad="Akıllı Kupon" onclick="switchMainTab('combo')"><svg class="ik" aria-hidden="true"><use href="/varlik/ikon.svg#brain"/></svg><span>Akıllı Kupon</span></button>
         <button class="main-tab" data-tab="hazir" data-ad="Hazır Kupon" onclick="switchMainTab('hazir')"><svg class="ik" aria-hidden="true"><use href="/varlik/ikon.svg#ticket-check"/></svg><span>Hazır Kupon</span></button>
         <button class="main-tab" data-tab="garanti" data-ad="En Garanti" onclick="switchMainTab('garanti')"><svg class="ik" aria-hidden="true"><use href="/varlik/ikon.svg#shield-check"/></svg><span>En Garanti</span></button>
@@ -961,7 +962,7 @@ body:not([data-tab="home"]):not([data-tab="matches"]):not([data-tab="predictions
 <div id="homeMain" class="home-shell">
     <div class="fa-bas"><div><h1>Günün Analiz Merkezi</h1><p>En güncel verilerle, daha kapsamlı futbol analizleri.</p></div><div class="fa-suz" id="faSuz"></div></div>
     <button class="av-ana" data-bol="av"><svg class="ik" aria-hidden="true"><use href="/varlik/ikon.svg#crosshair"/></svg><span><b>Haftanın Avı</b><small>Bas, dünya liglerinden bu haftanın en olası golcüleri gelsin</small></span><svg class="ik" aria-hidden="true"><use href="/varlik/ikon.svg#arrow-right"/></svg></button>
-    <button class="fa-dug gu-ana" data-bol="gunluk"><svg class="ik" aria-hidden="true"><use href="/varlik/ikon.svg#ticket-check"/></svg><span>Günlük 3'lü kuponlar ve 30 günlük puan</span></button>
+    <button class="fa-dug gu-ana" onclick="switchMainTab('duello')"><svg class="ik" aria-hidden="true"><use href="/varlik/ikon.svg#swords"/></svg><span>İnsan Bota Karşı: günlük kuponlar ve puan</span></button>
     <div class="fa-stat" id="hdStats"></div>
     <div class="home-layout">
         <main class="home-main-column">
@@ -1039,9 +1040,10 @@ body:not([data-tab="home"]):not([data-tab="matches"]):not([data-tab="predictions
 <div id="merdivenMain" class="hd-page" style="display:none;"></div>
 <div id="liderlerMain" class="hd-page" style="display:none;"></div>
 <div id="golMain" class="fa-sayfa" style="display:none;"></div>
+<div id="duelloMain" class="fa-sayfa" style="display:none;"></div>
 <script>
 window.addEventListener('DOMContentLoaded', function () {
-    var YENI = { garanti: 'garantiMain', analizk: 'analizkMain', hazir: 'hazirMain', tahmin: 'tahminMain', oranlar: 'oranlarMain', avrupa: 'avrupaMain', canli: 'canliMain', telegram: 'telegramMain', basketbol: 'basketbolMain', voleybol: 'voleybolMain', betnano: 'betnanoMain', merdiven: 'merdivenMain', liderler: 'liderlerMain', gol: 'golMain' };
+    var YENI = { garanti: 'garantiMain', analizk: 'analizkMain', hazir: 'hazirMain', tahmin: 'tahminMain', oranlar: 'oranlarMain', avrupa: 'avrupaMain', canli: 'canliMain', telegram: 'telegramMain', basketbol: 'basketbolMain', voleybol: 'voleybolMain', betnano: 'betnanoMain', merdiven: 'merdivenMain', liderler: 'liderlerMain', duello: 'duelloMain', gol: 'golMain' };
     var eski = window.switchMainTab;
     window.switchMainTab = function (tab) {
         Object.keys(YENI).forEach(function (k) { var e = document.getElementById(YENI[k]); if (e) e.style.display = 'none'; });
@@ -1059,6 +1061,7 @@ window.addEventListener('DOMContentLoaded', function () {
         if (tab === 'merdiven') return window.merdivenAc();
         if (tab === 'liderler') return window.liderlerAc();
         if (tab === 'gol') return window.golAc();
+        if (tab === 'duello') return window.duelloAc();
         var f = p.querySelector('iframe'); if (!f.getAttribute('src')) f.src = f.dataset.src;
     };
 });

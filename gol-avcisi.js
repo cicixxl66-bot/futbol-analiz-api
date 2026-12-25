@@ -113,6 +113,15 @@ function ayrinti(H, id, q) {
     return { ...satir(t, H), ligOzet: H.lig[t.lig], ligIci: { n: lig.length, gol: kac(x => x.ag), ort: kac(x => x.ort), son5: kac(x => x.s5.ort), puan: kac(x => x.puan ?? -1) }, maclar: (r.lst[k] || []).slice().reverse().map(m => ({ t: m.t, ev: m.ev, rakip: L.takim[m.rk], g: m.g, y: m.y, hg: m.hg, hy: m.hy })), yaklasan: macListeHepsi(H, id) };
 }
 function gunlukKupon() { hafta.tohum(); const G = structuredClone({ ...(avTohum.gunKupon || {}), ...(S.D.gunKupon || {}) }); return { guncel: S.D.alindi, ...AV.gunluk(AV.gunlukSonuc(G, S.D.ligler, Date.now()), Date.now()) }; }
+// İnsan Bota Karşı: bir günün bütün maçları (kullanıcı kuponunu buradan yapar) ve seçimlerinin skoru
+function secenek(H, gun) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(gun || '')) return []; const bas = Date.parse(gun + 'T00:00:00+03:00'), kal = (S.D.avTest || (hafta.tohum(), avTohum.test) || {}).kalib;
+    return H.maclar.filter(m => m.tahmin && m.t > Date.now() && m.t >= bas && m.t < bas + 864e5).sort((a, b) => a.t - b.t).map(m => ({ id: m.id, t: m.t, lig: `${H.lig[m.lig].ulke} · ${H.lig[m.lig].ad}`, ev: m.ev.ad, dep: m.dep.ad, p: [m.tahmin.golEv, m.tahmin.golDep].map(l => +AV.olasilik(kal, l).toFixed(3)) }));
+}
+function skorlar(k) {
+    const o = {}, bak = Object.create(null); for (const x of String(k || '').split(',').slice(0, 80)) { const i = x.indexOf(':'); if (i > 0) (bak[x.slice(0, i)] = bak[x.slice(0, i)] || new Set()).add(x.slice(i + 1)); }
+    for (const lig in bak) if (Object.hasOwn(S.D.ligler, lig)) for (const m of S.D.ligler[lig].mac) if (bak[lig].has(String(m[0]))) o[`${lig}:${m[0]}`] = [m[4], m[5]]; return o;
+}
 // Haftanın Avı. Test ve karne tarama dosyasından gelir; ilk taramaya kadar depodaki kopya kullanılır.
 let avTohum = null;
 function hafta(H) {
@@ -135,6 +144,8 @@ module.exports = function golAvcisi(app) {
     uc('/api/gol/ligler', (H, q) => H.ligler.filter(L => ligUyar(L, q, 'hepsi')).map(L => ({ ...L, liderler: L.liderler.map(x => ({ id: x.id, grup: x.grup, ad: H.takim.get(x.id)?.ad || '?' })) })).sort((a, b) => a.ulke.localeCompare(b.ulke, 'tr') || a.kademe - b.kademe));
     uc('/api/gol/av', H => hafta(H));
     uc('/api/gol/gunluk', () => gunlukKupon());
+    uc('/api/gol/secenek', (H, q) => secenek(H, q.gun));
+    uc('/api/gol/skor', (H, q) => skorlar(q.k));
     uc('/api/gol/takvim', H => ({ ...takvim(H), ilkMaclar: macListe(H, { tur: 'uzunara', gun: 7 }).slice(0, 80) }));
     uc('/api/gol/vitrin', (H, q) => { const g = (liste, n = 3) => { const l = takimListe(H, { ...q, liste }); return { toplam: l.length, ilk: l.slice(0, n).map(t => ({ id: t.id, ad: t.ad, arma: t.arma, lig: H.lig[t.lig].ad, ulke: H.lig[t.lig].ulke, puan: t.puan, ort: t.ort, s5: t.s5.ort, s10: t.s10.ort, ic: t.ic.ort, dis: t.dis.ort, ag: t.ag })) }; }, m = tur => { const l = macListe(H, { ...q, tur }); return { toplam: l.length, ilk: l.slice(0, 3).map(x => ({ id: x.id, t: x.t, ev: x.ev.ad, dep: x.dep.ad, lig: x.lig.ad, ulke: x.lig.ulke, gol: x.tahmin && x.tahmin.golTop })) }; }, T = takvim(H), d = [...T.donuyor, ...T.yeni];
         return { guncel: S.D.alindi, ligSayisi: H.ligler.length, takimSayisi: H.takimlar.length, dunya: { ...g('dunya'), makine: puanli(H, q).filter(t => OYNANAN.has(H.lig[t.lig].durum.kod) && t.puan >= M.AY.makine).length }, lider: g('lider'), alt: g('alt'), son5: g('son5'), son10: g('son10'), ev: g('ev'), dep: g('dep'), hafta: m('makine'), donen: { toplam: d.length, ara: T.ara.length, ilk: d.slice(0, 3).map(L => ({ k: L.k, ad: L.ad, ulke: L.ulke, t: L.durum.ilkMac })) }, potansiyel: m('potansiyel') }; });
