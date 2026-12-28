@@ -19,10 +19,22 @@ async function cek(anahtar) {
     }
     return o;
 }
+// Tek tek ve aralıklı ister. Kaynak geri çevirirse (403/429) uzun bekler; üst üste üçüncüde bırakır.
+const ARA = 4000, CEZA = 10 * 6e4, uyu = ms => new Promise(r => setTimeout(r, ms).unref());
+let dur = 0;
 async function calistir() {
-    if (calisiyor) return; calisiyor = true;
-    const isci = async () => { for (const a of bekleyen) { bekleyen.delete(a); try { K.set(a, await cek(a)); } catch (e) { sonHata = e.message + (e.cause ? ' ' + (e.cause.code || e.cause.message) : ''); } } };
-    try { await Promise.all([isci(), isci(), isci()]); } finally { calisiyor = false; }
+    if (calisiyor || Date.now() < dur) return; calisiyor = true; let red = 0;
+    try {
+        for (const a of bekleyen) {
+            try { K.set(a, await cek(a)); bekleyen.delete(a); red = 0; sonHata = ''; }
+            catch (e) {
+                sonHata = e.message;
+                if (/HTTP (403|429)/.test(e.message)) { if (++red >= 3) { dur = Date.now() + 6 * CEZA; break; } await uyu(CEZA); }
+                else bekleyen.delete(a);
+            }
+            await uyu(ARA);
+        }
+    } finally { calisiyor = false; }
 }
 // Takımın bu sezonki maçlarından hücum ortalaması; eksik maçlar arka planda çekilir
 function hucum(t, L) {
