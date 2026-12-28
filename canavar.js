@@ -6,7 +6,7 @@
 const ESIK = { mac: 10, gol: 2.2, fark: 1.2, golYz: 85, ligGol: 2.6 };
 const uygun = (t, L) => !!(t.lider && t.n >= ESIK.mac && t.ort >= ESIK.gol && t.av / t.n >= ESIK.fark && t.golYz >= ESIK.golYz && L.golOrt >= ESIK.ligGol && L.kalite.seviye !== 'Düşük');
 
-const K = new Map(), bekleyen = new Set(); let calisiyor = false;     // "lig:maç" -> { takımId: [şut, isabetli, korner, topla oynama] }
+const K = new Map(), bekleyen = new Set(); let calisiyor = false, sonHata = '';     // "lig:maç" -> { takımId: [şut, isabetli, korner, topla oynama] }
 const AD = ['totalShots', 'shotsOnTarget', 'wonCorners', 'possessionPct'];
 async function cek(anahtar) {
     const [lig, id] = anahtar.split(':');
@@ -21,7 +21,7 @@ async function cek(anahtar) {
 }
 async function calistir() {
     if (calisiyor) return; calisiyor = true;
-    const isci = async () => { for (const a of bekleyen) { bekleyen.delete(a); try { K.set(a, await cek(a)); } catch (e) {} } };
+    const isci = async () => { for (const a of bekleyen) { bekleyen.delete(a); try { K.set(a, await cek(a)); } catch (e) { sonHata = e.message + (e.cause ? ' ' + (e.cause.code || e.cause.message) : ''); } } };
     try { await Promise.all([isci(), isci(), isci()]); } finally { calisiyor = false; }
 }
 // Takımın bu sezonki maçlarından hücum ortalaması; eksik maçlar arka planda çekilir
@@ -36,6 +36,6 @@ function hucum(t, L) {
     }
     if (eksik) calistir();
     const o = i => n ? Math.round(10 * top[i] / n) / 10 : null;
-    return { n, eksik, sut: o(0), isabet: o(1), korner: o(2), top: o(3) };
+    return { n, eksik, sut: o(0), isabet: o(1), korner: o(2), top: o(3), hata: eksik ? sonHata : '' };
 }
 module.exports = { ESIK, uygun, hucum };
