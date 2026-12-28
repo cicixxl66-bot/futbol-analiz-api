@@ -7,7 +7,7 @@
 //  eldeki veriyle devam edilir, site durmaz.
 // =====================================================================
 const fs = require('fs'), path = require('path'), zlib = require('zlib');
-const M = require('./gol-motor'), V = require('./gol-veri'), AV = require('./gol-av');
+const M = require('./gol-motor'), V = require('./gol-veri'), AV = require('./gol-av'), C = require('./canavar');
 const URL_ = process.env.GOL_VERI_URL || 'https://raw.githubusercontent.com/cicixxl66-bot/futbol-analiz-api/gol-veri/gol-veri.json.gz';
 const TOHUM = path.join(__dirname, 'gol-tohum.json.gz'), GUN = 864e5, SAAT = 3600e3;
 const S = { D: null, H: null, hT: 0, kaynak: '', uzak: 0, etag: '', hata: '', yukleniyor: null, hesap: null, tarama: { calisiyor: false, yapilan: 0, toplam: 0, lig: '', bitti: 0, sonuc: null }, sonIstek: 0, surum: 0 };
@@ -54,6 +54,7 @@ async function yenile(hepsi) {
 // ---------- Listeler ----------
 const OYNANAN = new Set(['aktif', 'ara', 'donuyor', 'belirsiz']);
 const LISTE = {
+    canavar: [C.uygun, t => t.ort + t.av / t.n / 100],
     dunya: [t => t.puan != null, t => t.puan], lider: [t => t.lider, t => t.ort, 'guncel'], alt: [(t, L) => (!L.populer) && t.n >= 8, t => t.ort], son5: [t => t.s5.n === 5, t => t.s5.ort + t.s10.ort / 1000], son10: [t => t.s10.n === 10, t => t.s10.ort + t.ort / 1000],
     ev: [t => t.ic.n >= 4, t => t.ic.ort + t.ort / 1000], dep: [t => t.dis.n >= 4, t => t.dis.ort + t.ort / 1000], yeni: [t => t.yeni, t => t.puan], dusen: [t => t.dususte, t => t.once - t.s5.ort],
 };
@@ -139,7 +140,7 @@ module.exports = function golAvcisi(app) {
     app.get('/gol-ui.js', (req, res) => res.sendFile(path.join(__dirname, 'gol-ui.js')));
     const uc = (yol, f) => app.get(yol, async (req, res) => { try { res.json(await f(await hazir(), req.query, req)); } catch (e) { res.status(503).json({ hata: e.message }); } });
     uc('/api/gol/ozet', H => ozet(H));
-    uc('/api/gol/takimlar', (H, q) => { const l = takimListe(H, q), b = Math.max(0, sayi(q.bas_) || 0), n = Math.min(200, Math.max(1, sayi(q.n) || 50)); return { toplam: l.length, bas: b, satirlar: l.slice(b, b + n).map(t => satir(t, H)) }; });
+    uc('/api/gol/takimlar', (H, q) => { const l = takimListe(H, q), b = Math.max(0, sayi(q.bas_) || 0), n = Math.min(200, Math.max(1, sayi(q.n) || 50)); return { toplam: l.length, bas: b, satirlar: l.slice(b, b + n).map(t => ({ ...satir(t, H), ...(q.liste === 'canavar' ? { hucum: C.hucum(t, S.D.ligler[t.lig]) } : {}) })) }; });
     uc('/api/gol/maclar', (H, q) => { const l = macListe(H, q), b = Math.max(0, sayi(q.bas_) || 0), n = Math.min(150, Math.max(1, sayi(q.n) || 40)); return { toplam: l.length, bas: b, satirlar: l.slice(b, b + n) }; });
     uc('/api/gol/ligler', (H, q) => H.ligler.filter(L => ligUyar(L, q, 'hepsi')).map(L => ({ ...L, liderler: L.liderler.map(x => ({ id: x.id, grup: x.grup, ad: H.takim.get(x.id)?.ad || '?' })) })).sort((a, b) => a.ulke.localeCompare(b.ulke, 'tr') || a.kademe - b.kademe));
     uc('/api/gol/av', H => hafta(H));
