@@ -140,7 +140,7 @@ module.exports = function golAvcisi(app) {
     app.get('/gol-ui.js', (req, res) => res.sendFile(path.join(__dirname, 'gol-ui.js')));
     const uc = (yol, f) => app.get(yol, async (req, res) => { try { res.json(await f(await hazir(), req.query, req)); } catch (e) { res.status(503).json({ hata: e.message }); } });
     uc('/api/gol/ozet', H => ozet(H));
-    uc('/api/gol/takimlar', (H, q) => { const l = takimListe(H, q), b = Math.max(0, sayi(q.bas_) || 0), n = Math.min(200, Math.max(1, sayi(q.n) || 50)); return { toplam: l.length, bas: b, satirlar: l.slice(b, b + n).map(t => ({ ...satir(t, H), ...(q.liste === 'canavar' ? { hucum: C.hucum(t, S.D.ligler[t.lig]) } : {}) })) }; });
+    uc('/api/gol/takimlar', (H, q) => { const l = takimListe(H, q), b = Math.max(0, sayi(q.bas_) || 0), n = Math.min(200, Math.max(1, sayi(q.n) || 50)); return { toplam: l.length, bas: b, satirlar: l.slice(b, b + n).map(t => satir(t, H)) }; });
     uc('/api/gol/maclar', (H, q) => { const l = macListe(H, q), b = Math.max(0, sayi(q.bas_) || 0), n = Math.min(150, Math.max(1, sayi(q.n) || 40)); return { toplam: l.length, bas: b, satirlar: l.slice(b, b + n) }; });
     uc('/api/gol/ligler', (H, q) => H.ligler.filter(L => ligUyar(L, q, 'hepsi')).map(L => ({ ...L, liderler: L.liderler.map(x => ({ id: x.id, grup: x.grup, ad: H.takim.get(x.id)?.ad || '?' })) })).sort((a, b) => a.ulke.localeCompare(b.ulke, 'tr') || a.kademe - b.kademe));
     uc('/api/gol/av', H => hafta(H));
